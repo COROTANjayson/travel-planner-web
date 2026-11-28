@@ -11,6 +11,7 @@ class ApiError extends Error {
   }
 }
 let response;
+let responses;
 let failure;
 let calls = [];
 const queryClient = Object.fromEntries(
@@ -24,7 +25,7 @@ const apiModule = {
   useApi: () => async (path, init) => {
     calls.push([path, init]);
     if (failure) throw failure;
-    return response;
+    return responses ? responses.shift() : response;
   },
 };
 const hooks = {
@@ -241,6 +242,21 @@ assert.match(
 );
 
 const api = membership.useMembershipsApi(7);
+responses = [
+  Array.from({ length: 100 }, (_, id) => ({ ...invitation, id })),
+  [{ ...invitation, id: 101 }],
+];
+assert.equal((await api.invitations()).length, 101);
+assert.equal(
+  calls[0][0],
+  "/api/v1/trips/7/invitations?status=pending&limit=100&offset=0",
+);
+assert.equal(
+  calls[1][0],
+  "/api/v1/trips/7/invitations?status=pending&limit=100&offset=100",
+);
+responses = undefined;
+calls = [];
 response = [owner, other];
 await api.members();
 assert.equal(calls[0][0], "/api/v1/trips/7/members");

@@ -192,8 +192,17 @@ export function useMembershipsApi(
     reset: () => setError(null),
     members: (signal?: AbortSignal) =>
       read<Participant[]>(`${base}/members`, signal),
-    invitations: (signal?: AbortSignal) =>
-      read<Invitation[]>(`${base}/invitations`, signal),
+    invitations: async (signal?: AbortSignal) => {
+      const result: Invitation[] = [];
+      for (let offset = 0; ; offset += 100) {
+        const page = await read<Invitation[]>(
+          `${base}/invitations?status=pending&limit=100&offset=${offset}`,
+          signal,
+        );
+        result.push(...page);
+        if (page.length < 100) return result;
+      }
+    },
     create: (email: string, role: AssignableRole) =>
       mutate<Invitation>(
         `${base}/invitations`,
