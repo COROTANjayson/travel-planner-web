@@ -113,8 +113,11 @@ design.
   reset, loading skeletons, safe errors and retry, pagination and visible focus.
 - Open trips into the existing itinerary, directly below the shared trip summary,
   with no day-rail label. Expenses and Prep are separate pages: Expenses and Prep
-  buttons in the desktop header (and entries in the mobile trip menu) open
-  `/trips/{id}/expenses` and `/trips/{id}/prep`; each shows a "Back to itinerary"
+  buttons in the desktop header open
+  `/trips/{id}/expenses` and `/trips/{id}/prep`. On phones a 48px round button above Add activity (shown to every role)
+  unfolds Expenses and Prep icon buttons; tapping outside, Escape or the button
+  folds them back; the trip menu lists them only on the Expenses and Prep pages. Both
+  pages show a "Back to itinerary"
   link instead of the Expenses/Prep buttons. Group expenses are managed on
   the Expenses page or inside their activity. People and Settings remain secondary and available in every view.
   The following itinerary requirements describe the approved Step 2 implementation.
@@ -214,8 +217,13 @@ design.
   The full schedule retains both dates for overnight/multi-day activities and the
   explicit trip zone. Back, Escape and outside dismissal preserve selected day
   and return focus to the card
-  or selected-day heading. Each pencil edits only its own section in place,
-  with local Save and Cancel actions. Keep all other activity content, expenses,
+  or selected-day heading. Pencils open sections in place within one shared draft;
+  multiple sections can stay open. Each open section has Undo to restore its saved
+  values and return to reading. The sticky footer replaces Delete with Cancel and
+  Save changes, validating all open sections and saving one activity update. Cancel,
+  Back and Escape confirm discard only when values changed. Failed saves retain all
+  drafts. Prep and Expenses save separately and remain available while editing.
+  Keep all other activity content, expenses,
   creator and Delete visible. There is no separate activity edit screen or global
   Edit button. Show empty editable sections to owners/editors with one Add action
   in place of the pencil. Delete in the bottom footer is a quiet destructive text

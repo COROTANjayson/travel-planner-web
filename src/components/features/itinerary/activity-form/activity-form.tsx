@@ -55,7 +55,10 @@ function formatEndTime(instant: string, zone: string, startDate: string) {
 export function ActivityForm({
   titleRef,
   dirtyRef,
+  onDirtyChange,
   section,
+  formRef,
+  hideActions = false,
   expensePeople = [],
   expenseUserID,
   initialValue,
@@ -74,6 +77,8 @@ export function ActivityForm({
   error,
 }: {
   section?: "details" | "place" | "notes" | "checklist";
+  formRef?: Ref<HTMLFormElement>;
+  hideActions?: boolean;
   expensePeople?: ExpensePerson[];
   expenseUserID?: number;
   initialValue?: ActivityInput & { id?: number };
@@ -85,6 +90,7 @@ export function ActivityForm({
   titleRef?: Ref<HTMLInputElement>;
   /** Set to true while a new activity holds anything typed. */
   dirtyRef?: RefObject<boolean>;
+  onDirtyChange?: (dirty: boolean) => void;
   tripStart: string;
   tripEnd: string;
   tripStartsAt: string | null;
@@ -116,11 +122,22 @@ export function ActivityForm({
   const [customCategory, setCustomCategory] = useState(
     categoryChoice === "custom" ? savedCategory : "",
   );
-  const checklistKey = useRef(initialValue?.checklist?.length ?? 0);
-  const checklistAddButton = useRef<HTMLButtonElement>(null);
-  const [checklist, setChecklist] = useState(() =>
-    (initialValue?.checklist ?? []).map((item, key) => ({ ...item, key })),
+  const checklistKey = useRef(
+    Math.max(
+      initialValue?.checklist?.length ?? 0,
+      section === "checklist" ? 1 : 0,
+    ),
   );
+  const checklistAddButton = useRef<HTMLButtonElement>(null);
+  const [checklist, setChecklist] = useState(() => {
+    const items = (initialValue?.checklist ?? []).map((item, key) => ({
+      ...item,
+      key,
+    }));
+    return section === "checklist" && items.length === 0
+      ? [{ key: 0, text: "", done: false }]
+      : items;
+  });
   // New activities only: title-only prep tasks, created after the activity saves.
   const [prepTasks, setPrepTasks] = useState<string[]>([]);
   const [startTime, setStartTime] = useState(() =>
@@ -209,21 +226,38 @@ export function ActivityForm({
     retry: false,
   });
 
-  const dirty =
-    !initialValue &&
-    !!(
-      title.trim() ||
-      notes.trim() ||
-      place ||
-      checklist.length ||
-      prepTasks.some((task) => task.trim()) ||
-      expenseChanges.length ||
-      customCategory.trim() ||
-      timeChanged
-    );
+  const dirty = initialValue
+    ? section === "details"
+      ? title !== initialValue.title ||
+        (categoryChoice === "custom" ? customCategory : categoryChoice) !==
+          initialValue.category ||
+        !interval ||
+        Temporal.Instant.compare(interval.start, initialValue.starts_at) !==
+          0 ||
+        Temporal.Instant.compare(interval.end, initialValue.ends_at) !== 0
+      : section === "place"
+        ? (place?.id ?? null) !== initialValue.place_id
+        : section === "notes"
+          ? notes !== initialValue.notes
+          : JSON.stringify(
+              checklist
+                .filter((item) => item.text.trim())
+                .map(({ text, done }) => ({ text: text.trim(), done })),
+            ) !== JSON.stringify(initialValue.checklist)
+    : !!(
+        title.trim() ||
+        notes.trim() ||
+        place ||
+        checklist.length ||
+        prepTasks.some((task) => task.trim()) ||
+        expenseChanges.length ||
+        customCategory.trim() ||
+        timeChanged
+      );
   useEffect(() => {
     if (dirtyRef) dirtyRef.current = dirty;
-  }, [dirty, dirtyRef]);
+    onDirtyChange?.(dirty);
+  }, [dirty, dirtyRef, onDirtyChange]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -395,6 +429,7 @@ export function ActivityForm({
   }${tripZone}`;
   return (
     <form
+      ref={formRef}
       onSubmit={submit}
       className={
         section
@@ -542,26 +577,28 @@ export function ActivityForm({
         </Alert>
       )}
       {!!error && <TripError error={error} />}
-      <div className="form-actions sticky bottom-0 z-10 flex flex-wrap gap-3 border-t border-border bg-[var(--form-surface,var(--background))] py-4 [.activity-form_>_&]:[justify-content:flex-end] [.activity-form_>_&]:[margin-inline:-1.5rem] [.activity-form_>_&]:[padding-inline:1.5rem] [.activity-form_>_&_>_:first-child]:[flex:0_1_auto] max-md:[&_>_*]:[min-width:0] max-md:[&_>_*]:[white-space:normal] max-md:[&_>_:first-child]:[flex:1_1_10rem] [.activity-planning-form_>_&]:[padding-bottom:max(1rem,_env(safe-area-inset-bottom))] [.activity-planning-form_>_&]:[background:var(--background)] [.activity-section-form_>_&]:[position:static] [.activity-section-form_>_&]:[justify-content:flex-end] [.activity-section-form_>_&]:[margin-top:16px] [.activity-section-form_>_&]:[padding:0] [.activity-section-form_>_&]:[border-top:0] [.activity-section-form_>_&]:[background:transparent]">
-        {/* Add activity has one action; Back to itinerary is the way out. */}
-        {section && (
+      {!hideActions && (
+        <div className="form-actions sticky bottom-0 z-10 flex flex-wrap gap-3 border-t border-border bg-[var(--form-surface,var(--background))] py-4 [.activity-form_>_&]:[justify-content:flex-end] [.activity-form_>_&]:[margin-inline:-1.5rem] [.activity-form_>_&]:[padding-inline:1.5rem] [.activity-form_>_&_>_:first-child]:[flex:0_1_auto] max-md:[&_>_*]:[min-width:0] max-md:[&_>_*]:[white-space:normal] max-md:[&_>_:first-child]:[flex:1_1_10rem] [.activity-planning-form_>_&]:[padding-bottom:max(1rem,_env(safe-area-inset-bottom))] [.activity-planning-form_>_&]:[background:var(--background)] [.activity-section-form_>_&]:[position:static] [.activity-section-form_>_&]:[justify-content:flex-end] [.activity-section-form_>_&]:[margin-top:16px] [.activity-section-form_>_&]:[padding:0] [.activity-section-form_>_&]:[border-top:0] [.activity-section-form_>_&]:[background:transparent]">
+          {/* Add activity has one action; Back to itinerary is the way out. */}
+          {section && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={onCancel}
+            >
+              Cancel
+            </Button>
+          )}
           <Button
-            type="button"
-            variant="outline"
-            disabled={pending}
-            onClick={onCancel}
+            type="submit"
+            className={section ? undefined : "max-md:w-full"}
+            disabled={pending || placePending}
           >
-            Cancel
+            {pending ? "Saving…" : section ? "Save" : "Save activity"}
           </Button>
-        )}
-        <Button
-          type="submit"
-          className={section ? undefined : "max-md:w-full"}
-          disabled={pending || placePending}
-        >
-          {pending ? "Saving…" : section ? "Save" : "Save activity"}
-        </Button>
-      </div>
+        </div>
+      )}
     </form>
   );
 }

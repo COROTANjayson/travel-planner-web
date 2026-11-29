@@ -39,6 +39,7 @@ export function TripDialog({
   keepMounted = false,
   open,
   onOpenChange,
+  onDismissRequest,
   busy = false,
   disablePointerDismissal = false,
   initialFocus,
@@ -73,6 +74,8 @@ export function TripDialog({
   keepMounted?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Return false to keep the dialog open and handle the dismissal request. */
+  onDismissRequest?: () => boolean;
   busy?: boolean;
   disablePointerDismissal?: boolean;
   mobilePresentation?: "fullscreen" | "sheet" | "tall-sheet";
@@ -186,6 +189,10 @@ export function TripDialog({
       disablePointerDismissal={disablePointerDismissal}
       onOpenChange={(next, details) => {
         if (!next && busy) {
+          details.cancel();
+          return;
+        }
+        if (!next && onDismissRequest?.() === false) {
           details.cancel();
           return;
         }

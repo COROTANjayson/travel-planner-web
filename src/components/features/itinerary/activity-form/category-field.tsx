@@ -41,16 +41,17 @@ export function CategoryField({
               key={category}
               data-category={category}
               className={cn(
-                "activity-category activity-category-chip inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 whitespace-nowrap text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default has-disabled:opacity-50 max-md:h-10 max-md:gap-1 max-md:px-2.5",
+                // One text size in both states, so choosing a chip never shrinks it.
+                "activity-category activity-category-chip inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-sm leading-5 whitespace-nowrap text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default has-disabled:opacity-50 max-md:h-10 max-md:gap-1 max-md:px-2.5 max-md:text-xs max-md:leading-4",
                 selected
                   ? cn(
                       // Selected chips take their itinerary badge colours.
-                      "border-current text-xs leading-5 font-semibold",
+                      "border-current font-semibold",
                       activityCategoryColors[category] ??
                         "bg-secondary text-secondary-foreground",
                     )
                   : cn(
-                      "text-sm leading-5 max-md:text-xs max-md:leading-4 max-md:font-medium",
+                      "max-md:font-medium",
                       category === "Custom"
                         ? "border-dashed border-input"
                         : "border-transparent bg-muted",

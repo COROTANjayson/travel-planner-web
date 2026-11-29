@@ -19,6 +19,7 @@
     "@auth0/auth0-react": "^2.25.0",
     "@base-ui/react": "^1.8.0",
     "@js-temporal/polyfill": "0.5.1",
+    "@ncdai/react-wheel-picker": "^1.2.3",
     "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-query": "^5.103.1",
     "class-variance-authority": "^0.7.1",

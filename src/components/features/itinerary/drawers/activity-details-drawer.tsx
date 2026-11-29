@@ -33,6 +33,7 @@ export function ActivityDetailsDrawer({
   api,
   open,
   onOpenChange,
+  onDismissRequest,
   finalFocus,
   expenseView,
   navigateExpenses,
@@ -40,6 +41,8 @@ export function ActivityDetailsDrawer({
   editedActivity,
   editSection,
   activityForm,
+  editForms,
+  editActions,
   sectionEditButton,
   sectionAddButton,
   detailContent,
@@ -56,6 +59,7 @@ export function ActivityDetailsDrawer({
   api: Pick<ReturnType<typeof useItineraryApi>, "pending" | "reset">;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onDismissRequest?: () => boolean;
   finalFocus: ComponentProps<typeof TripDialog>["finalFocus"];
   expenseView: ActivityExpenseView;
   navigateExpenses: (next: ActivityExpenseView) => void;
@@ -63,6 +67,8 @@ export function ActivityDetailsDrawer({
   editedActivity: Activity | null;
   editSection: EditSection;
   activityForm: ReactNode;
+  editForms?: Partial<Record<EditSection, ReactNode>>;
+  editActions?: ReactNode;
   sectionEditButton: SectionButton;
   sectionAddButton: SectionButton;
   detailContent: RefObject<HTMLDivElement | null>;
@@ -114,16 +120,22 @@ export function ActivityDetailsDrawer({
             : financeTabsHeader
       }
       busy={api.pending}
-      disablePointerDismissal={!!editedActivity}
+      onDismissRequest={onDismissRequest}
       presentation="detail"
       mobilePresentation="fullscreen"
       headerContent={
-        editedActivity && editSection === "details" ? activityForm : undefined
+        editForms
+          ? undefined
+          : editedActivity && editSection === "details"
+            ? activityForm
+            : undefined
       }
       titleAction={
-        expenseView === "overview" &&
-        editSection === "details" &&
-        editedActivity
+        editForms?.details ||
+        (!editForms &&
+          expenseView === "overview" &&
+          editSection === "details" &&
+          editedActivity)
           ? undefined
           : expenseView === "overview" &&
             sectionEditButton("details", "Edit activity details")
@@ -160,7 +172,8 @@ export function ActivityDetailsDrawer({
       finalFocus={finalFocus}
       footer={
         detailActivity &&
-        expenseView === "overview" && (
+        expenseView === "overview" &&
+        (editActions || (
           <div className="flex items-center justify-between gap-3">
             <p className="min-w-0 flex-1 break-words text-xs text-muted-foreground">
               {participants
@@ -183,7 +196,7 @@ export function ActivityDetailsDrawer({
               </Button>
             )}
           </div>
-        )
+        ))
       }
     >
       {detailActivity && (
@@ -196,6 +209,7 @@ export function ActivityDetailsDrawer({
               Your edit permission has changed. Cancel to return to reading.
             </p>
           )}
+          <div hidden={expenseView !== "overview"}>{editForms?.details}</div>
           {expenseView === "overview" && (
             <ActivityPrep
               key={`prep-${detailActivity.id}`}
@@ -219,17 +233,20 @@ export function ActivityDetailsDrawer({
             view={expenseView}
             onViewChange={navigateExpenses}
           />
-          {expenseView === "overview" && (
-            <ActivityDetailSections
-              detailActivity={detailActivity}
-              editedActivity={editedActivity}
-              editSection={editSection}
-              canEdit={canEdit}
-              activityForm={activityForm}
-              sectionEditButton={sectionEditButton}
-              sectionAddButton={sectionAddButton}
-            />
-          )}
+          <div hidden={expenseView !== "overview"}>
+            {(expenseView === "overview" || editedActivity) && (
+              <ActivityDetailSections
+                detailActivity={detailActivity}
+                editedActivity={editedActivity}
+                editSection={editSection}
+                canEdit={canEdit}
+                activityForm={activityForm}
+                editForms={editForms}
+                sectionEditButton={sectionEditButton}
+                sectionAddButton={sectionAddButton}
+              />
+            )}
+          </div>
         </div>
       )}
     </TripDialog>

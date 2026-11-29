@@ -5,9 +5,17 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { ActivityExpenseView } from "@/components/features/expenses/activity-expenses";
 import { useQuery } from "@tanstack/react-query";
 import { Temporal } from "@js-temporal/polyfill";
-import { PlusIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import {
+  PlusIcon,
+  PencilSimpleIcon,
+  ArrowCounterClockwiseIcon,
+} from "@phosphor-icons/react";
 import { ApiError } from "@/lib/api";
-import { type Activity, useItineraryApi } from "@/lib/itinerary";
+import {
+  type Activity,
+  type ActivityInput,
+  useItineraryApi,
+} from "@/lib/itinerary";
 import { usePrepApi } from "@/lib/prep";
 import { toast } from "sonner";
 import { plural } from "@/lib/utils";
@@ -20,6 +28,15 @@ import {
 import type { Participant } from "@/lib/memberships";
 import { type Trip } from "@/lib/trips";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ActivityTimeline } from "@/components/features/itinerary/activity-timeline";
 import { DayRail } from "@/components/features/itinerary/day-rail";
 import { DayTools } from "@/components/features/itinerary/day-tools";
@@ -31,6 +48,7 @@ import { DeleteActivityDialog } from "@/components/features/itinerary/dialogs/de
 import { ActivityDetailsDrawer } from "@/components/features/itinerary/drawers/activity-details-drawer";
 import { AddActivityDrawer } from "@/components/features/itinerary/drawers/add-activity-drawer";
 import { TripError } from "@/components/shared/trip-states";
+import { TripPagesMenu } from "@/components/features/itinerary/trip-pages-menu";
 
 function visibleDates(start: string, end: string, selected: string) {
   const offset = Temporal.PlainDate.from(selected).since(
@@ -99,12 +117,20 @@ export function Itinerary({
   const [editSection, setEditSection] = useState<
     "details" | "place" | "notes" | "checklist"
   >("details");
+  const [openSections, setOpenSections] = useState<string[]>([]);
+  const sectionForms = useRef<Record<string, HTMLFormElement | null>>({});
+  const sectionDirty = useRef<Record<string, { current: boolean }>>({});
+  const sectionInputs = useRef<Record<string, ActivityInput>>({});
+  const editRequestKey = useRef<string | undefined>(undefined);
+  const collectingEdits = useRef(false);
+  const savingEdits = useRef(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const discardClosesDrawer = useRef(false);
   if (expenseActivity !== viewing) {
     setExpenseActivity(viewing);
     setExpenseView("overview");
   }
   function navigateExpenses(next: ActivityExpenseView) {
-    if (editedActivity && !closeEditor()) return;
     const reader = detailContent.current?.closest(
       "[data-slot='trip-dialog-reader']",
     );
@@ -264,9 +290,19 @@ export function Itinerary({
   }
   const closeEditor = () => {
     if (api.pending) return false;
+    if (
+      editedActivity &&
+      Object.values(sectionDirty.current).some((dirty) => dirty.current)
+    ) {
+      setConfirmDiscard(true);
+      return false;
+    }
     api.reset();
     if (editedActivity) setViewing(editedActivity.id);
     setEditing(null);
+    setOpenSections([]);
+    sectionDirty.current = {};
+    editRequestKey.current = undefined;
     if (editedActivity) focusSection();
     return true;
   };
@@ -320,6 +356,8 @@ export function Itinerary({
                 api.reset();
                 setViewing(activity.id);
                 setEditSection("details");
+                setOpenSections(["details"]);
+                sectionDirty.current = { details: { current: false } };
                 setEditing(activity);
               }
             : undefined
@@ -419,10 +457,30 @@ export function Itinerary({
   );
 
   const startSectionEdit = (section: typeof editSection) => {
-    if (!canEdit || api.pending || editing || !detailActivity) return;
+    if (!canEdit || api.pending || !detailActivity) return;
     api.reset();
     setEditSection(section);
-    setEditing(detailActivity);
+    if (!editedActivity) setEditing(detailActivity);
+    if (!openSections.includes(section)) {
+      sectionDirty.current[section] = { current: false };
+      setOpenSections([...openSections, section]);
+    }
+  };
+  const undoSection = (section: typeof editSection) => {
+    const remaining = openSections.filter((value) => value !== section);
+    delete sectionDirty.current[section];
+    setOpenSections(remaining);
+    api.reset();
+    if (!remaining.length) {
+      setEditing(null);
+      editRequestKey.current = undefined;
+    }
+    requestAnimationFrame(() =>
+      detailContent.current
+        ?.closest("[role=dialog]")
+        ?.querySelector<HTMLElement>(`[data-edit-section="${section}"]`)
+        ?.focus(),
+    );
   };
   const sectionEditButton = (section: typeof editSection, label: string) =>
     canEdit && (
@@ -430,12 +488,24 @@ export function Itinerary({
         type="button"
         variant="ghost"
         className="-mr-[15px] size-11 min-h-11 shrink-0 text-muted-foreground hover:text-primary focus-visible:text-primary"
-        aria-label={label}
+        aria-label={
+          openSections.includes(section)
+            ? `Undo changes to ${section === "details" ? "activity details" : section === "checklist" ? "to do" : section}`
+            : label
+        }
         data-edit-section={section}
-        disabled={api.pending || editing !== null}
-        onClick={() => startSectionEdit(section)}
+        disabled={api.pending}
+        onClick={() =>
+          openSections.includes(section)
+            ? undoSection(section)
+            : startSectionEdit(section)
+        }
       >
-        <PencilSimpleIcon aria-hidden="true" className="size-3.5" />
+        {openSections.includes(section) ? (
+          <ArrowCounterClockwiseIcon aria-hidden="true" className="size-4" />
+        ) : (
+          <PencilSimpleIcon aria-hidden="true" className="size-3.5" />
+        )}
       </Button>
     );
   const sectionAddButton = (section: typeof editSection, label: string) =>
@@ -445,7 +515,7 @@ export function Itinerary({
         variant="link"
         className="min-h-11 px-0"
         data-edit-section={section}
-        disabled={api.pending || editing !== null}
+        disabled={api.pending}
         onClick={() => startSectionEdit(section)}
       >
         <PlusIcon aria-hidden="true" className="size-3.5" />
@@ -453,8 +523,151 @@ export function Itinerary({
       </Button>
     );
 
+  const editForms = Object.fromEntries(
+    openSections.map((name) => {
+      const section = name as typeof editSection;
+      return [
+        section,
+        editedActivity && (
+          <div key={section}>
+            <div className="flex justify-end">
+              {sectionEditButton(section, "Undo changes")}
+            </div>
+            <ActivityForm
+              section={section}
+              formRef={(element) => {
+                sectionForms.current[section] = element;
+              }}
+              onDirtyChange={(dirty) => {
+                if (sectionDirty.current[section])
+                  sectionDirty.current[section].current = dirty;
+              }}
+              hideActions
+              initialValue={editedActivity}
+              initialPlace={editedActivity.place}
+              tripZone={trip.time_zone}
+              tripID={trip.id}
+              tripStart={trip.start_date}
+              tripEnd={trip.end_date}
+              tripStartsAt={trip.starts_at}
+              tripEndsAt={trip.ends_at}
+              pending={api.pending || !canEdit}
+              error={null}
+              onCancel={closeEditor}
+              onSubmit={(input) => {
+                sectionInputs.current[section] = input;
+                if (!collectingEdits.current) void saveEdits();
+              }}
+            />
+          </div>
+        ),
+      ];
+    }),
+  );
+  const saveEdits = async () => {
+    if (!canEdit || api.pending || savingEdits.current || !editedActivity)
+      return;
+    sectionInputs.current = {};
+    collectingEdits.current = true;
+    for (const section of openSections) {
+      sectionForms.current[section]?.requestSubmit();
+      if (!sectionInputs.current[section]) {
+        collectingEdits.current = false;
+        return;
+      }
+    }
+    collectingEdits.current = false;
+    const payload: ActivityInput = {
+      ...(detailActivity ?? editedActivity),
+      time_zone: trip.time_zone,
+    };
+    for (const section of openSections) {
+      const input = sectionInputs.current[section];
+      if (section === "details")
+        Object.assign(payload, {
+          title: input.title,
+          category: input.category,
+          starts_at: input.starts_at,
+          ends_at: input.ends_at,
+        });
+      if (section === "place") payload.place_id = input.place_id;
+      if (section === "notes") payload.notes = input.notes;
+      if (section === "checklist") payload.checklist = input.checklist;
+    }
+    editRequestKey.current ??= crypto.randomUUID();
+    savingEdits.current = true;
+    try {
+      const saved = await api.save(
+        payload,
+        editedActivity.id,
+        editRequestKey.current,
+      );
+      if (!saved) return;
+      setSelected(localDate(payload.starts_at, trip.time_zone));
+      setViewing(saved === true ? editedActivity.id : saved.id);
+      setEditing(null);
+      setOpenSections([]);
+      sectionDirty.current = {};
+      editRequestKey.current = undefined;
+      focusSection();
+    } catch {
+      /* Keep every section draft for retry. */
+    } finally {
+      savingEdits.current = false;
+    }
+  };
+  const editActions = editedActivity && (
+    <div className="w-full space-y-3">
+      {!!api.error && <TripError error={api.error} />}
+      <div className="flex justify-end gap-3">
+        <Button
+          variant="outline"
+          disabled={api.pending}
+          onClick={() => {
+            discardClosesDrawer.current = false;
+            closeEditor();
+          }}
+        >
+          Cancel
+        </Button>
+        <Button disabled={api.pending || !canEdit} onClick={saveEdits}>
+          {api.pending ? "Saving…" : "Save changes"}
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="coastal-itinerary flex min-w-0 flex-col gap-6 max-md:[&]:[gap:1rem]">
+      <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+        <AlertDialogContent tripSheet>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard your changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your activity edits won&apos;t be saved. Prep tasks and expenses
+              saved separately will stay.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                sectionDirty.current = {};
+                setConfirmDiscard(false);
+                closeEditor();
+                if (discardClosesDrawer.current) {
+                  setViewing(null);
+                  if (params.has("activity"))
+                    router.replace(`/trips/${trip.id}`, { scroll: false });
+                }
+              }}
+            >
+              Discard changes
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <section
         aria-labelledby="itinerary-heading"
         className="itinerary-workspace min-w-0 max-md:flex max-md:flex-col max-md:gap-4 lg:[&]:[display:grid] lg:[&]:[grid-template-columns:10rem_minmax(0,_1fr)] lg:[&]:[gap:1.75rem] lg:[&]:[align-items:start]"
@@ -581,18 +794,20 @@ export function Itinerary({
                 />
               </>
             ))}
-          {canEdit && !missing && activities.isSuccess && (
-            <div className="mobile-add-activity fixed right-[max(1.5rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
+          {/* Phones: Expenses and Prep unfold from a button above Add activity. */}
+          <div className="itinerary-fab-stack fixed right-[max(1.5rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] pointer-events-none z-30 grid justify-items-end gap-3 md:hidden">
+            <TripPagesMenu tripID={trip.id} />
+            {canEdit && !missing && activities.isSuccess && (
               <Button
-                className="min-h-12"
+                className="pointer-events-auto min-h-12"
                 disabled={api.pending || editing !== null}
                 onClick={(event) => addActivity(selected, event.currentTarget)}
               >
                 <PlusIcon aria-hidden="true" />
                 Add activity
               </Button>
-            </div>
-          )}
+            )}
+          </div>
           <ActivityDetailsDrawer
             trip={trip}
             participants={participants}
@@ -601,8 +816,22 @@ export function Itinerary({
             onFailure={onFailure}
             api={api}
             open={!!detailActivity || !!editedActivity}
+            onDismissRequest={() => {
+              if (
+                editedActivity &&
+                Object.values(sectionDirty.current).some(
+                  (dirty) => dirty.current,
+                )
+              ) {
+                discardClosesDrawer.current = true;
+                setConfirmDiscard(true);
+                return false;
+              }
+              return true;
+            }}
             onOpenChange={(open) => {
               if (!open) {
+                discardClosesDrawer.current = true;
                 if (editing && !closeEditor()) return;
                 setViewing(null);
                 if (params.has("activity"))
@@ -618,6 +847,8 @@ export function Itinerary({
             editedActivity={editedActivity}
             editSection={editSection}
             activityForm={activityForm}
+            editForms={editForms}
+            editActions={editActions}
             sectionEditButton={sectionEditButton}
             sectionAddButton={sectionAddButton}
             detailContent={detailContent}

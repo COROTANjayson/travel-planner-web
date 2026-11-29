@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { XIcon } from "@phosphor-icons/react";
 import type { ReactNode, RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,19 +46,23 @@ export function ChecklistSection({
             A simple list of things to do during this activity.
           </p>
         )}
-        <ol className="space-y-3">
+        <ol className="divide-y divide-border rounded-xl border border-border bg-card empty:hidden">
           {checklist.map((item, index) => (
             <li
               key={item.key}
-              className="flex flex-wrap items-center gap-2 text-sm leading-6"
+              className="flex min-h-14 items-center gap-1 px-2 py-1 text-sm leading-6 first:rounded-t-xl last:rounded-b-xl"
             >
+              <span
+                className="mx-2 size-1.5 shrink-0 rounded-full bg-primary/65"
+                aria-hidden="true"
+              />
               <Input
-                className="min-w-0 flex-1 basis-32 md:min-h-12"
+                className="min-w-0 flex-1 rounded-md border-0 bg-transparent px-2 font-medium text-foreground shadow-none caret-primary selection:bg-secondary selection:text-foreground placeholder:font-normal placeholder:italic placeholder:text-muted-foreground hover:bg-accent/40 focus:bg-accent/50 focus:outline-2 focus:-outline-offset-2 focus:outline-ring focus-visible:ring-0 dark:bg-transparent"
                 aria-label={`To-do item ${index + 1}`}
                 autoFocus={!section || (section === "checklist" && index === 0)}
                 required
                 value={item.text}
-                placeholder="e.g. Buy tickets"
+                placeholder="Add a task…"
                 onChange={(event) =>
                   setChecklist(
                     checklist.map((current) =>
@@ -71,7 +76,10 @@ export function ChecklistSection({
               <Button
                 type="button"
                 variant="ghost"
+                size="icon"
+                className="size-11 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-0"
                 aria-label={`Remove to-do item ${index + 1}`}
+                title="Remove item"
                 onClick={() => {
                   setChecklist(
                     checklist.filter((current) => current.key !== item.key),
@@ -81,7 +89,7 @@ export function ChecklistSection({
                   );
                 }}
               >
-                Remove
+                <XIcon aria-hidden="true" />
               </Button>
             </li>
           ))}

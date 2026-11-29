@@ -1659,6 +1659,21 @@ for (const section of ["details", "place", "notes", "checklist"]) {
   assert.equal(markup.includes("Add to-do item"), section === "checklist");
   assert.match(markup, /Cancel/);
 }
+const emptyChecklistEditor = formModule.ActivityForm({
+  ...optionalProps,
+  section: "checklist",
+  initialValue: { ...activity, checklist: [] },
+});
+const initialChecklistFields = nodes(emptyChecklistEditor).filter(
+  (node) => node.props["aria-label"] === "To-do item 1",
+);
+assert.equal(
+  initialChecklistFields.length,
+  1,
+  "Add to-do opens one draft field",
+);
+assert.equal(initialChecklistFields[0].props.value, "");
+assert.equal(initialChecklistFields[0].props.autoFocus, true);
 const membership = load("src/lib/memberships.ts", {
   react: {},
   "@/lib/api": apiMock,
@@ -1718,6 +1733,11 @@ const components = load("src/components/features/itinerary/itinerary.tsx", {
   // Covered in check-prep.mjs.
   "@/components/features/itinerary/activity-prep": {
     ActivityPrep: wrap("section"),
+  },
+  // Stateful; checked on its own below.
+  "@/components/features/itinerary/trip-pages-menu": {
+    TripPagesMenu: () =>
+      React.createElement("nav", { "aria-label": "Trip pages" }),
   },
   "next/link": { __esModule: true, default: wrap("a") },
   ...primitiveMocks,
@@ -1863,6 +1883,49 @@ const rangeHtml = renderToStaticMarkup(
   }),
 );
 assert.match(rangeHtml, /2 activities planned/);
+// Viewers too get the Expenses and Prep menu on phones.
+assert.match(rangeHtml, /<nav aria-label="Trip pages">/);
+{
+  // Folded: only the toggle. Unfolded: Expenses and Prep links above it.
+  const menu = (open) =>
+    renderToStaticMarkup(
+      React.createElement(
+        load("src/components/features/itinerary/trip-pages-menu.tsx", {
+          react: {
+            ...React,
+            useState: () => [open, () => {}],
+            useEffect() {},
+            useRef: () => ({ current: null }),
+            useId: () => "trip-pages",
+          },
+          "next/link": { __esModule: true, default: "a" },
+          "@/components/ui/button": {
+            Button: ({ children, render, ...props }) => {
+              delete props.nativeButton;
+              delete props.variant;
+              return render
+                ? React.cloneElement(render, props, children)
+                : React.createElement("button", props, children);
+            },
+          },
+        }).TripPagesMenu,
+        { tripID: 7 },
+      ),
+    );
+  const folded = menu(false);
+  assert.match(folded, /aria-expanded="false"/);
+  assert.match(folded, /aria-label="Expenses and Prep"/);
+  assert.match(folded, /data-open="false"/, "Folded menu hides the page links");
+  const unfolded = menu(true);
+  assert.match(unfolded, /aria-expanded="true"/);
+  assert.match(unfolded, /data-open="true"/);
+  assert.match(unfolded, /aria-controls="trip-pages"/);
+  for (const page of ["expenses", "prep"])
+    assert.ok(
+      unfolded.includes(`href="/trips/7/${page}"`),
+      `Unfolded menu links to ${page}`,
+    );
+}
 assert.match(
   rangeHtml,
   /ends Fri, Oct 2/,
@@ -2071,6 +2134,13 @@ const inlineForm = (canEdit = true) =>
     ...nodes(details(canEdit).props.children),
     ...nodes(details(canEdit).props.headerContent),
   ].find((node) => node.props.section);
+const submitInline = async (input, canEdit = true) => {
+  const form = inlineForm(canEdit);
+  form.props.formRef({ requestSubmit: () => form.props.onSubmit(input) });
+  await nodes(details(canEdit).props.footer)
+    .find((node) => node.props.children === "Save changes")
+    .props.onClick();
+};
 const trigger = {
   isConnected: true,
   disabled: false,
@@ -2257,7 +2327,7 @@ uiApi.save = async () => {
   unauthorizedSave = true;
   return true;
 };
-await inlineForm(false).props.onSubmit(activity);
+await submitInline(activity, false);
 assert.equal(unauthorizedSave, false, "Lost permission prevents saves");
 uiApi.save = originalSave;
 inlineForm().props.onCancel();
@@ -2306,7 +2376,7 @@ for (const section of ["place", "notes", "checklist"]) {
     sent = input;
     return true;
   };
-  await inlineForm().props.onSubmit({
+  await submitInline({
     ...activity,
     title: "Must not rename other sections",
     notes: "Edited notes",
@@ -2330,6 +2400,68 @@ for (const section of ["place", "notes", "checklist"]) {
   assert.equal(details().props.open, true);
   assert.equal(inlineForm(), undefined);
 }
+openDetails();
+for (const label of ["Edit notes", "Add place"]) {
+  detailActions()
+    .find(
+      (node) =>
+        node.props["aria-label"] === label ||
+        React.Children.toArray(node.props.children).includes(label),
+    )
+    .props.onClick();
+}
+const sessionForms = () =>
+  nodes(details().props.children).filter((node) => node.props.section);
+assert.equal(
+  sessionForms().length,
+  2,
+  "Several sections can be edited together",
+);
+assert.doesNotMatch(renderToStaticMarkup(details().props.footer), />Delete</);
+let combinedPayload;
+uiApi.save = async (input) => {
+  combinedPayload = input;
+  return true;
+};
+for (const form of sessionForms()) {
+  form.props.formRef({
+    requestSubmit: () =>
+      form.props.onSubmit({
+        ...activity,
+        notes: "Shared draft notes",
+        place_id: 9,
+      }),
+  });
+}
+await nodes(details().props.footer)
+  .find((node) => node.props.children === "Save changes")
+  .props.onClick();
+assert.equal(combinedPayload.notes, "Shared draft notes");
+assert.equal(combinedPayload.place_id, 9);
+assert.equal(combinedPayload.title, activity.title);
+openDetails();
+detailActions()
+  .find((node) => node.props["aria-label"] === "Edit notes")
+  .props.onClick();
+inlineForm().props.onDirtyChange(true);
+nodes(details().props.footer)
+  .find((node) => node.props.children === "Cancel")
+  .props.onClick();
+assert.ok(inlineForm(), "Dirty Cancel keeps drafts until discard is confirmed");
+board()
+  .find(
+    (node) =>
+      node.props.open &&
+      renderToStaticMarkup(node.props.children).includes(
+        "Discard your changes?",
+      ),
+  )
+  .props.onOpenChange(false);
+assert.ok(inlineForm(), "Keep editing preserves the draft");
+detailActions()
+  .find((node) => node.props["aria-label"] === "Undo changes to notes")
+  .props.onClick();
+assert.equal(inlineForm(), undefined, "Section Undo returns to reading");
 uiApi.save = originalSave;
 openDetails();
 detailActions()
@@ -2455,11 +2587,11 @@ uiApi.pending = false;
 uiApi.save = async () => {
   throw new Error("Save failed");
 };
-await inlineForm().props.onSubmit(activity);
+await submitInline(activity);
 assert.ok(inlineForm(), "Failed save retains the inline editor");
 assert.equal(inlineForm().props.initialValue, activity);
 uiApi.save = async () => true;
-await inlineForm().props.onSubmit({
+await submitInline({
   ...activity,
   starts_at: "2026-10-02T01:00:00Z",
 });
@@ -2521,6 +2653,31 @@ busyDialog.props.onOpenChange(false, {
 });
 assert.equal(cancelled, true);
 assert.equal(changed, false);
+cancelled = false;
+let dismissRequested = false;
+const guardedDialog = TripDialog({
+  open: true,
+  title: "Guarded dismissal",
+  onDismissRequest: () => {
+    dismissRequested = true;
+    return false;
+  },
+  onOpenChange: () => {
+    changed = true;
+  },
+});
+guardedDialog.props.onOpenChange(false, {
+  cancel() {
+    cancelled = true;
+  },
+});
+assert.equal(
+  dismissRequested,
+  true,
+  "A guarded dismissal is checked immediately",
+);
+assert.equal(cancelled, true, "A guarded dismissal keeps the dialog visible");
+assert.equal(changed, false, "A guarded dismissal does not notify the caller");
 const dismissingDialog = TripDialog({
   open: true,
   title: "Dismissal",
@@ -3090,8 +3247,15 @@ assert.deepEqual(
   itineraryTree
     .filter((node) => node.props.render?.props.href?.startsWith("/trips/7/"))
     .map((node) => node.props.render.props.href),
-  ["/trips/7/expenses", "/trips/7/prep", "/trips/7/expenses", "/trips/7/prep"],
-  "Desktop nav and mobile options both link to the separate Expenses and Prep pages",
+  ["/trips/7/expenses", "/trips/7/prep"],
+  "Desktop nav links to the separate pages; phones use the itinerary's floating buttons",
+);
+assert.ok(
+  nodes(
+    itineraryTree.find((node) => node.props.title === "Trip options").props
+      .children,
+  ).every((node) => !node.props.render?.props.href),
+  "The mobile trip menu leaves Expenses and Prep to the floating buttons",
 );
 assert.equal(
   itineraryTree.some((node) => node.type === detailPrep),

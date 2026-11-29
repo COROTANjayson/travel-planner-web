@@ -12,6 +12,7 @@ export function ActivityDetailSections({
   editSection,
   canEdit,
   activityForm,
+  editForms,
   sectionEditButton,
   sectionAddButton,
 }: {
@@ -20,6 +21,7 @@ export function ActivityDetailSections({
   editSection: EditSection;
   canEdit: boolean;
   activityForm: ReactNode;
+  editForms?: Partial<Record<EditSection, ReactNode>>;
   sectionEditButton: SectionButton;
   sectionAddButton: SectionButton;
 }) {
@@ -29,8 +31,16 @@ export function ActivityDetailSections({
         canEdit ||
         (editedActivity && editSection === "place")) && (
         <section className="space-y-1 border-t border-border pt-6 pb-7 first:border-t-0">
-          {editedActivity && editSection === "place" ? (
-            activityForm
+          {(
+            editForms
+              ? editForms.place
+              : editedActivity && editSection === "place"
+          ) ? (
+            editForms ? (
+              editForms.place
+            ) : (
+              activityForm
+            )
           ) : (
             <>
               <div className="flex items-center justify-between gap-3">
@@ -62,8 +72,16 @@ export function ActivityDetailSections({
         canEdit ||
         (editedActivity && editSection === "notes")) && (
         <section className="space-y-1 border-t border-border pt-6 pb-7 first:border-t-0">
-          {editedActivity && editSection === "notes" ? (
-            activityForm
+          {(
+            editForms
+              ? editForms.notes
+              : editedActivity && editSection === "notes"
+          ) ? (
+            editForms ? (
+              editForms.notes
+            ) : (
+              activityForm
+            )
           ) : (
             <>
               <div className="flex items-center justify-between gap-3">
@@ -88,8 +106,16 @@ export function ActivityDetailSections({
         canEdit ||
         (editedActivity && editSection === "checklist")) && (
         <section className="space-y-1 border-t border-border pt-6 pb-7 first:border-t-0">
-          {editedActivity && editSection === "checklist" ? (
-            activityForm
+          {(
+            editForms
+              ? editForms.checklist
+              : editedActivity && editSection === "checklist"
+          ) ? (
+            editForms ? (
+              editForms.checklist
+            ) : (
+              activityForm
+            )
           ) : (
             <>
               <div className="flex items-center justify-between gap-3">

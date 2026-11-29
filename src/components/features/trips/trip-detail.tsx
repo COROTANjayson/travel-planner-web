@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import {
   ArrowLeftIcon,
   ListChecksIcon,
-  ReceiptIcon,
+  MoneyWavyIcon,
 } from "@phosphor-icons/react";
 import { TripOptionsDialog } from "@/components/features/trips/dialogs/trip-options-dialog";
 import { TripPeopleDialog } from "@/components/features/trips/dialogs/trip-people-dialog";
@@ -220,7 +220,7 @@ export function TripDetail({
                   render={<Link href={`/trips/${id}/expenses`} />}
                   nativeButton={false}
                 >
-                  <ReceiptIcon aria-hidden="true" />
+                  <MoneyWavyIcon aria-hidden="true" />
                   Expenses
                 </Button>
                 <Button

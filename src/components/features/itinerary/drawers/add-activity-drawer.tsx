@@ -53,10 +53,14 @@ export function AddActivityDrawer({
       busy={busy}
       initialFocus={titleInput}
       finalFocus={finalFocus}
+      onDismissRequest={() => {
+        if (!dirty.current) return true;
+        setConfirming(true);
+        return false;
+      }}
       onOpenChange={(open) => {
         if (open) return;
-        if (dirty.current) setConfirming(true);
-        else closeEditor();
+        closeEditor();
       }}
     >
       {children}

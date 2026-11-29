@@ -4,6 +4,8 @@
 
 @import "shadcn/tailwind.css";
 
+@import "@ncdai/react-wheel-picker/style.css";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

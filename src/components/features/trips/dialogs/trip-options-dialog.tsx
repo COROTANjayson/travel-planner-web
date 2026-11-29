@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   ListChecksIcon,
   DotsThreeIcon,
-  ReceiptIcon,
+  MoneyWavyIcon,
   GearIcon,
   UsersIcon,
 } from "@phosphor-icons/react";
@@ -87,24 +87,29 @@ export function TripOptionsDialog({
           <UsersIcon aria-hidden="true" />
           People {memberCount ?? ""}
         </Button>
-        <Button
-          variant="ghost"
-          className="w-full justify-start"
-          render={<Link href={`/trips/${tripID}/expenses`} />}
-          nativeButton={false}
-        >
-          <ReceiptIcon aria-hidden="true" />
-          Expenses
-        </Button>
-        <Button
-          variant="ghost"
-          className="w-full justify-start"
-          render={<Link href={`/trips/${tripID}/prep`} />}
-          nativeButton={false}
-        >
-          <ListChecksIcon aria-hidden="true" />
-          Prep
-        </Button>
+        {/* The itinerary floats Expenses and Prep on phones instead. */}
+        {!itineraryStyle && (
+          <>
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              render={<Link href={`/trips/${tripID}/expenses`} />}
+              nativeButton={false}
+            >
+              <MoneyWavyIcon aria-hidden="true" />
+              Expenses
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              render={<Link href={`/trips/${tripID}/prep`} />}
+              nativeButton={false}
+            >
+              <ListChecksIcon aria-hidden="true" />
+              Prep
+            </Button>
+          </>
+        )}
         {canEdit && (
           <Button
             variant="ghost"
