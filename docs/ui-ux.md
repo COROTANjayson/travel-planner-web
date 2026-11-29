@@ -449,10 +449,12 @@ there and delete it from here. The Figma Screens page shows these designs.
   (Group total is the default) and a live footer: "₱800 each · 4 people", the
   total for per-person or custom splits, or the current problem. An activity's
   first expense pre-fills the activity name, selected so typing replaces it.
-  The subtitle is the activity and the expense day ("Big Lagoon kayak tour ·
-  Friday, November 13"). Split opens **Who is included?** (a bordered checkbox
-  list, "All 4 members" as subtitle) with a **Split with custom amounts** link
-  under the list. Custom splitting is a separate step: **Reset to even** under the
+  The subtitle is the activity and labeled cost date ("Big Lagoon kayak tour ·
+  Cost date: Friday, November 13"). The cost date defaults to the day the expense
+  is recorded, even when the activity is on a future day. Split opens **Who is
+  included?** (a bordered checkbox list, "All 4 members" as subtitle) with a
+  **Split with custom amounts** link under the list. Custom splitting is a
+  separate step: **Reset to even** under the
   subtitle, member amounts in a bordered list (underlined only while editing),
   then one sand status line ("₱3,200 of ₱3,200 assigned · Matches the total", or
   the amount left or over), plus a link that splits the remainder among rows not
@@ -555,16 +557,17 @@ there and delete it from here. The Figma Screens page shows these designs.
   retain the URL state. Editors get a sand notice with how many expenses need
   payment and how many have no payer or planned coverer; Show selects Needs payment.
   Others see "Only editors can change group expenses."
-- A Group row shows the date, category, title, activity or Prep context, payer,
-  people, total, your share, your own status before the group's, and payment
-  progress. Progress adds up settled share amounts; only fully settled people count
+- A Group row labels the cost date and shows the category, title, activity or
+  Prep context, payer, people, total, your share, your own status before the
+  group's, and payment progress. Progress adds up settled share amounts; only fully settled people count
   in "2 of 4 paid", and "paid back" means the business is fully paid. Below 768px the
   category is a plain icon, the date leads the detail line, and the bar is dropped.
   The whole row opens details; editors also get a ⋯ menu (popover, or a sheet on
   phones) with Record a payment, Edit expense and Delete. Other roles see a chevron.
 - Group details is the payments drawer (tall sheet on mobile) with the category,
-  activity and date, Total and Your share, one line per balance of yours, the linked
-  Prep task (opens `/trips/{id}/prep?task={taskID}`; a deleted task is plain text),
+  activity and labeled cost date, Total and Your share, one line per balance of
+  yours, and the linked Prep task (opens `/trips/{id}/prep?task={taskID}`; a
+  deleted task is plain text),
   Who's in with Mark paid or Paid, the business card, and Payments. The footer has
   Delete, Edit expense and Record a payment, which shows only while money is owed to
   the business: reimbursements stay recipient-confirmed. Read-only roles see who

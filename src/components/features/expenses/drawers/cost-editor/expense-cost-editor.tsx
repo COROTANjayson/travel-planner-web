@@ -381,7 +381,7 @@ export function ExpenseCostEditor({
   });
   const subtitle =
     step === "cost"
-      ? [activity.title, day].filter(Boolean).join(" · ")
+      ? [activity.title, `Cost date: ${day}`].filter(Boolean).join(" · ")
       : step === "members"
         ? selected.length === people.length
           ? `All ${people.length} members`

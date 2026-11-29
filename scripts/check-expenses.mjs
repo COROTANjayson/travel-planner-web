@@ -1334,6 +1334,11 @@ states = [];
 refs = [];
 let listed = groupTree();
 assert.equal(listed.filter((n) => n.type === RowMenu).length, 7);
+assert.match(
+  renderToStaticMarkup(render(groupModule.GroupExpenses, groupProps)),
+  /Cost date: Nov 9/,
+  "The group row identifies the cost date separately from its activity",
+);
 listed.find((n) => n.props["data-expense-row"] === "group-10").props.onClick();
 let drawerNode = groupTree().find((n) => n.type === GroupDetails);
 assert.equal(drawerNode.props.cost.id, 10);
@@ -2189,7 +2194,10 @@ assert.doesNotMatch(costMarkup, /Group price ·/);
 // Figma: a centered dialog (bottom sheet on mobile), not the side drawer.
 assert.equal(costTree().props.presentation, undefined);
 assert.equal(costTree().props.mobilePresentation, "sheet");
-assert.match(costTree().props.description, /^Resort day · \w+day, \w+ \d+$/);
+assert.match(
+  costTree().props.description,
+  /^Resort day · Cost date: \w+day, \w+ \d+$/,
+);
 find(costTree(), "expense-split").props.onClick();
 assert.equal(costTree().props.title, "Who is included?");
 assert.equal(costTree().props.description, "All 5 members");

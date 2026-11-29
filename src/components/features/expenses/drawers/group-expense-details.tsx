@@ -94,7 +94,7 @@ export function GroupExpenseDetails({
       details={{
         initialScreen,
         badge: <CategoryBadge category={categoryOf(cost, activities)} />,
-        description: `${activityPlace(cost, activities)} · ${dateLabel(cost.incurred_on)}`,
+        description: `${activityPlace(cost, activities)} · Cost date: ${dateLabel(cost.incurred_on)}`,
         intro: (
           <>
             <DetailTotals

@@ -120,10 +120,7 @@ export function GroupExpenseList({
               {e.description}
             </span>
             <span className="pointer-events-none text-[13px] leading-5 text-muted-foreground [grid-area:detail]">
-              <span className="md:hidden">
-                {month} {day} ·{" "}
-              </span>
-              {detail}
+              Cost date: {month} {day} · {detail}
             </span>
             <span className="pointer-events-none hidden min-w-0 items-center gap-2 text-xs leading-4 text-muted-foreground [grid-area:progress] md:flex">
               <span
