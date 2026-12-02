@@ -176,37 +176,23 @@ release();
 await first;
 delay = null;
 assert.equal(calls.filter(([path]) => path.endsWith?.("/expenses")).length, 1);
-// A new expense with someone paying the reservation first also records that
-// payment to the business, so the others owe the payer right away.
+// A new expense records its initial payment in the same API transaction.
 calls.length = 0;
 response = { ...sanitized, id: 9, version: 1 };
 await api.saveExpense(
   {
     ...input,
+    payer_user_id: 0,
     planned_coverer_user_id: 2,
     planned_cover_amount_minor: "100000",
   },
   undefined,
   "reserve-key",
 );
-const reservationCall = calls.find(([path]) =>
-  path.endsWith?.("/expense_payments"),
-);
-assert.ok(reservationCall, "The reservation is recorded with the expense");
-assert.deepEqual(
-  {
-    ...JSON.parse(reservationCall[1].body),
-    key: reservationCall[1].headers["Idempotency-Key"],
-  },
-  {
-    expense_id: 9,
-    currency: input.currency,
-    amount_minor: "100000",
-    paid_on: input.incurred_on,
-    payer_user_id: 2,
-    key: "reserve-key:reservation",
-  },
-);
+const reservationCall = calls.find(([path]) => path.endsWith?.("/expenses"));
+assert.equal(JSON.parse(reservationCall[1].body).record_planned_payment, true);
+assert.equal(reservationCall[1].headers["Idempotency-Key"], "reserve-key");
+assert.ok(!calls.some(([path]) => path.endsWith?.("/expense_payments")));
 calls.length = 0;
 await api.saveExpense(
   {
@@ -217,6 +203,7 @@ await api.saveExpense(
   { ...response },
   "edit-key",
 );
+assert.equal(JSON.parse(calls[0][1].body).record_planned_payment, undefined);
 assert.ok(
   !calls.some(([path]) => path.endsWith?.("/expense_payments")),
   "Editing keeps Record reservation for an existing expense",
