@@ -309,6 +309,33 @@ async function checkSessionRecovery() {
     /<a(?=[^>]*href="\/invitations")(?=[^>]*aria-current="page")/,
   );
   assert.match(sidebarHtml, /Your account/);
+
+  // Issue #4: decoder errors are a version mismatch, not user input to show verbatim.
+  const apiFor = (status, error) =>
+    createLoader()(
+      "src/lib/api.ts",
+      {
+        "@auth0/auth0-react": {
+          useAuth0: () => ({ getAccessTokenSilently: async () => "t" }),
+        },
+        "@tanstack/react-query": { useQueryClient: () => ({}) },
+        react: { useCallback: (fn) => fn },
+      },
+      {
+        Headers,
+        fetch: async () => new Response(JSON.stringify({ error }), { status }),
+      },
+    ).useApi();
+  await assert.rejects(
+    apiFor(
+      400,
+      "invalid input: body must be a valid JSON object with supported fields (maximum 1 MiB)",
+    )("/api"),
+    { message: "This page is out of date. Refresh and try again." },
+  );
+  await assert.rejects(apiFor(400, "invalid input: name is required")("/api"), {
+    message: "invalid input: name is required",
+  });
   console.log("Auth states and login/logout actions passed.");
 })().catch((error) => {
   console.error(error);
