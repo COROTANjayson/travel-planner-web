@@ -157,7 +157,7 @@ export function TripForm({
           500,
           "Destination search is unavailable. Please try again later.",
         );
-      if (selected.kind !== "city" && selected.kind !== "country")
+      if (selected.kind === "other")
         throw new ApiError(
           400,
           "Select another destination from the search results.",
