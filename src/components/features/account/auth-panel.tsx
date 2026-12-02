@@ -41,7 +41,12 @@ export function AuthPanel({
     setActionError(undefined);
     try {
       await loginWithRedirect({
-        appState: { returnTo: window.location.pathname },
+        appState: {
+          returnTo:
+            window.location.pathname +
+            window.location.search +
+            window.location.hash,
+        },
         ...(signUp ? { authorizationParams: { screen_hint: "signup" } } : {}),
       });
     } catch {

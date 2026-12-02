@@ -52,7 +52,12 @@ const context = {
     mocks,
     {
       window: {
-        location: { origin: "http://localhost:3000", pathname: "/trips" },
+        location: {
+          origin: "http://localhost:3000",
+          pathname: "/trips/13",
+          search: "?activity=37",
+          hash: "#day-2",
+        },
       },
     },
   ),
@@ -237,7 +242,7 @@ async function checkSessionRecovery() {
   await loginButtons[0].props.onClick();
   await loginButtons[1].props.onClick();
   assert.equal(calls[0].authorizationParams, undefined);
-  assert.equal(calls[0].appState.returnTo, "/trips");
+  assert.equal(calls[0].appState.returnTo, "/trips/13?activity=37#day-2");
   assert.equal(calls[1].authorizationParams.screen_hint, "signup");
   auth = { isAuthenticated: true };
   profile = { isPending: true };
