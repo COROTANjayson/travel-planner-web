@@ -69,6 +69,9 @@ export function useApi() {
             error?: string;
           } | null;
           if (typeof body?.error === "string") message = body.error;
+          // The API's JSON decoder rejected the request shape: a web/API version mismatch the user cannot fix.
+          if (message?.startsWith("invalid input: body must"))
+            message = "This page is out of date. Refresh and try again.";
         }
 
         throw new ApiError(
