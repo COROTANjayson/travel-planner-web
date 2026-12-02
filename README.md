@@ -95,7 +95,7 @@ associate old receipts without recording another payment. Covered-food entry is
 deferred. Idempotency keys survive uncertain save failures.
 
 Money uses BigInt and integer minor-unit strings. Apply API migrations through
-`00017_personal_expenses.sql` before using this web version.
+`00018_activity_versions.sql` before using this web version.
 `scripts/check-expenses.mjs` covers calculations, planned coverage, member-specific
 payments, permissions, adjustment previews, failed-save recovery, retries, the Group
 and Personal pages, and private-expense isolation from the shared ledger cache.

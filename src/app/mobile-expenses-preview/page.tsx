@@ -56,6 +56,7 @@ const activities: Activity[] = [
     created_by_user_id: 1,
     created_at: "",
     updated_at: "",
+    version: 1,
   },
 ];
 const costs = [

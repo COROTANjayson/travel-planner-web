@@ -50,9 +50,12 @@ export interface ActivityInput {
   place_id: number | null;
   category: string;
   checklist: ChecklistItem[];
+  /** The version the editor read; required when replacing an activity. */
+  version?: number;
 }
 export interface Activity extends ActivityInput {
   id: number;
+  version: number;
   trip_id: number;
   created_by_user_id: number;
   created_at: string;
@@ -86,6 +89,7 @@ export function activityInput(input: ActivityInput): ActivityInput {
       text: item.text.trim(),
       done: item.done,
     })),
+    ...(input.version ? { version: input.version } : {}),
   };
 }
 
@@ -190,15 +194,24 @@ export function useItineraryApi(
         );
       return result ?? true;
     } catch (cause) {
+      // Any conflict on a replace means saved data moved on; reload it either way.
+      const conflict =
+        method === "PUT" && cause instanceof ApiError && cause.status === 409;
+      const stale = conflict && cause.message.includes("activity changed");
       const failure =
         cause instanceof ApiError && cause.status === 404
           ? new ApiError(
               404,
               "This activity is unavailable. The schedule has been refreshed.",
             )
-          : cause instanceof ApiError
-            ? cause
-            : new Error("Something went wrong. Please try again.");
+          : stale
+            ? new ApiError(
+                409,
+                "This activity changed elsewhere. The latest version is loaded and what you typed is kept; saving again replaces the parts you edited.",
+              )
+            : cause instanceof ApiError
+              ? cause
+              : new Error("Something went wrong. Please try again.");
       setError(failure);
       if (failure instanceof ApiError && failure.status === 404) {
         if (id !== undefined) {
@@ -212,6 +225,15 @@ export function useItineraryApi(
           });
         }
         await refresh();
+      } else if (conflict) {
+        // Reload the latest activity so the next save builds on it; drafts stay in the form.
+        await Promise.all([
+          client.invalidateQueries({
+            queryKey: ["trip", tripID, "activity", id],
+            exact: true,
+          }),
+          refresh(),
+        ]);
       } else if (failure instanceof ApiError && failure.status === 403) {
         await onFailure(failure);
       }
