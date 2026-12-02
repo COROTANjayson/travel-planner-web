@@ -539,6 +539,7 @@ const activity = {
   ],
   created_at: precise,
   updated_at: precise,
+  version: 3,
 };
 assert.deepEqual(Object.keys(itinerary.activityInput(activity)).sort(), [
   "category",
@@ -549,6 +550,7 @@ assert.deepEqual(Object.keys(itinerary.activityInput(activity)).sort(), [
   "starts_at",
   "time_zone",
   "title",
+  "version",
 ]);
 assert.equal(
   itinerary.activityInput({ ...activity, category: " Shopping " }).category,
@@ -682,6 +684,7 @@ for (const id of [undefined, 1]) {
   assert.deepEqual(payload.checklist, activity.checklist);
   assert.equal(payload.created_by_user_id, undefined);
   assert.equal(payload.id, undefined);
+  assert.equal(payload.version, 3, "A save names the version it was based on");
   assert.equal(calls[0][1].headers["Content-Type"], "application/json");
   assert.ok(
     calls.some(
@@ -723,6 +726,38 @@ assert.deepEqual(
   "Individual activity 404 must not hide the trip",
 );
 assert.equal(calls.filter((call) => call[0] === "invalidateQueries").length, 2);
+calls = [];
+failure = new ApiError(
+  409,
+  "conflict: this activity changed; reload the latest activity before saving",
+);
+await assert.rejects(api.save(activity, 1), (error) =>
+  error.message.includes("latest version is loaded"),
+);
+assert.deepEqual(
+  calls
+    .filter((call) => call[0] === "invalidateQueries")
+    .map((call) => JSON.stringify(call[1].queryKey))
+    .sort(),
+  [
+    '["trip",7,"activities"]',
+    '["trip",7,"activity",1]',
+    '["trip",7,"conflicts"]',
+  ],
+  "A stale activity save reloads the latest activity",
+);
+assert.deepEqual(denied, [403], "A stale save must not hide the trip");
+calls = [];
+failure = new ApiError(409, "Reworded conflict");
+await assert.rejects(api.save(activity, 1), /Reworded conflict/);
+assert.ok(
+  calls.some(
+    (call) =>
+      call[0] === "invalidateQueries" &&
+      JSON.stringify(call[1].queryKey) === '["trip",7,"activity",1]',
+  ),
+  "Any conflict on an update reloads the latest activity",
+);
 failure = new ApiError(400, "activity local dates must fall within trip dates");
 await assert.rejects(api.save(activity), /activity local dates/);
 failure = undefined;
@@ -2568,6 +2603,37 @@ assert.equal(dialog().props.initialFocus, addForm().props.titleRef);
 assert.equal(dialog().props.finalFocus(), trigger);
 addForm().props.onCancel();
 assert.equal(dialog().props.open, false);
+// A stale save keeps the draft; the retry builds on the reloaded activity.
+openDetails();
+detailActions()
+  .find((node) => node.props["aria-label"] === "Edit notes")
+  .props.onClick();
+const staleSaves = [];
+uiApi.save = async (input) => {
+  staleSaves.push(input);
+  if (staleSaves.length === 1)
+    throw new ApiError(409, "This activity changed elsewhere.");
+  return true;
+};
+const notesDraft = { ...activity, notes: "Owner edit" };
+await submitInline(notesDraft);
+assert.ok(inlineForm(), "A stale save keeps the notes editor open");
+boardActivities = [
+  { ...activity, title: "Renamed elsewhere", version: 4 },
+  overnight,
+];
+await submitInline(notesDraft);
+assert.deepEqual(
+  staleSaves.map((input) => [input.version, input.notes, input.title]),
+  [
+    [3, "Owner edit", activity.title],
+    [4, "Owner edit", "Renamed elsewhere"],
+  ],
+  "The retry sends the reloaded version with the kept notes draft",
+);
+assert.equal(inlineForm(), undefined);
+boardActivities = [activity, overnight];
+uiApi.save = async () => true;
 openDetails();
 detailActions()
   .find((node) => node.props["aria-label"] === "Edit activity details")
