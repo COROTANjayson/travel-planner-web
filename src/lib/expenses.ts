@@ -20,6 +20,7 @@ export interface Share {
   amount_minor: string;
 }
 export interface ExpenseInput {
+  record_planned_payment?: boolean;
   planned_coverer_user_id?: number;
   planned_cover_amount_minor?: string;
   activity_id?: number;
@@ -161,6 +162,7 @@ export function canManageExpense(
 }
 export function expenseInput(input: ExpenseInput): ExpenseInput {
   return {
+    ...(input.record_planned_payment ? { record_planned_payment: true } : {}),
     ...(input.activity_id ? { activity_id: input.activity_id } : {}),
     ...(input.prep_task_id ? { prep_task_id: input.prep_task_id } : {}),
     ...(input.amount_basis ? { amount_basis: input.amount_basis } : {}),
@@ -336,44 +338,22 @@ export function useExpensesApi(
       ),
     get: <T extends FinancialRecord>(kind: LedgerKind, id: number) =>
       read<T>(`${base}/${kind}/${id}`),
-    // A new expense with someone paying the reservation first also records
-    // that payment to the business, so the others owe the payer right away
-    // (the API allocates it own-share-first, like Record reservation).
-    // Retries reuse both keys, so neither record is created twice.
-    saveExpense: async (
-      input: ExpenseInput,
-      record?: Expense,
-      key?: string,
-    ) => {
-      const saved = await mutate(
+    saveExpense: async (input: ExpenseInput, record?: Expense, key?: string) =>
+      mutate(
         "expenses",
         record ? "PUT" : "POST",
-        input,
+        {
+          ...input,
+          record_planned_payment: Boolean(
+            !record &&
+            !input.payer_user_id &&
+            input.planned_coverer_user_id &&
+            BigInt(input.planned_cover_amount_minor || 0) > 0n,
+          ),
+        },
         record,
         key,
-      );
-      const amount = BigInt(input.planned_cover_amount_minor || 0);
-      if (
-        !record &&
-        typeof saved === "object" &&
-        input.planned_coverer_user_id &&
-        amount > 0n
-      )
-        await mutate(
-          "expense_payments",
-          "POST",
-          {
-            expense_id: saved.id,
-            currency: input.currency,
-            amount_minor: String(amount),
-            paid_on: input.incurred_on,
-            payer_user_id: input.planned_coverer_user_id,
-          },
-          undefined,
-          key && `${key}:reservation`,
-        );
-      return saved;
-    },
+      ),
     saveSettlement: (
       input: SettlementInput,
       record?: Settlement,
