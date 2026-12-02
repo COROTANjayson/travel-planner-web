@@ -186,8 +186,9 @@ feature compositions belong outside that directory.
 
 ### Schedule behavior
 
-- Trips use a resolved city/country destination. The API derives destination
-  text and IANA time zone from that place.
+- Trips use a resolved city, region (island, province/state) or country
+  destination. The API derives destination text and IANA time zone from that
+  place.
 - Trips support inclusive `start_date`/`end_date`, including same-day trips.
   Optional `starts_at`/`ends_at` must be supplied together as ordered instants.
 - Activities always have exact UTC start/end instants and use the trip zone.

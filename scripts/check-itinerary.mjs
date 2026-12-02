@@ -1351,17 +1351,17 @@ for (const creating of [false, true]) {
     .props.onClick();
   response = () => ({
     id: 10,
-    name: "Kyoto",
-    address: "Japan",
-    kind: "city",
-    time_zone: "Asia/Tokyo",
+    name: "Siargao",
+    address: "Surigao del Norte, Philippines",
+    kind: "region",
+    time_zone: "Asia/Manila",
   });
   await destinationForm()
     .find((node) => typeof node.props.choose === "function")
-    .props.choose({ provider_place_id: "kyoto" });
+    .props.choose({ provider_place_id: "siargao" });
   assert.ok(
-    destinationForm().some((node) => node.props.children === "Kyoto"),
-    "Choosing a replacement returns to the destination card",
+    destinationForm().some((node) => node.props.children === "Siargao"),
+    "Choosing a replacement island returns to the destination card",
   );
   assert.ok(
     !destinationForm().some(
