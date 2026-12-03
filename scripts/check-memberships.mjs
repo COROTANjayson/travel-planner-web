@@ -571,6 +571,59 @@ inboxResult = { isPending: true };
 assert.match(pageHtml(), /Loading invitations/);
 inboxResult = { isError: true, error: new Error("Inbox unavailable") };
 assert.match(pageHtml(), /Inbox unavailable/);
+// Issue #8: a failed /me says so instead of silently hiding owner tools.
+const stub = (name) =>
+  function Stub() {
+    return React.createElement("i", null, name);
+  };
+const { TripPeopleDialog } = load(
+  "src/components/features/trips/dialogs/trip-people-dialog.tsx",
+  {
+    "@/components/features/memberships/invite-form": {
+      InviteForm: stub("invite"),
+    },
+    "@/components/features/memberships/participants": {
+      Participants: stub("participants"),
+    },
+    "@/components/features/memberships/pending-invitations": {
+      PendingInvitations: stub("pending"),
+    },
+    "@/components/shared/trip-dialog": { TripDialog: wrap("section") },
+    "@/components/shared/trip-states": {
+      TripError: ({ title, retry }) =>
+        React.createElement("b", null, title, retry && " Try again"),
+    },
+    "@/components/ui/button": { Button: wrap("button") },
+  },
+);
+const peopleHtml = (me, canManage) =>
+  renderToStaticMarkup(
+    React.createElement(TripPeopleDialog, {
+      id: 7,
+      members: { isSuccess: true, data: [owner, other] },
+      me: { ...me, refetch: async () => {} },
+      current: undefined,
+      canManage,
+      peopleOpen: true,
+      setPeopleOpen: () => {},
+      setPermissionBlocked: () => {},
+      handleFailure: () => {},
+    }),
+  );
+const meFailed = peopleHtml(
+  { isError: true, error: new ApiError(503, "x") },
+  false,
+);
+assert.match(meFailed, /Your account couldn&#x27;t load\. Try again/);
+assert.match(meFailed, /participants/);
+const meLoaded = peopleHtml({ isSuccess: true, data: { id: 1 } }, true);
+assert.doesNotMatch(meLoaded, /couldn/);
+assert.match(meLoaded, /invite.*participants.*pending/);
+// A failed refetch keeps the last known user, so no error replaces the tools.
+assert.doesNotMatch(
+  peopleHtml({ isError: true, error: new Error("x"), data: { id: 1 } }, true),
+  /couldn/,
+);
 const nextConfig = load("next.config.ts", {}, { process: { env: {} } }).default;
 const redirects = await nextConfig.redirects();
 assert.equal(redirects[0].source, "/invitations/accept");

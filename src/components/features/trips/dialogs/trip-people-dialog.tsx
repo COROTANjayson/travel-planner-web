@@ -8,11 +8,13 @@ import { PendingInvitations } from "@/components/features/memberships/pending-in
 import { TripDialog } from "@/components/shared/trip-dialog";
 import { TripError } from "@/components/shared/trip-states";
 import { Button } from "@/components/ui/button";
+import type { ApiUser } from "@/lib/api";
 import { participantInitials, type Participant } from "@/lib/memberships";
 
 export function TripPeopleDialog({
   id,
   members,
+  me,
   current,
   canManage,
   peopleOpen,
@@ -22,6 +24,7 @@ export function TripPeopleDialog({
 }: {
   id: number;
   members: UseQueryResult<Participant[]>;
+  me: UseQueryResult<ApiUser | undefined>;
   current?: Participant;
   canManage: boolean;
   peopleOpen: boolean;
@@ -73,6 +76,16 @@ export function TripPeopleDialog({
       }
     >
       <div className="space-y-4 md:space-y-5">
+        {/* Without the signed-in user the role is unknown; say so instead of
+            silently hiding the owner's tools. */}
+        {!me.data && me.isError && (
+          <TripError
+            title="Your account couldn't load."
+            error={me.error}
+            retry={() => void me.refetch()}
+            pending={me.isFetching}
+          />
+        )}
         {canManage && <InviteForm id={id} onFailure={handleFailure} />}
         {members.isPending ? (
           <p role="status">Loading participants...</p>
