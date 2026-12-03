@@ -338,9 +338,14 @@ async function checkSessionRecovery() {
     )("/api"),
     { message: "This page is out of date. Refresh and try again." },
   );
+  // API prefixes are dropped and the sentence is capitalized for people.
   await assert.rejects(apiFor(400, "invalid input: name is required")("/api"), {
-    message: "invalid input: name is required",
+    message: "Name is required",
   });
+  await assert.rejects(
+    apiFor(409, 'conflict: "Dinner" on Oct 1 would fall outside')("/api"),
+    { message: '"Dinner" on Oct 1 would fall outside' },
+  );
   console.log("Auth states and login/logout actions passed.");
 })().catch((error) => {
   console.error(error);

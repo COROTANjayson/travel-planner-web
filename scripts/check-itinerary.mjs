@@ -989,17 +989,17 @@ assert.equal(
   createFromDraft("Island weekend", creationDates("2026-11-16")).name,
   "Island weekend",
 );
-const destinationAtNameLimit = "é".repeat(96);
+const destinationAtNameLimit = "é".repeat(192);
 assert.equal(
   createFromDraft("", creationDates("2026-11-12"), destinationAtNameLimit).name,
   `Trip to ${destinationAtNameLimit}`,
-  "A 200-byte suggestion fits the API name limit",
+  "A 200-character suggestion fits the API name limit",
 );
 assert.equal(
   createFromDraft("", creationDates("2026-11-12"), `${destinationAtNameLimit}a`)
     .name,
   "My trip",
-  "A 201-byte suggestion falls back even if it has fewer than 200 characters",
+  "A 201-character suggestion falls back to the default name",
 );
 assert.equal(
   createFromDraft("", creationDates("2026-11-10")),
@@ -1607,7 +1607,7 @@ assert.equal(
   "Visit museum",
   "Removing an item retains the following item's draft",
 );
-for (const text of [" ", "é".repeat(101)]) {
+for (const text of [" ", "é".repeat(201)]) {
   submitted = undefined;
   checklistField("To-do item 1").props.onChange({ target: { value: text } });
   checklistForm().props.onSubmit({ preventDefault() {} });
@@ -1626,13 +1626,13 @@ assert.equal(
 );
 nodes(checklistForm())
   .find((node) => node.props.id === "activity-custom-category")
-  .props.onChange({ target: { value: "é".repeat(51) } });
+  .props.onChange({ target: { value: "é".repeat(101) } });
 submitted = undefined;
 checklistForm().props.onSubmit({ preventDefault() {} });
 assert.equal(
   submitted,
   undefined,
-  "Custom categories use the API's UTF-8 byte limit",
+  "Custom categories use the API's 100-character limit",
 );
 activityFormState = [];
 const editChecklistProps = { initialValue: activity };
@@ -3520,6 +3520,24 @@ assert.equal(
   false,
   "A step Back button does not close the activity window",
 );
+// Issue #9: a capped field says why input stopped, and only at the limit.
+const { LengthHint } = load("src/components/shared/length-hint.tsx");
+const hint = (value) =>
+  renderToStaticMarkup(
+    React.createElement(LengthHint, {
+      value,
+      max: 200,
+      label: "Activity names",
+    }),
+  );
+assert.doesNotMatch(hint("日".repeat(199)), /can be up to/);
+assert.match(
+  hint("日".repeat(200)),
+  /Activity names can be up to 200 characters\./,
+);
+// Below the limit nothing renders, so the field keeps its container spacing.
+assert.equal(hint("日".repeat(199)), "");
+assert.match(hint("日".repeat(200)), /role="alert"/);
 console.log(
   "Activity finance steps, contextual Back and overview reset passed.",
 );

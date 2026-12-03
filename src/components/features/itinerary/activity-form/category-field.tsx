@@ -10,6 +10,7 @@ import {
   activityCategoryColors,
   activityCategoryIcons,
 } from "@/lib/itinerary";
+import { LengthHint } from "@/components/shared/length-hint";
 
 export function CategoryField({
   prefix,
@@ -93,10 +94,12 @@ export function CategoryField({
             id={`${prefix}-custom-category`}
             required
             className="md:min-h-12"
+            maxLength={100}
             value={customCategory}
             placeholder="e.g. Shopping"
             onChange={(event) => setCustomCategory(event.target.value)}
           />
+          <LengthHint value={customCategory} max={100} label="Categories" />
           <p className="text-sm text-muted-foreground">
             This label belongs to this activity.
           </p>

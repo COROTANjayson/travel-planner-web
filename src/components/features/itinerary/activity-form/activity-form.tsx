@@ -42,6 +42,7 @@ import { OverlapNotice } from "@/components/features/itinerary/activity-form/ove
 import { PlaceSection } from "@/components/features/itinerary/activity-form/place-section";
 import { PrepTasksSection } from "@/components/features/itinerary/activity-form/prep-tasks-section";
 import { WhenEditor } from "@/components/features/itinerary/activity-form/when-editor";
+import { LengthHint } from "@/components/shared/length-hint";
 
 const durations = { "30": 30, "60": 60, "120": 120 } as const;
 export type Duration = keyof typeof durations | "custom";
@@ -267,10 +268,11 @@ export function ActivityForm({
       const category = (
         categoryChoice === "custom" ? customCategory : categoryChoice
       ).trim();
-      const bytes = (value: string) => new TextEncoder().encode(value).length;
+      // Limits count characters (code points), as the API does.
+      const chars = (value: string) => [...value].length;
       if (
         (!section || section === "details") &&
-        (!category || bytes(category) > 100)
+        (!category || chars(category) > 100)
       )
         throw new Error("Enter a short category name.");
       if ((!section || section === "checklist") && checklist.length > 50)
@@ -278,7 +280,7 @@ export function ActivityForm({
       if (
         (!section || section === "checklist") &&
         checklist.some(
-          (item) => !item.text.trim() || bytes(item.text.trim()) > 200,
+          (item) => !item.text.trim() || chars(item.text.trim()) > 200,
         )
       )
         throw new Error("Give every to-do item a short description.");
@@ -457,9 +459,11 @@ export function ActivityForm({
               label="Activity name"
               className="md:min-h-12"
               required
+              maxLength={200}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
             />
+            <LengthHint value={title} max={200} label="Activity names" />
             {!section && categoryField}
             <WhenEditor
               prefix={prefix}

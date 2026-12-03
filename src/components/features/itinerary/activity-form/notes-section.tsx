@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import { LengthHint } from "@/components/shared/length-hint";
 
 export function NotesSection({
   prefix,
@@ -30,10 +31,12 @@ export function NotesSection({
             id={`${prefix}-notes`}
             autoFocus={!section || section === "notes"}
             rows={3}
+            maxLength={10000}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             className="w-full min-w-0 rounded-lg border border-input bg-card px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/30 disabled:opacity-50"
           />
+          <LengthHint value={notes} max={10000} label="Notes" />
         </div>
       </div>
     </section>

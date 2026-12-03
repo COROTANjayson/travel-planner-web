@@ -120,8 +120,8 @@ export function totalsByCurrency(
 export function prepTitleError(title: string) {
   const trimmed = title.trim();
   if (!trimmed) return "Add what needs doing.";
-  return new TextEncoder().encode(trimmed).length > 200
-    ? "Use a shorter title (up to 200 bytes)."
+  return [...trimmed].length > 200
+    ? "Use a shorter title (up to 200 characters)."
     : null;
 }
 

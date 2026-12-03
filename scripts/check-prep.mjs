@@ -249,7 +249,12 @@ assert.ok(prep.prepTitleError("   "));
 assert.equal(prep.prepTitleError(" Van "), null);
 assert.equal(prep.prepTitleError("a".repeat(200)), null);
 assert.ok(prep.prepTitleError("a".repeat(201)));
-assert.ok(prep.prepTitleError("日".repeat(67)), "The limit counts bytes");
+assert.equal(
+  prep.prepTitleError("日".repeat(200)),
+  null,
+  "The limit counts characters",
+);
+assert.ok(prep.prepTitleError("日".repeat(201)));
 // Sections: who acts next. Everyone tasks you ticked wait on others.
 const task = (id, extra) => ({ ...onePerson(), id, ...extra });
 const tasks = [
