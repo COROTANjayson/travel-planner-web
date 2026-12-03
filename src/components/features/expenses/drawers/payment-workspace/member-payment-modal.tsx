@@ -69,7 +69,6 @@ export function MemberPaymentModal(
   const editor = current?.role === "owner" || current?.role === "editor";
   const directBusiness =
     editor &&
-    !!props.participants?.some((p) => p.user_id === user) &&
     !!member &&
     BigInt(member.business_remaining_minor) > 0n &&
     !member.reimbursements.some((d) => BigInt(d.amount_minor) > 0n);
@@ -119,7 +118,7 @@ export function MemberPaymentModal(
   const canPay = (row: Owed) =>
     "debt" in row
       ? writable && current?.user_id === row.debt.to_user_id
-      : editor && !!props.participants?.some((p) => p.user_id === user);
+      : editor;
   const records = memberRecords(status, user);
   const canEdit = (item: Recorded) =>
     writable &&
