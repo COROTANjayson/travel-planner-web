@@ -205,7 +205,7 @@ feature compositions belong outside that directory.
 - Activities have a category and an ordered to-do list. The activity form
   offers Rest, Eating, Travel, Activity, or Custom without changing time defaults.
   Custom labels belong to individual entries; existing Sleeping labels remain editable.
-- Category/item text is trimmed and limited to 100/200 UTF-8 bytes; lists allow
+- Category/item text is trimmed and limited to 100/200 characters; lists allow
   at most 50 items. Owners/editors add, rename, or remove items in the activity
   form. Compact cards open a details dialog with notes, creator, and a plain
   to-do list for every participant. Entries default to Activity with an empty list.

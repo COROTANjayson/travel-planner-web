@@ -24,6 +24,7 @@ import { TripError } from "@/components/shared/trip-states";
 import { DestinationSearch } from "@/components/features/trips/destination-search";
 import { ExactTimesSection } from "@/components/features/trips/exact-times-section";
 import { TripRangeFields } from "@/components/features/trips/trip-range-fields";
+import { LengthHint } from "@/components/shared/length-hint";
 
 export type Destination = Pick<
   Place,
@@ -92,9 +93,7 @@ export function TripForm({
   const duration = `${days} ${days === 1 ? "day" : "days"}`;
   const destinationBasedName = destination ? `Trip to ${destination.name}` : "";
   const suggestion =
-    new TextEncoder().encode(destinationBasedName).length <= 200
-      ? destinationBasedName
-      : "My trip";
+    [...destinationBasedName].length <= 200 ? destinationBasedName : "My trip";
   const createHint =
     !destination || !start || !end
       ? "Add a destination and dates"
@@ -344,6 +343,7 @@ export function TripForm({
             label={creating ? "Trip name" : "Give your trip a name"}
             className={creating ? "min-h-12" : "min-h-11"}
             required={!creating}
+            maxLength={200}
             placeholder={
               creating
                 ? suggestion || "We’ll name it after your destination"
@@ -352,6 +352,7 @@ export function TripForm({
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
+          <LengthHint value={name} max={200} label="Trip names" />
           {creating && destination && !name.trim() && (
             <p className="text-sm text-muted-foreground">
               Leave blank to use “{suggestion}”.

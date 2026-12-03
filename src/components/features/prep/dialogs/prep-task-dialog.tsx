@@ -26,6 +26,7 @@ import {
   type usePrepApi,
 } from "@/lib/prep";
 import { tripDayCount, type Trip } from "@/lib/trips";
+import { LengthHint } from "@/components/shared/length-hint";
 
 export type Who = "up" | "me" | "someone" | "everyone";
 const whoChips: { value: Who; label: string; hint: string }[] = [
@@ -243,11 +244,13 @@ export function PrepTaskDialog({
             <Input
               id="prep-task-title"
               ref={titleInput}
+              maxLength={200}
               value={title}
               required
               onChange={(event) => setTitle(event.target.value)}
               aria-invalid={!!invalid && !!prepTitleError(title)}
             />
+            <LengthHint value={title} max={200} label="Task names" />
           </div>
           {fixedActivity && (
             <p className="flex items-center gap-2.5 rounded-lg bg-secondary p-3 text-[13px] leading-[21px] font-semibold break-words">

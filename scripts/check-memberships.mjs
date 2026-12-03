@@ -423,7 +423,7 @@ await assert.rejects(
   realApi.useApi()("/api/v1/trips/7/members/1"),
   (error) =>
     error.status === 409 &&
-    error.message === "transfer ownership before leaving",
+    error.message === "Transfer ownership before leaving",
 );
 errorStatus = 403;
 await assert.rejects(

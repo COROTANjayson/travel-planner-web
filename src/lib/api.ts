@@ -72,6 +72,10 @@ export function useApi() {
           // The API's JSON decoder rejected the request shape: a web/API version mismatch the user cannot fix.
           if (message?.startsWith("invalid input: body must"))
             message = "This page is out of date. Refresh and try again.";
+          // Show "Activity name is required…", not "invalid input: activity name…".
+          message = message
+            ?.replace(/^(invalid input|conflict): /, "")
+            .replace(/^\p{Ll}/u, (letter) => letter.toUpperCase());
         }
 
         throw new ApiError(

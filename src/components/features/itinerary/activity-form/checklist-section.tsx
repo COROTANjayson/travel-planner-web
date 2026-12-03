@@ -6,6 +6,7 @@ import type { ReactNode, RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ChecklistItem } from "@/lib/itinerary";
+import { LengthHint } from "@/components/shared/length-hint";
 
 export type ChecklistDraft = ChecklistItem & { key: number };
 
@@ -61,6 +62,7 @@ export function ChecklistSection({
                 aria-label={`To-do item ${index + 1}`}
                 autoFocus={!section || (section === "checklist" && index === 0)}
                 required
+                maxLength={200}
                 value={item.text}
                 placeholder="Add a task…"
                 onChange={(event) =>
@@ -94,6 +96,11 @@ export function ChecklistSection({
             </li>
           ))}
         </ol>
+        <LengthHint
+          value={checklist.find((item) => item.text.length >= 200)?.text ?? ""}
+          max={200}
+          label="To-do items"
+        />
         {addButton}
         <p className="text-sm leading-6 text-muted-foreground lg:max-w-[70ch]">
           {checklist.length}/50 items
