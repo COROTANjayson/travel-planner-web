@@ -463,7 +463,7 @@ export function TaskDetailsDrawer({
             (p) =>
               editing.cost?.shares.some((s) => s.user_id === p.user_id) ||
               !participants ||
-              participants.some((m) => m.user_id === p.user_id && takesPart(m)),
+              participants.some((m) => m.user_id === p.user_id),
           )}
           currencies={currencies.data}
           zone={trip.time_zone}

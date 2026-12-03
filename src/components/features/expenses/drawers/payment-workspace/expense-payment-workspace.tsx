@@ -139,11 +139,7 @@ export function ExpensePaymentWorkspace(
             payable={
               details &&
               ((row) =>
-                (editor &&
-                  BigInt(row.business_remaining_minor) > 0n &&
-                  !!props.participants?.some(
-                    (p) => p.user_id === row.user_id,
-                  )) ||
+                (editor && BigInt(row.business_remaining_minor) > 0n) ||
                 (current?.role !== "viewer" &&
                   row.reimbursements.some(
                     (d) =>
