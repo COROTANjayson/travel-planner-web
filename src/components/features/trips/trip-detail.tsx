@@ -58,7 +58,8 @@ export function TripDetail({
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   const [accessError, setAccessError] = useState<Error | null>(null);
   const current =
-    me.isSuccess && members.isSuccess && !permissionBlocked
+    // A failed refetch keeps the last known user instead of dropping to read-only.
+    me.data && members.isSuccess && !permissionBlocked
       ? members.data.find((person) => person.user_id === me.data?.id)
       : undefined;
   const allowed = permissions(current?.role);
@@ -237,6 +238,7 @@ export function TripDetail({
             <TripPeopleDialog
               id={id}
               members={members}
+              me={me}
               current={current}
               canManage={allowed.manage}
               peopleOpen={peopleOpen}
