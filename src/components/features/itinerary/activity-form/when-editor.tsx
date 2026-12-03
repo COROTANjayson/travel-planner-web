@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { fieldRequired } from "@/components/shared/field-required";
 import type { Duration } from "@/components/features/itinerary/activity-form/activity-form";
@@ -43,6 +44,7 @@ export function WhenEditor({
   customHours,
   setCustomHours,
   planning,
+  notice,
 }: {
   prefix: string;
   hideDate: boolean;
@@ -61,6 +63,7 @@ export function WhenEditor({
   customHours: string;
   setCustomHours: (hours: string) => void;
   planning: boolean;
+  notice?: ReactNode;
 }) {
   return (
     <div
@@ -106,6 +109,7 @@ export function WhenEditor({
           <p className="text-[13px] leading-5 wrap-break-word text-muted-foreground">
             {whenSummary}
           </p>
+          {notice}
         </div>
         <div className="min-w-0 space-y-2">
           <Label htmlFor={`${prefix}-duration`} className={fieldRequired}>

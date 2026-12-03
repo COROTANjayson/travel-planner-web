@@ -483,8 +483,8 @@ export function ActivityForm({
               customHours={customHours}
               setCustomHours={setCustomHours}
               planning={!section}
+              notice={interval && <OverlapNotice overlaps={overlaps} />}
             />
-            {interval && <OverlapNotice overlaps={overlaps} />}
           </>
         )}
         {(section

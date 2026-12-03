@@ -5,6 +5,7 @@ import {
   WheelPickerWrapper,
   type WheelPickerOption,
 } from "@ncdai/react-wheel-picker";
+import { Button } from "@/components/ui/button";
 
 type Column = "hour" | "minute" | "period";
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -47,6 +48,7 @@ const pickerClasses = {
 export function TimeWheel({
   value,
   onChange,
+  onDone,
 }: {
   value: string;
   onChange: (time: string) => void;
@@ -105,6 +107,16 @@ export function TimeWheel({
           classNames={pickerClasses}
         />
       </WheelPickerWrapper>
+      <div className="mt-2 flex justify-end">
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11"
+          onClick={onDone}
+        >
+          Done
+        </Button>
+      </div>
     </div>
   );
 }

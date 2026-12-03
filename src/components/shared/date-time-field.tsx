@@ -1,7 +1,7 @@
 "use client";
 
 import { fieldRequired } from "@/components/shared/field-required";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { TZDate } from "react-day-picker";
 import { inspectLocalTime, type Occurrence } from "@/lib/activity-time";
 import { Input } from "@/components/ui/input";
@@ -54,6 +54,9 @@ export function DateTimeField({
   const selected = date ? new TZDate(year, month - 1, day, zone) : undefined;
   const time = draft.value.slice(11, 16);
   const [wheelOpen, setWheelOpen] = useState(false);
+  const timeInput = useRef<HTMLInputElement>(null);
+  // Done hands focus back to the input without reopening the wheel.
+  const keepWheelClosed = useRef(false);
   const setTime = (next: string) =>
     onChange({ value: `${date}T${next}`, occurrence: "" });
   const inspected: ReturnType<typeof inspectLocalTime> =
@@ -99,7 +102,10 @@ export function DateTimeField({
           </Label>
           <div
             className="space-y-2"
-            onFocus={() => timeWheel && setWheelOpen(true)}
+            onFocus={() => {
+              if (keepWheelClosed.current) keepWheelClosed.current = false;
+              else if (timeWheel) setWheelOpen(true);
+            }}
             onKeyDown={(event) => {
               if (event.key !== "Escape" || !wheelOpen) return;
               event.stopPropagation();
@@ -118,6 +124,7 @@ export function DateTimeField({
                 />
               )}
               <Input
+                ref={timeInput}
                 id={`${id}-time`}
                 type="time"
                 className={
@@ -129,13 +136,19 @@ export function DateTimeField({
                 disabled={disabled || !date}
                 value={time}
                 onChange={(event) => setTime(event.target.value)}
+                onClick={() => timeWheel && setWheelOpen(true)}
               />
             </div>
             {wheelOpen && !disabled && date && (
               <TimeWheel
                 value={time}
                 onChange={setTime}
-                onDone={() => setWheelOpen(false)}
+                onDone={() => {
+                  keepWheelClosed.current =
+                    document.activeElement !== timeInput.current;
+                  setWheelOpen(false);
+                  timeInput.current?.focus();
+                }}
               />
             )}
           </div>
