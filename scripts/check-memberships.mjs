@@ -488,7 +488,10 @@ const inboxPage = load("src/app/invitations/page.tsx", {
     ],
   },
   "@/lib/api": apiModule,
-  "@/lib/memberships": { useMembershipsApi: () => pageApi },
+  "@/lib/memberships": {
+    invitationExpiry: membership.invitationExpiry,
+    useMembershipsApi: () => pageApi,
+  },
   "@/lib/trips": { formatTripDates: (start, end) => `${start} – ${end}` },
   "next/navigation": {
     useRouter: () => ({ replace: (path) => navigation.push(path) }),
@@ -526,6 +529,8 @@ assert.match(pageHtml(), /Cebu together/);
 assert.match(pageHtml(), /Cebu City/);
 assert.match(pageHtml(), /Invited by Alex/);
 assert.match(pageHtml(), /Join as member/);
+// Same relative wording as the trip's pending invitations, not a raw timestamp.
+assert.match(pageHtml(), /Expires in [\d,]+ days</);
 assert.equal(inboxOptions.enabled, true);
 assert.doesNotMatch(pageHtml(), /token/i);
 await elements(inboxPage(), "button")[0].props.onClick();

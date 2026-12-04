@@ -23,6 +23,7 @@ import {
 import { type Place, type PlaceCandidate } from "@/lib/places";
 import { prepTitleError } from "@/lib/prep";
 import {
+  dateLabel,
   endAfterMinutes,
   instantToLocal,
   localToInstant,
@@ -48,9 +49,9 @@ const durations = { "30": 30, "60": 60, "120": 120 } as const;
 export type Duration = keyof typeof durations | "custom";
 
 function formatEndTime(instant: string, zone: string, startDate: string) {
-  const local = instantToLocal(instant, zone).value;
+  const date = instantToLocal(instant, zone).value.slice(0, 10);
   const time = timeLabel(instant, zone);
-  return `${time}${local.slice(0, 10) > startDate ? ` on ${local.slice(0, 10)}` : ""}`;
+  return `${time}${date > startDate ? ` on ${dateLabel(date)}` : ""}`;
 }
 
 export function ActivityForm({

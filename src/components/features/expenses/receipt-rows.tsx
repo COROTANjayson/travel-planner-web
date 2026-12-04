@@ -1,6 +1,7 @@
 "use client";
 
 import type { ExpenseEditor } from "@/components/features/expenses/activity-expense-form/activity-expense-form";
+import { paidOnLabel } from "@/components/features/expenses/drawers/payment-workspace/payment-history";
 import { Button } from "@/components/ui/button";
 import type {
   Debt,
@@ -37,7 +38,7 @@ export function ReceiptRows({
         <div key={`s${s.id}`}>
           <p>
             {name(s.to_user_id)} received {money(s.amount_minor, s.currency)}{" "}
-            from {name(s.from_user_id)} · {s.paid_on}
+            from {name(s.from_user_id)} · {paidOnLabel(s.paid_on)}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" onClick={() => void showHistory(s.id)}>

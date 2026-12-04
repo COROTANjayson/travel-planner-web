@@ -4,7 +4,11 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type ApiUser, useApi } from "@/lib/api";
-import { type ReceivedInvitation, useMembershipsApi } from "@/lib/memberships";
+import {
+  invitationExpiry,
+  type ReceivedInvitation,
+  useMembershipsApi,
+} from "@/lib/memberships";
 import { formatTripDates } from "@/lib/trips";
 import { Button } from "@/components/ui/button";
 import { TripError } from "@/components/shared/trip-states";
@@ -133,9 +137,8 @@ export default function InvitationsPage() {
                       {invitation.role}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      Expires{" "}
                       <time dateTime={invitation.expires_at}>
-                        {new Date(invitation.expires_at).toLocaleString()}
+                        {invitationExpiry(invitation)}
                       </time>
                     </p>
                   </div>
