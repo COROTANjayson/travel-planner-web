@@ -2388,6 +2388,8 @@ assert.match(stepError().message, /Enter a valid price/);
 assert.equal(focusedErrors, 1);
 costTree().props.onOpenChange(false);
 assert.equal(costTree().props.title, "Add expense");
+// Issue #22: the members step's error doesn't follow Back to the cost step.
+assert.equal(stepError(), undefined);
 find(costTree(), "expense-coverer").props.onClick();
 assert.ok(stepError() instanceof ApiError);
 assert.match(stepError().message, /Enter a valid price and split first/);
