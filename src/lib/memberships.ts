@@ -232,6 +232,7 @@ export function useMembershipsApi(
         "DELETE",
         undefined,
         leave ? "leave" : "members",
+        leave ? undefined : "Participant removed.",
       ),
     transfer: (id: number) =>
       mutate<void>(

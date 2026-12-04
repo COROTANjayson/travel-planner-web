@@ -188,10 +188,13 @@ export function useItineraryApi(
             queryKey: ["trip", tripID, "expense-status"],
           }),
         ]);
-      if (method !== "DELETE")
-        toast.success(
-          method === "POST" ? "Activity created." : "Activity updated.",
-        );
+      toast.success(
+        method === "POST"
+          ? "Activity created."
+          : method === "PUT"
+            ? "Activity updated."
+            : "Activity deleted.",
+      );
       return result ?? true;
     } catch (cause) {
       // Any conflict on a replace means saved data moved on; reload it either way.
