@@ -1485,7 +1485,7 @@ assert.equal(
   submitted.ends_at,
   "Overlap checks use the calculated custom end",
 );
-assert.match(renderToStaticMarkup(durationForm()), /Ends .* on 2026-10-02/);
+assert.match(renderToStaticMarkup(durationForm()), /Ends .* on Fri, Oct 2/);
 assert.match(
   renderToStaticMarkup(
     durationForm({ ...durationProps, error: new Error("Save failed") }),
@@ -1519,7 +1519,7 @@ assert.match(renderToStaticMarkup(durationForm()), /fit within the trip dates/);
 enterHours("49");
 assert.match(
   renderToStaticMarkup(durationForm()),
-  /Ends .* on 2026-10-04/,
+  /Ends .* on Sun, Oct 4/,
   "Multi-day durations show their actual end date",
 );
 durationSelect().props.onValueChange("30");

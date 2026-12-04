@@ -3,6 +3,7 @@
 import { rowDetail, rowTitle } from "@/components/features/expenses/card-row";
 import type { ReactNode } from "react";
 import type { ExpenseEditor } from "@/components/features/expenses/activity-expense-form/activity-expense-form";
+import { paidOnLabel } from "@/components/features/expenses/drawers/payment-workspace/payment-history";
 import { Button } from "@/components/ui/button";
 import { OptionsMenu } from "@/components/shared/options-menu";
 import type {
@@ -164,7 +165,7 @@ export function LoanArticle({
             <p>
               {name(loan.from_user_id)} lent{" "}
               {money(loan.amount_minor, loan.currency)} to{" "}
-              {name(loan.to_user_id)} · {loan.paid_on}
+              {name(loan.to_user_id)} · {paidOnLabel(loan.paid_on)}
             </p>
             {receiptRows(receipts)}
             {canRemove && (

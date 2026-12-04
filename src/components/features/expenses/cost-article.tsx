@@ -6,6 +6,7 @@ import {
   cardRowClass,
 } from "@/components/features/expenses/card-row";
 import type { ExpenseEditor } from "@/components/features/expenses/activity-expense-form/activity-expense-form";
+import { paidOnLabel } from "@/components/features/expenses/drawers/payment-workspace/payment-history";
 import { Button } from "@/components/ui/button";
 import { ExpenseSwipeRow } from "@/components/features/expenses/expense-swipe-row";
 import type {
@@ -187,7 +188,8 @@ export function CostArticle({
               <div key={p.id}>
                 <p>
                   {name(p.payer_user_id)} paid{" "}
-                  {money(p.amount_minor, p.currency)} to business · {p.paid_on}
+                  {money(p.amount_minor, p.currency)} to business ·{" "}
+                  {paidOnLabel(p.paid_on)}
                 </p>
                 {isEditor && (
                   <div className="flex flex-wrap gap-2">

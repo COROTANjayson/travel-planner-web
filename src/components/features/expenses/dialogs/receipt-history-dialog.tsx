@@ -43,7 +43,10 @@ export function ReceiptHistoryDialog({
             <div key={h.id} className="border-b pb-3 text-sm">
               <p>
                 {h.action} by {name(h.actor_user_id)} ·{" "}
-                {new Date(h.created_at).toLocaleString()}
+                {new Date(h.created_at).toLocaleString(undefined, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
               </p>
               {h.reason && <p>{h.reason}</p>}
               <p>
