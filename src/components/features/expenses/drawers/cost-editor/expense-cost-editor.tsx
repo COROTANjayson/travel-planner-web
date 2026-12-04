@@ -580,7 +580,12 @@ export function ExpenseCostEditor({
             <CovererStep
               formID={formID}
               coverer={coverer}
-              setCoverer={setCoverer}
+              setCoverer={(id) => {
+                setCoverer(id);
+                // The first payer usually covers the whole cost; still editable.
+                if (id && !coverAmount.trim() && !problem)
+                  setCoverAmount(moneyInput(total, meta.decimals));
+              }}
               coverAmount={coverAmount}
               setCoverAmount={setCoverAmount}
               currency={meta}
