@@ -24,6 +24,7 @@ import {
   fullDateLabel,
   localDate,
   moveDate,
+  runsOnDate,
 } from "@/lib/activity-time";
 import type { Participant } from "@/lib/memberships";
 import { type Trip } from "@/lib/trips";
@@ -181,7 +182,9 @@ export function Itinerary({
       });
     }
   }, [selected]);
-  const from = boundary(dates[0], trip.time_zone);
+  // One day early so last night's overnight activity carries into the first day.
+  // shortcut: an activity over 24h that starts before that isn't fetched; needs an API overlap filter.
+  const from = boundary(moveDate(dates[0], -1), trip.time_zone);
   const before = boundary(moveDate(dates[dates.length - 1], 1), trip.time_zone);
   const activities = useQuery({
     queryKey: ["trip", trip.id, "activities", "board", from, before],
@@ -262,9 +265,7 @@ export function Itinerary({
       Temporal.PlainDate.from(trip.start_date),
     ).days + 1;
   const selectedActivities = (activities.data ?? [])
-    .filter(
-      (activity) => localDate(activity.starts_at, trip.time_zone) === selected,
-    )
+    .filter((activity) => runsOnDate(activity, selected, trip.time_zone))
     .sort((a, b) => Temporal.Instant.compare(a.starts_at, b.starts_at));
   function addActivity(date: string, trigger: HTMLButtonElement) {
     const dayActivities =
