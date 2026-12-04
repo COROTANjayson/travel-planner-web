@@ -479,6 +479,20 @@ assert.equal(
   views.categoryOf({ activity_id: 9 }, [{ id: 9, category: "" }]),
   "Other",
 );
+// A deleted activity's category, kept by the API, still shows.
+assert.equal(
+  views.categoryOf({ activity_category: "Eating" }, [
+    { id: 9, category: "Rest" },
+  ]),
+  "Eating",
+);
+assert.equal(
+  views.categoryOf({ activity_id: 9, activity_category: "Eating" }, [
+    { id: 9, category: "Rest" },
+  ]),
+  "Rest",
+  "A live activity's category wins",
+);
 const groupCost = (id, amount, split, extra = {}) => ({
   ...inn,
   id,
