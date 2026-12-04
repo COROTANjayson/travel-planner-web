@@ -58,6 +58,8 @@ interface RecordBase {
 }
 export interface Expense extends Omit<ExpenseInput, "version">, RecordBase {
   activity_name?: string;
+  /** The linked activity's last category; kept after it is deleted. */
+  activity_category?: string;
   /** The task's last title; kept after the task is deleted (prep_task_id is then absent). */
   prep_task_name?: string;
   shares: Share[];
@@ -90,6 +92,7 @@ export interface BusinessPayment extends RecordBase {
 export interface Loan extends RecordBase {
   activity_id: number;
   activity_name: string;
+  activity_category?: string;
   description: string;
   from_user_id: number;
   to_user_id: number;

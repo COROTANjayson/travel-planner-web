@@ -20,6 +20,7 @@ export interface PersonalExpense extends Omit<PersonalExpenseInput, "version"> {
   created_by_user_id: number;
   /** The activity's last title; kept after the link is gone. */
   activity_name?: string;
+  activity_category?: string;
   version: number;
   created_at: string;
   updated_at: string;

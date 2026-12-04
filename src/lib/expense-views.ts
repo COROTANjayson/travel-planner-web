@@ -25,10 +25,14 @@ export const personalFilters = {
 } as const;
 export type PersonalFilter = keyof typeof personalFilters;
 
+/** The live activity's category, else the one the API kept after it was deleted. */
 export const categoryOf = (
-  expense: Pick<Expense, "activity_id">,
+  expense: Pick<Expense, "activity_id" | "activity_category">,
   activities: { id: number; category: string }[],
-) => activities.find((a) => a.id === expense.activity_id)?.category || "Other";
+) =>
+  activities.find((a) => a.id === expense.activity_id)?.category ||
+  expense.activity_category ||
+  "Other";
 
 const pos = (v: bigint) => (v > 0n ? v : 0n);
 const sum = (values: bigint[]) => values.reduce((n, v) => n + v, 0n);
