@@ -163,13 +163,10 @@ export function ExpenseCostEditor({
   const invalid = (message: string) => fail(new ApiError(422, message));
   function back() {
     if (busy) return;
-    if (step === "custom") {
-      setExact(customEntry);
-      setValidation(null);
-      setStep("cost");
-      return;
-    }
     if (step !== "cost") {
+      // A step's error belongs to that step; the cost step starts clean.
+      if (step === "custom") setExact(customEntry);
+      setValidation(null);
       setStep("cost");
       return;
     }
