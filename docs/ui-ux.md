@@ -324,8 +324,9 @@ design.
   keeps the page in place.
 - The People dialog shows the owner's invite form, then one row per person, then
   pending invitations only, omitting that section when there are none. Explain role
-  capabilities inside the role dropdown rather than on every row. Transfer ownership
-  and Remove sit behind each row's More options button. Invitations appear in the
+  capabilities inside the role dropdown rather than on every row. The same dropdown
+  ends, below a separator, with Transfer ownership and a destructive Remove from
+  trip; there is no separate More options button. Invitations appear in the
   recipient's account; do not imply email delivery.
 
 ## Components, forms, and accessibility
