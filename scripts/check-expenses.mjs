@@ -1215,12 +1215,12 @@ assert.doesNotMatch(
   /Private 1|Your personal spend|still to get back/,
   "Group never shows private records",
 );
-assert.match(html, /Only editors can change group expenses/);
+assert.match(html, /You can view group expenses but can’t change them/);
 assert.doesNotMatch(html, /Add group expense|still need payment/);
 html = htmlOf({ current: { user_id: 3, role: "editor" } });
 assert.match(html, /Add group expense/);
 assert.match(html, /3 expenses still need payment · 1 has no payer yet/);
-assert.doesNotMatch(html, /Only editors can change/);
+assert.doesNotMatch(html, /can’t change them/);
 query = "filter=settled";
 html = htmlOf();
 assert.equal((html.match(/data-expense-row="group-/g) ?? []).length, 2);
@@ -1948,10 +1948,11 @@ assert.match(html, /Reversed receipt/);
 assert.doesNotMatch(html, /Associate existing receipt|Correct receipt/);
 html = historyHtml(1, "member");
 assert.match(html, /Reimbursements owed to you/);
-assert.match(html, />Mark paid</);
+// Same term as the member payment modal's Received.
+assert.match(html, />Received</);
 assert.match(html, /Correct receipt/, "Recipients correct their own receipts");
 html = historyHtml(1, "viewer");
-assert.doesNotMatch(html, />Mark paid<|Correct receipt/);
+assert.doesNotMatch(html, />Received<|Correct receipt/);
 assert.match(html, /Read-only access/);
 assert.match(historyHtml(5, "editor"), /Associate existing receipt/);
 assert.doesNotMatch(historyHtml(5, "editor"), /Add expense|Add borrow/);

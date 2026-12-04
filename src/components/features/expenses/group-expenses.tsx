@@ -211,7 +211,7 @@ export function GroupExpenses({
       )}
       {current && !isEditor && (
         <p className="rounded-xl bg-muted px-3 py-2.5 text-xs leading-5 font-semibold text-muted-foreground md:px-4 md:py-3 md:text-[13px] md:leading-[21px]">
-          Only editors can change group expenses.
+          You can view group expenses but can’t change them.
         </p>
       )}
       {isEditor && unpaid.length > 0 && (

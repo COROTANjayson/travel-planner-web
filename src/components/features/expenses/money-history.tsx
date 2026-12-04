@@ -123,10 +123,10 @@ export function MoneyHistory({
                   variant="link"
                   className="min-h-11 px-0"
                   disabled={pending}
-                  aria-label={`Mark paid: ${name(d.from_user_id)}, ${d.description}`}
+                  aria-label={`Mark received: ${name(d.from_user_id)}, ${d.description}`}
                   onClick={() => onReceive(d)}
                 >
-                  Mark paid
+                  Received
                 </Button>
               )}
             </span>

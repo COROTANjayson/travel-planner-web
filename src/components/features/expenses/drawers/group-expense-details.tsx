@@ -139,7 +139,7 @@ export function GroupExpenseDetails({
             ) : null}
             {!isEditor && (
               <p className="rounded-xl bg-muted p-3 text-sm leading-5 text-muted-foreground">
-                Only editors can change group expenses.
+                You can view group expenses but can’t change them.
               </p>
             )}
             <h3 className={rowTitle}>Who’s in</h3>
