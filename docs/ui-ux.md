@@ -556,7 +556,7 @@ there and delete it from here. The Figma Screens page shows these designs.
   Desktop keeps the chips. Choices keep 44px touch targets and filter changes
   retain the URL state. Editors get a sand notice with how many expenses need
   payment and how many have no payer or planned coverer; Show selects Needs payment.
-  Others see "Only editors can change group expenses."
+  Others see "You can view group expenses but can’t change them."
 - A Group row labels the cost date and shows the category, title, activity or
   Prep context, payer, people, total, your share, your own status before the
   group's, and payment progress. Progress adds up settled share amounts; only fully settled people count
