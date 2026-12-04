@@ -176,6 +176,14 @@ export function ActivityForm({
   );
   const [timeChanged, setTimeChanged] = useState(false);
   const [validationError, setValidationError] = useState<string>();
+  // Set on Save; editing the hours clears it.
+  const [hoursChecked, setHoursChecked] = useState(false);
+  const hoursRef = useRef<HTMLInputElement>(null);
+  const hours = Number(customHours);
+  const hoursError =
+    duration === "custom" && (!Number.isFinite(hours) || hours <= 0)
+      ? "Enter a duration greater than 0 hours."
+      : undefined;
   const [place, setPlace] = useState<Place | null>(initialPlace ?? null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceCandidate[] | null>(null);
@@ -191,9 +199,7 @@ export function ActivityForm({
       initialValue && !timeChanged
         ? initialValue.starts_at
         : localToInstant(startTime.value, tripZone, startTime.occurrence);
-    const hours = Number(customHours);
-    if (duration === "custom" && (!Number.isFinite(hours) || hours <= 0))
-      throw new Error("Enter a duration greater than 0 hours.");
+    if (hoursError) throw new Error(hoursError);
     const end =
       initialValue && !timeChanged
         ? initialValue.ends_at
@@ -263,6 +269,12 @@ export function ActivityForm({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || placePending) return;
+    if (hoursError) {
+      setValidationError(undefined);
+      setHoursChecked(true);
+      hoursRef.current?.focus();
+      return;
+    }
     try {
       if (!interval) throw intervalError;
       const category = (
@@ -481,7 +493,12 @@ export function ActivityForm({
               duration={duration}
               setDuration={setDuration}
               customHours={customHours}
-              setCustomHours={setCustomHours}
+              setCustomHours={(value) => {
+                setCustomHours(value);
+                setHoursChecked(false);
+              }}
+              hoursError={hoursChecked ? hoursError : undefined}
+              hoursRef={hoursRef}
               planning={!section}
               notice={interval && <OverlapNotice overlaps={overlaps} />}
             />

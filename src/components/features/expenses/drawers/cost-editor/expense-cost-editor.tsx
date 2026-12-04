@@ -139,6 +139,7 @@ export function ExpenseCostEditor({
   const feedback = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const priceRef = useRef<HTMLInputElement>(null);
   const firstClickSelects = useRef(false);
   useEffect(() => {
     // Custom split starts on its first amount, past Reset to even.
@@ -187,7 +188,14 @@ export function ExpenseCostEditor({
   const assigned = selected.reduce((n, id) => n + readShare(id).minor, 0n);
   let total = "0",
     shares: Share[] = [],
+    priceProblem = "",
     problem = "";
+  try {
+    total = parseMoney(amount, meta.decimals);
+    if (BigInt(total) <= 0n) throw new Error("Enter a positive price.");
+  } catch (cause) {
+    priceProblem = (cause as Error).message;
+  }
   function checkCustomShares() {
     for (const id of selected) {
       const name = expenseName(people.find((p) => p.user_id === id));
@@ -201,10 +209,14 @@ export function ExpenseCostEditor({
       throw new Error(`Custom shares are ${money(-short)} over the total.`);
   }
   try {
-    total = parseMoney(amount, meta.decimals);
-    if (BigInt(total) <= 0n) throw new Error("Enter a positive price.");
+    if (priceProblem) throw new Error(priceProblem);
     if (!selected.length) throw new Error("Include at least one member.");
-    total = costTotal(total, basis === "per_person", selected.length);
+    total = costTotal(
+      total,
+      basis === "per_person",
+      selected.length,
+      meta.decimals,
+    );
     if (mode === "equal") shares = equalShares(total, selected);
     else {
       checkCustomShares();
@@ -297,6 +309,12 @@ export function ExpenseCostEditor({
         return;
       }
       if (picking && !picked) throw new Error("Choose an activity first.");
+      if (priceProblem) {
+        // The message already shows under the price; send focus there.
+        setValidation(null);
+        priceRef.current?.focus();
+        return;
+      }
       if (problem) throw new Error(problem);
       if (coverer && plannedCoverInvalid(coverAmount, total, meta.decimals))
         throw new Error("Check the planned reservation amount.");
@@ -483,6 +501,8 @@ export function ExpenseCostEditor({
               currencies={currencies}
               meta={meta}
               problem={problem}
+              priceInvalid={!!priceProblem && !!amount.trim()}
+              priceRef={priceRef}
               shares={shares}
               total={total}
               selected={selected}

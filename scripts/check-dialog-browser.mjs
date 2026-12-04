@@ -1,7 +1,7 @@
 // Run with a Playwright Page against a running web app; no login or API writes.
 export default async function checkDialogBrowser(
   page,
-  baseURL = "http://localhost:3000",
+  baseURL = "http://localhost:3010",
 ) {
   const check = (condition, message) => {
     if (!condition) throw new Error(message);
