@@ -138,6 +138,12 @@ assert.deepEqual(JSON.parse(JSON.stringify(calls[1])), [
   "invalidate",
   { queryKey: ["trip", 7, "ledger"] },
 ]);
+const previewRefetch = () =>
+  calls.find(
+    (c) => c[0] === "invalidate" && c[1].queryKey[2] === "payment-preview",
+  )[1].refetchType;
+// A saved payment's open preview is not re-run (it would 400 on the new remainder).
+assert.equal(previewRefetch(), "none");
 calls.length = 0;
 await api.list("expenses", "PHP", 50);
 assert.equal(
@@ -150,6 +156,8 @@ await assert.rejects(
   api.saveExpense({ ...input, version: 1 }, response),
   (error) => error.status === 409,
 );
+// A failed save keeps the form open, so its preview refreshes.
+assert.equal(previewRefetch(), "active");
 assert.equal(
   permissionFailures,
   0,

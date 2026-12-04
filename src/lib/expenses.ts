@@ -218,7 +218,7 @@ export function useExpensesApi(
     return data;
   }
   const refresh = useCallback(
-    () =>
+    (previews: "active" | "none" = "active") =>
       Promise.all([
         client.invalidateQueries({ queryKey: ["trip", tripID, "ledger"] }),
         client.invalidateQueries({
@@ -226,6 +226,7 @@ export function useExpensesApi(
         }),
         client.invalidateQueries({
           queryKey: ["trip", tripID, "payment-preview"],
+          refetchType: previews,
         }),
       ]),
     [client, tripID],
@@ -269,7 +270,9 @@ export function useExpensesApi(
           500,
           "Saving may have completed. Retry this submission or refresh the ledger before creating another record.",
         );
-      await refresh();
+      // The open form's preview describes the payment just saved; re-running it
+      // would ask for more than is now left (400).
+      await refresh("none");
       toast.success(
         method === "DELETE"
           ? kind === "expenses"
