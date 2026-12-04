@@ -3,7 +3,7 @@
 import type { RefObject } from "react";
 import { ClockIcon } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { dateLabel, localDate } from "@/lib/activity-time";
+import { dateLabel, runsOnDate } from "@/lib/activity-time";
 import type { Activity } from "@/lib/itinerary";
 import type { Trip } from "@/lib/trips";
 
@@ -41,9 +41,8 @@ export function DayRail({
         ref={dayRail}
       >
         {dates.map((date) => {
-          const count = (activitiesQuery.data ?? []).filter(
-            (activity) =>
-              localDate(activity.starts_at, trip.time_zone) === date,
+          const count = (activitiesQuery.data ?? []).filter((activity) =>
+            runsOnDate(activity, date, trip.time_zone),
           ).length;
           return (
             <button

@@ -160,3 +160,16 @@ export const boundary = (date: string, zone: string) =>
     .toString();
 export const moveDate = (date: string, days: number) =>
   Temporal.PlainDate.from(date).add({ days }).toString();
+/** Starts on `date`, or started earlier and is still running after its midnight. */
+export function runsOnDate(
+  activity: { starts_at: string; ends_at: string },
+  date: string,
+  zone: string,
+) {
+  const start = localDate(activity.starts_at, zone);
+  return (
+    start === date ||
+    (start < date &&
+      Temporal.Instant.compare(activity.ends_at, boundary(date, zone)) > 0)
+  );
+}

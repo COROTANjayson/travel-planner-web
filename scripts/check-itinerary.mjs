@@ -32,6 +32,25 @@ const load = createLoader({
   },
 });
 const time = load("src/lib/activity-time.ts");
+// Night bus, Manila: Dec 1 11:00 PM → Dec 2 2:30 AM runs on both days.
+{
+  const bus = {
+    starts_at: "2026-12-01T15:00:00Z",
+    ends_at: "2026-12-01T18:30:00Z",
+  };
+  const runs = (a, date) => time.runsOnDate(a, date, "Asia/Manila");
+  assert.deepEqual(
+    ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"].map((d) =>
+      runs(bus, d),
+    ),
+    [false, true, true, false],
+  );
+  // Ending exactly at midnight doesn't carry into the next day.
+  assert.equal(
+    runs({ ...bus, ends_at: "2026-12-01T16:00:00Z" }, "2026-12-02"),
+    false,
+  );
+}
 assert.equal(
   time.formatActivityDuration("2026-10-24T02:00:00Z", "2026-10-24T03:30:00Z"),
   "1h 30m",
@@ -2142,6 +2161,34 @@ assert.deepEqual(
   [403, 404],
   "Only Prep access failures reach the trip access handler",
 );
+{
+  prepReadError = undefined;
+  const text = (n) =>
+    typeof n === "string" || typeof n === "number"
+      ? String(n)
+      : Array.isArray(n)
+        ? n.map(text).join("")
+        : n?.props
+          ? text(n.props.children)
+          : "";
+  const nightBus = {
+    ...activity,
+    id: 91,
+    starts_at: "2026-12-01T15:00:00Z",
+    ends_at: "2026-12-01T18:30:00Z",
+  };
+  const day = (selected) =>
+    text(
+      ActivityTimeline({
+        trip: { ...trip, time_zone: "Asia/Manila" },
+        selected,
+        selectedActivities: [nightBus],
+        onFailure() {},
+      }),
+    );
+  assert.match(day("2026-12-02"), /Until 2:30 AM · from Tue, Dec 1/);
+  assert.match(day("2026-12-01"), /11:00 PM – 2:30 AM · ends Wed, Dec 2/);
+}
 console.log(
   "Itinerary timezone/DST/precision, board pagination, payloads, permissions, states and cache updates passed.",
 );
@@ -3093,7 +3140,8 @@ assert.equal(railDays()[0].props["aria-label"], "Thu, Oct 8");
 const windowQuery = boardQueries
   .filter((key) => key[2] === "activities" && key[3] === "board")
   .at(-1);
-assert.equal(windowQuery[4], "2026-10-07T16:00:00Z");
+// From the day before the window, so Oct 7's overnight activity reaches Oct 8.
+assert.equal(windowQuery[4], "2026-10-06T16:00:00Z");
 assert.equal(windowQuery[5], "2026-10-14T16:00:00Z");
 uiState[0] = "2026-11-12";
 assert.equal(
