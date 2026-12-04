@@ -179,7 +179,7 @@ design.
   desktop start and end labels without a visible dash, beside a dot and thin
   vertical connector. Do not repeat start/end times inside cards. For an overnight/multi-day activity, include its
   actual end date. Keep the trip zone visible in the summary.
-  Create/update successes use Sonner toasts rather than inline success banners.
+  Create/update/delete successes use Sonner toasts rather than inline success banners.
   Mount one Toaster in the root layout, use top-right placement with mobile
   safe-area/header clearance, and emit one success per completed mutation from
   its existing API hook. Keep errors beside their forms and never include

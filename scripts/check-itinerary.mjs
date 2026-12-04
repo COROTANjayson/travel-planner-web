@@ -704,6 +704,7 @@ for (const id of [undefined, 1]) {
 calls = [];
 response = undefined;
 assert.equal(await api.remove(1), true);
+assert.deepEqual(successToasts.splice(0), ["Activity deleted."]);
 assert.equal(calls[0][1].method, "DELETE");
 assert.ok(
   calls.some(
@@ -765,7 +766,7 @@ let finish;
 assert.equal(
   successToasts.length,
   0,
-  "Deletes and failed activity saves do not emit create/update success toasts",
+  "Failed activity saves and deletes do not emit success toasts",
 );
 response = new Promise((resolve) => {
   finish = resolve;
