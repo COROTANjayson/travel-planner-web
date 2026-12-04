@@ -14,7 +14,7 @@ npm ci
 
 Copy [.env.example](.env.example) to `.env.local` only if you do not already have
 local settings, then replace the Auth0 placeholders. Create an Auth0 **Single
-Page Application** and allow `http://localhost:3000` in Allowed Callback URLs,
+Page Application** and allow `http://localhost:3010` in Allowed Callback URLs,
 Allowed Logout URLs, and Allowed Web Origins. The audience must match the API's
 `AUTH0_AUDIENCE`. No Auth0 client secret belongs in this project.
 
@@ -22,7 +22,7 @@ Allowed Logout URLs, and Allowed Web Origins. The audience must match the API's
 npm run dev
 ```
 
-Open `http://localhost:3000`. Authenticated trip workflows need a running API;
+Open `http://localhost:3010`. Authenticated trip workflows need a running API;
 `API_BASE_URL` defaults to `http://127.0.0.1:8080`. The browser calls relative
 `/api/*` URLs, which Next.js proxies to that server. Public Auth0 values are
 embedded at build time; restart development or rebuild after changing them.
