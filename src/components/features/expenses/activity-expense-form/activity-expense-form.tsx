@@ -217,7 +217,12 @@ export function ActivityExpenseForm({
     if (BigInt(total) <= 0n) throw new Error("Enter a positive amount.");
     if (isCost) {
       if (!selected.length) throw new Error("Choose at least one traveler.");
-      total = costTotal(total, basis === "per_person", selected.length);
+      total = costTotal(
+        total,
+        basis === "per_person",
+        selected.length,
+        meta.decimals,
+      );
       preview =
         mode === "equal"
           ? equalShares(total, selected)

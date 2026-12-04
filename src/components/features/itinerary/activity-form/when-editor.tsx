@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { cn } from "@/lib/utils";
 import { fieldRequired } from "@/components/shared/field-required";
 import type { Duration } from "@/components/features/itinerary/activity-form/activity-form";
@@ -45,6 +45,8 @@ export function WhenEditor({
   setCustomHours,
   planning,
   notice,
+  hoursError,
+  hoursRef,
 }: {
   prefix: string;
   hideDate: boolean;
@@ -64,6 +66,8 @@ export function WhenEditor({
   setCustomHours: (hours: string) => void;
   planning: boolean;
   notice?: ReactNode;
+  hoursError?: string;
+  hoursRef?: Ref<HTMLInputElement>;
 }) {
   return (
     <div
@@ -146,12 +150,16 @@ export function WhenEditor({
               Duration (hours)
             </Label>
             <Input
+              ref={hoursRef}
               id={`${prefix}-custom-hours`}
               type="number"
-              min="0"
               step="any"
               inputMode="decimal"
               required
+              aria-invalid={hoursError ? true : undefined}
+              aria-describedby={
+                hoursError ? `${prefix}-custom-hours-error` : undefined
+              }
               className="md:min-h-12"
               value={customHours}
               placeholder="e.g. 1.5"
@@ -161,6 +169,15 @@ export function WhenEditor({
                 setValidationError(undefined);
               }}
             />
+            {hoursError && (
+              <p
+                id={`${prefix}-custom-hours-error`}
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {hoursError}
+              </p>
+            )}
           </div>
         )}
       </div>

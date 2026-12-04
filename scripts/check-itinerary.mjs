@@ -1498,7 +1498,14 @@ for (const value of ["", "0", "-1", "NaN", "Infinity"]) {
   durationForm().props.onSubmit({ preventDefault() {} });
   assert.equal(submitted, undefined, `Invalid hours ${value} must not submit`);
   assert.equal(overlapQuery.enabled, false);
-  assert.match(renderToStaticMarkup(durationForm()), /greater than 0 hours/);
+  const html = renderToStaticMarkup(durationForm());
+  assert.match(html, /greater than 0 hours/);
+  // Issue #11: min="0" let the browser block -1 with no visible message.
+  assert.match(
+    html,
+    /aria-invalid="true"[^>]*aria-describedby="[^"]*-custom-hours-error"/,
+  );
+  assert.doesNotMatch(html, /min="0"/);
 }
 enterHours("100");
 durationForm().props.onSubmit({ preventDefault() {} });

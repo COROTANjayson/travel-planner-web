@@ -1,4 +1,6 @@
 export const maxMinor = 9223372036854775807n;
+// Typed amounts and cost totals stay under one trillion whole units.
+const maxWhole = 10n ** 12n;
 
 export function parseMoney(text: string, decimals: number): string {
   const value = text.trim();
@@ -11,7 +13,8 @@ export function parseMoney(text: string, decimals: number): string {
   const minor =
     BigInt(whole) * 10n ** BigInt(decimals) +
     BigInt(fraction.padEnd(decimals, "0") || "0");
-  if (minor > maxMinor) throw new Error("This amount is too large.");
+  if (BigInt(whole) >= maxWhole || minor > maxMinor)
+    throw new Error("This amount is too large.");
   return minor.toString();
 }
 
@@ -91,9 +94,16 @@ export function costAmountInput(
 }
 
 /** Whole-cost total from the typed amount; per-person amounts scale by headcount. */
-export function costTotal(minor: string, perPerson: boolean, people: number) {
+export function costTotal(
+  minor: string,
+  perPerson: boolean,
+  people: number,
+  decimals: number,
+) {
   const total = perPerson ? BigInt(minor) * BigInt(people) : BigInt(minor);
-  if (total > maxMinor) throw new Error("This total is too large.");
+  // Keeps every saved total payable in one typed amount.
+  if (total >= maxWhole * 10n ** BigInt(decimals))
+    throw new Error("This total is too large.");
   return total.toString();
 }
 

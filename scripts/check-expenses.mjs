@@ -15,10 +15,12 @@ assert.equal(money.parseMoney("1", 0), "1");
 assert.equal(money.parseMoney("1,000", 2), "100000");
 assert.equal(money.parseMoney("1,000,000.50", 2), "100000050");
 assert.equal(money.parseMoney("1,000", 0), "1000");
-assert.equal(
-  money.parseMoney("92233720368547758.07", 2),
-  "9223372036854775807",
-);
+// Typed amounts stay under one trillion (issue #11).
+assert.equal(money.parseMoney("999,999,999,999.99", 2), "99999999999999");
+assert.equal(money.parseMoney("999999999999", 0), "999999999999");
+// Per-person totals obey the same limit, so a full payment can still be typed.
+assert.equal(money.costTotal("33333333333300", true, 3, 2), "99999999999900");
+assert.throws(() => money.costTotal("40000000000000", true, 3, 2), /too large/);
 for (const value of [
   "-1",
   "1e3",
@@ -33,6 +35,8 @@ for (const value of [
   "",
   ".5",
   "92233720368547758.08",
+  "1000000000000",
+  "99999999999999",
 ])
   assert.throws(() => money.parseMoney(value, 2));
 assert.throws(() => money.parseMoney("1.1", 0));
@@ -1645,6 +1649,7 @@ for (const [value, message] of [
   ["1.234", /2 decimal places/],
   ["abc", /digits and a decimal point/],
   ["92233720368547758.08", /too large/],
+  ["99999999999999", /too large/],
 ]) {
   setPersonalAmount(value);
   assert.match(await submitPersonal(), message);
@@ -2322,11 +2327,26 @@ find(costTree(), "expense-coverer").props.onClick();
 assert.ok(stepError() instanceof ApiError);
 assert.match(stepError().message, /Enter a valid price and split first/);
 assert.equal(focusedErrors, 2);
-find(costTree(), "expense-price").props.onChange({ target: { value: "abc" } });
-await submitCost();
-assert.ok(stepError() instanceof ApiError, "Local save checks stay readable");
-assert.match(stepError().message, /digits and a decimal point/);
-assert.equal(focusedErrors, 3);
+// Issue #11: an unreadable price shows under the price, and Save focuses it.
+for (const [value, message] of [
+  ["abc", /digits and a decimal point/],
+  ["12.345", /2 decimal places/],
+  ["99999999999999", /too large/],
+]) {
+  find(costTree(), "expense-price").props.onChange({ target: { value } });
+  const before = focusedErrors;
+  await submitCost();
+  assert.equal(stepError(), undefined, "Price errors stay at the price");
+  assert.equal(focusedErrors, before + 1);
+  const price = find(costTree(), "expense-price");
+  assert.equal(price.props["aria-invalid"], true);
+  assert.match(
+    renderToStaticMarkup(costTree()),
+    new RegExp(
+      `id="${price.props["aria-describedby"]}"[^>]*>[^<]*${message.source}`,
+    ),
+  );
+}
 console.log("Blocked expense steps show and focus their own message.");
 
 // Custom split journey: five people share ₱4,000, so an even split is ₱800 each.

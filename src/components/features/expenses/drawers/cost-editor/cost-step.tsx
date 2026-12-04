@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, Ref } from "react";
 import { ExpenseAmountPanel } from "@/components/features/expenses/expense-amount-panel";
 import { fieldRequired } from "@/components/shared/field-required";
 import { CaretRightIcon } from "@phosphor-icons/react";
@@ -68,6 +68,8 @@ export function CostStep({
   currencies,
   meta,
   problem,
+  priceInvalid,
+  priceRef,
   shares,
   total,
   selected,
@@ -96,6 +98,9 @@ export function CostStep({
   currencies: Currency[];
   meta: Currency;
   problem: string;
+  /** The price itself can't be read; its message shows under it. */
+  priceInvalid: boolean;
+  priceRef: Ref<HTMLInputElement>;
   shares: Share[];
   total: string;
   selected: number[];
@@ -188,6 +193,7 @@ export function CostStep({
         }
         footer={
           <p
+            id={`${formID}-price-status`}
             aria-live="polite"
             className={problem && amount.trim() ? "text-[#ffd5ca]" : undefined}
           >
@@ -197,8 +203,11 @@ export function CostStep({
       >
         <ExpensePriceField
           currency={meta}
+          ref={priceRef}
           id={`${formID}-price`}
           required
+          aria-invalid={priceInvalid ? true : undefined}
+          aria-describedby={priceInvalid ? `${formID}-price-status` : undefined}
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
         />
