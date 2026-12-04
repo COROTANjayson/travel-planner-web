@@ -41,6 +41,10 @@ for (const value of [
   assert.throws(() => money.parseMoney(value, 2));
 assert.throws(() => money.parseMoney("1.1", 0));
 assert.throws(() => money.parseMoney("1.001", 2));
+assert.throws(
+  () => money.plannedCoverInvalid(" ", "10000", 2),
+  /Enter a reservation amount/,
+);
 assert.equal(money.moneyInput("-1", 2), "-0.01");
 assert.equal(
   money.formatMoney("9223372036854775807", { code: "PHP", decimals: 2 }),
@@ -2261,6 +2265,8 @@ refs = [];
     nodes(edit())
       .find((n) => n.props.label === "Who will pay first?")
       .props.onChange("1");
+    // Choosing a payer pre-fills the full price, still editable.
+    assert.equal(find(edit(), "expense-advance").props.value, "100.00");
     const html = renderToStaticMarkup(edit());
     assert.match(
       html,
