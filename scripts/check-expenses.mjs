@@ -250,6 +250,42 @@ assert.equal(
   ])[0].user_id,
   1,
 );
+// Delete activity names what stays in Expenses and what becomes trip-wide.
+{
+  const fmt = money.moneyIn([{ code: "PHP", decimals: 2 }]);
+  const linked = (id, currency, amount_minor) => ({
+    activity_id: id,
+    currency,
+    amount_minor,
+  });
+  const ledger = {
+    expenses: [linked(5, "PHP", "240000"), linked(6, "PHP", "100")],
+    loans: [linked(5, "PHP", "5000")],
+  };
+  const tasks = [{ activity: { id: 5 } }, { activity: null }];
+  assert.equal(
+    activity.deleteActivityNote(5, ledger, tasks, fmt),
+    "1 expense (₱2,400) and 1 loan stay in Expenses; 1 prep task moves to the whole trip.",
+  );
+  assert.equal(
+    activity.deleteActivityNote(
+      5,
+      {
+        expenses: [
+          linked(5, "PHP", "100"),
+          linked(5, "PHP", "200"),
+          linked(5, "USD", "500"),
+        ],
+        loans: [],
+      },
+      [],
+      fmt,
+    ),
+    "3 expenses (₱3 · USD 5) stay in Expenses.",
+  );
+  assert.equal(activity.deleteActivityNote(7, ledger, tasks, fmt), "");
+  assert.equal(activity.deleteActivityNote(5, undefined, undefined, fmt), "");
+}
 const resort = { id: 1, title: "Resort", category: "Rest" };
 const inn = {
   id: 1,

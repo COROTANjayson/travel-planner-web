@@ -1764,7 +1764,9 @@ const prepToasts = [];
 const boardQueries = [];
 let itineraryNow = "2026-10-23T12:00:00Z";
 const temporal = require("@js-temporal/polyfill").Temporal;
+let finance = { ledger: {}, currencies: {} };
 const components = load("src/components/features/itinerary/itinerary.tsx", {
+  "@/components/features/expenses/use-finance": { useFinance: () => finance },
   "next/navigation": {
     useRouter: () => ({ push() {}, replace() {} }),
     useSearchParams: () => new URLSearchParams(),
@@ -2520,6 +2522,26 @@ const deleteConfirmation = () =>
     (node) => node.props.open && node.props.children?.props?.finalFocus,
   );
 assert.equal(deleteConfirmation().props.children.props.finalFocus(), trigger);
+finance = {
+  ledger: {
+    data: {
+      expenses: [
+        { activity_id: activity.id, currency: "PHP", amount_minor: "240000" },
+      ],
+      loans: [],
+    },
+  },
+  currencies: { data: [{ code: "PHP", decimals: 2 }] },
+};
+assert.ok(
+  board().some((node) =>
+    [node.props.children]
+      .flat()
+      .includes(" 1 expense (₱2,400) stays in Expenses."),
+  ),
+  "The delete confirmation names what stays in Expenses",
+);
+finance = { ledger: {}, currencies: {} };
 deleteConfirmation().props.onOpenChange(false);
 assert.equal(
   deleteConfirmation(),

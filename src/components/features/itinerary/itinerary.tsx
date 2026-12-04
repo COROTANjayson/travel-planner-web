@@ -859,6 +859,8 @@ export function Itinerary({
           />
           {deleting && canEdit && (
             <DeleteActivityDialog
+              trip={trip}
+              onFailure={onFailure}
               deleting={deleting}
               setDeleting={setDeleting}
               onDeleted={() => setViewing(null)}

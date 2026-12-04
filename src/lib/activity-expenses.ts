@@ -1,4 +1,5 @@
 import type { ActivityLedger, Expense, Share } from "./expenses";
+import { plural } from "./utils";
 
 const pos = (v: bigint) => (v > 0n ? v : 0n);
 
@@ -212,4 +213,38 @@ export function matchesActivity(
       ? !record.activity_id
       : activityKey(record) === activity)
   );
+}
+
+/**
+ * What survives deleting an activity: its expenses and loans stay in Expenses
+ * as "(removed)" and its Prep tasks become trip-wide. Empty when nothing is linked.
+ */
+export function deleteActivityNote(
+  activityID: number,
+  ledger: Pick<ActivityLedger, "expenses" | "loans"> | undefined,
+  tasks: { activity?: { id: number } | null }[] | undefined,
+  money: (amount: string, currency: string) => string,
+) {
+  const id = String(activityID);
+  const costs = ledger?.expenses.filter((e) => matchesActivity(e, id)) ?? [];
+  const loans = ledger?.loans.filter((l) => matchesActivity(l, id)) ?? [];
+  const moved = tasks?.filter((t) => t.activity?.id === activityID).length ?? 0;
+  const totals = new Map<string, bigint>();
+  for (const e of costs)
+    totals.set(
+      e.currency,
+      (totals.get(e.currency) ?? 0n) + BigInt(e.amount_minor),
+    );
+  const stay = [
+    costs.length &&
+      `${plural(costs.length, "expense")} (${[...totals].map(([code, minor]) => money(String(minor), code)).join(" · ")})`,
+    loans.length && plural(loans.length, "loan"),
+  ].filter(Boolean);
+  const parts = [
+    stay.length &&
+      `${stay.join(" and ")} ${costs.length + loans.length === 1 ? "stays" : "stay"} in Expenses`,
+    moved &&
+      `${plural(moved, "prep task")} ${moved === 1 ? "moves" : "move"} to the whole trip`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join("; ")}.` : "";
 }
