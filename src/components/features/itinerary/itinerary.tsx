@@ -856,7 +856,6 @@ export function Itinerary({
             viewedCreator={viewedCreator}
             isEditing={editing !== null}
             setDeleting={setDeleting}
-            setViewing={setViewing}
           />
           {deleting && canEdit && (
             <DeleteActivityDialog

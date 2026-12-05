@@ -49,7 +49,6 @@ export function ActivityDetailsDrawer({
   viewedCreator,
   isEditing,
   setDeleting,
-  setViewing,
 }: {
   trip: Trip;
   participants?: Participant[];
@@ -75,7 +74,6 @@ export function ActivityDetailsDrawer({
   viewedCreator?: Participant;
   isEditing: boolean;
   setDeleting: (activity: Activity | null) => void;
-  setViewing: (id: number | null) => void;
 }) {
   return (
     <TripDialog
