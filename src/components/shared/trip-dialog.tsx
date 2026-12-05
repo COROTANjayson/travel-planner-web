@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type HTMLAttributes,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -99,6 +100,68 @@ export function TripDialog({
     afterClose.current = callback;
     setClosing(true);
   }
+  function requestClose() {
+    if (busy || onDismissRequest?.() === false) return false;
+    dismiss(() => {
+      setUncontrolledOpen(false);
+      onOpenChange?.(false);
+    });
+    return true;
+  }
+  const popupRef = useRef<HTMLDivElement>(null);
+  // start: touch-down y; y/t/v: last move's position, time and speed (px/ms).
+  const drag = useRef<{
+    start: number;
+    y: number;
+    t: number;
+    v: number;
+  } | null>(null);
+  function endDrag(dy: number, velocity: number) {
+    const popup = popupRef.current;
+    drag.current = null;
+    if (!popup) return;
+    popup.style.transition = "";
+    // A long pull or a quick flick dismisses; anything else springs back.
+    if ((dy > 120 || (dy > 24 && velocity > 0.5)) && requestClose()) {
+      popup.style.transform = "translateY(100%)";
+      return;
+    }
+    popup.style.transform = "";
+  }
+  // Drags start on the handle or, on detail drawers, the empty part of the Back row.
+  const sheetDrag: HTMLAttributes<HTMLDivElement> = {
+    onPointerDown: (e) => {
+      // Reduced motion pins the transform, so the sheet could not follow the finger.
+      if (
+        busy ||
+        disablePointerDismissal ||
+        !popupRef.current ||
+        (e.target as Element).closest("button, a") ||
+        matchMedia("(min-width: 768px), (prefers-reduced-motion: reduce)")
+          .matches
+      )
+        return;
+      drag.current = { start: e.clientY, y: e.clientY, t: e.timeStamp, v: 0 };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      popupRef.current.style.transition = "none";
+    },
+    onPointerMove: (e) => {
+      const d = drag.current;
+      if (!d || !popupRef.current) return;
+      d.v = (e.clientY - d.y) / Math.max(1, e.timeStamp - d.t);
+      d.y = e.clientY;
+      d.t = e.timeStamp;
+      const dy = Math.max(0, e.clientY - d.start);
+      popupRef.current.style.transform = `translateY(${dy}px)`;
+    },
+    onPointerUp: (e) => {
+      const d = drag.current;
+      if (!d) return;
+      // A finger that paused before lifting is not flicking.
+      endDrag(e.clientY - d.start, e.timeStamp - d.t > 100 ? 0 : d.v);
+    },
+    onPointerCancel: () => endDrag(0, 0),
+  };
   const styles =
     presentation === "detail"
       ? tripDialogVariants[variant ?? "reference"]
@@ -188,19 +251,8 @@ export function TripDialog({
       open={!closing && (open ?? uncontrolledOpen)}
       disablePointerDismissal={disablePointerDismissal}
       onOpenChange={(next, details) => {
-        if (!next && busy) {
-          details.cancel();
-          return;
-        }
-        if (!next && onDismissRequest?.() === false) {
-          details.cancel();
-          return;
-        }
         if (!next) {
-          dismiss(() => {
-            setUncontrolledOpen(false);
-            onOpenChange?.(false);
-          });
+          if (!requestClose()) details.cancel();
         } else {
           afterClose.current = null;
           setClosing(false);
@@ -209,6 +261,8 @@ export function TripDialog({
         }
       }}
       onOpenChangeComplete={(next) => {
+        // A drag-close leaves its slide-out offset; a kept-mounted sheet would reopen off-screen.
+        if (!next) popupRef.current?.style.removeProperty("transform");
         if (next || !afterClose.current) return;
         const callback = afterClose.current;
         afterClose.current = null;
@@ -228,6 +282,7 @@ export function TripDialog({
           )}
         />
         <Dialog.Popup
+          ref={popupRef}
           initialFocus={initialFocus}
           finalFocus={finalFocus}
           data-mobile-presentation={mobilePresentation}
@@ -248,15 +303,20 @@ export function TripDialog({
           {mobilePresentation === "tall-sheet" && (
             <div
               aria-hidden="true"
-              className="flex shrink-0 justify-center pt-2 md:hidden"
+              data-slot="trip-dialog-handle"
+              // Extra bottom padding widens the touch target without moving the layout.
+              className="relative z-10 -mb-2 flex shrink-0 cursor-grab touch-none justify-center pt-2 pb-2 active:cursor-grabbing md:hidden"
+              {...sheetDrag}
             >
               <span className="h-1 w-10 rounded-full bg-border" />
             </div>
           )}
           {presentation === "detail" && (
             <div
+              {...(mobilePresentation === "tall-sheet" ? sheetDrag : {})}
               className={cn(
                 "activity-detail-navigation flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4",
+                mobilePresentation === "tall-sheet" && "max-md:touch-none",
                 styles?.nav,
                 navClassName,
               )}

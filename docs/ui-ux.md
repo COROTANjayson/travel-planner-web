@@ -362,6 +362,10 @@ design.
   and centered desktop dialogs use a small lift. Reduced motion replaces sliding
   with a 120ms fade. Dismissal callbacks wait for the exit; Back navigation within
   the activity drawer uses `backCloses={false}` to keep the current panel open.
+  Phone tall sheets also close when dragged down from the top handle (or the
+  empty part of a detail drawer's Back row) past 120px, or flicked at least 24px
+  faster than 0.5px/ms; shorter drags spring back. Dragging is off while busy, on
+  dialogs that disable pointer dismissal, and under reduced motion.
   Press feedback should not animate keyboard focus; reduced motion applies to the landing page and
   portaled controls as well as the application shell.
 - Normal text needs 4.5:1 contrast; qualifying large text needs 3:1. Applicable
