@@ -3,6 +3,7 @@ import { AuthPanel } from "@/components/features/account/auth-panel";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { PlanningSteps } from "@/components/features/landing/planning-steps";
+import { AuthMessage } from "@/components/features/landing/auth-message";
 import { SampleItinerary } from "@/components/features/landing/sample-itinerary";
 
 export default function Home() {
@@ -49,9 +50,7 @@ export default function Home() {
             >
               Plan a trip <ArrowRightIcon aria-hidden="true" />
             </Button>
-            <p className="mt-4 text-sm text-muted-foreground">
-              Sign in to save your plans and invite your people.
-            </p>
+            <AuthMessage />
           </div>
           <SampleItinerary />
         </section>

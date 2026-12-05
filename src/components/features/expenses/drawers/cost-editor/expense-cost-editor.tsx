@@ -127,7 +127,7 @@ export function ExpenseCostEditor({
       ? moneyInput(initial.planned_cover_amount_minor, meta.decimals)
       : "",
   );
-  const [date] = useState(
+  const [date, setDate] = useState(
     () =>
       initial?.incurred_on ??
       Temporal.Now.zonedDateTimeISO(zone).toPlainDate().toString(),
@@ -306,6 +306,7 @@ export function ExpenseCostEditor({
         return;
       }
       if (picking && !picked) throw new Error("Choose an activity first.");
+      if (!date) throw new Error("Choose a cost date.");
       if (priceProblem) {
         // The message already shows under the price; send focus there.
         setValidation(null);
@@ -389,11 +390,13 @@ export function ExpenseCostEditor({
               : picking
                 ? "Add group expense"
                 : "Add expense";
-  const day = Temporal.PlainDate.from(date).toLocaleString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+  const day = date
+    ? Temporal.PlainDate.from(date).toLocaleString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    : "Choose a date";
   const subtitle =
     step === "cost"
       ? [activity.title, `Cost date: ${day}`].filter(Boolean).join(" · ")
@@ -493,6 +496,8 @@ export function ExpenseCostEditor({
               setMode={setMode}
               amount={amount}
               setAmount={setAmount}
+              date={date}
+              setDate={setDate}
               currency={currency}
               setCurrency={setCurrency}
               currencies={currencies}

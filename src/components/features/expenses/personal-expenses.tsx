@@ -76,6 +76,7 @@ export function PersonalExpenses({
   loans,
   filter,
   setFilter,
+  onOpenShared,
   ...context
 }: Context & {
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -92,6 +93,7 @@ export function PersonalExpenses({
   loans: ReturnType<typeof useFinance>["api"];
   filter: PersonalFilter;
   setFilter: (filter: PersonalFilter) => void;
+  onOpenShared: (id: number) => void;
 }) {
   const { trip, participants, current } = context;
   const ledger = loaded ?? emptyLedger;
@@ -244,9 +246,9 @@ export function PersonalExpenses({
           groups={personalSummary(all).map((t) => ({
             currency: t.currency,
             cells: [
-              ...(expenses
+              ...(expenses || loaded
                 ? [
-                    ["Your personal spend", money(t.spent, t.currency)] as [
+                    ["Your spending", money(t.spent, t.currency)] as [
                       string,
                       string,
                     ],
@@ -282,7 +284,11 @@ export function PersonalExpenses({
           activities={activities}
           name={name}
           money={money}
-          onOpen={(row) => setOpenKey(keyOf(row))}
+          onOpen={(row) =>
+            row.kind === "shared"
+              ? onOpenShared(row.record.id)
+              : setOpenKey(keyOf(row))
+          }
         />
       ) : all.length ? (
         <ExpenseEmpty

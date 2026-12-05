@@ -72,6 +72,8 @@ export function PersonalExpenseList({
                 </span>
                 {row.kind === "loan" ? (
                   `Lent to ${name(row.record.to_user_id)}`
+                ) : row.kind === "shared" ? (
+                  `${place} · Shared expense`
                 ) : (
                   <>
                     {place}
@@ -82,14 +84,19 @@ export function PersonalExpenseList({
             </span>
             <span className="pointer-events-none grid gap-0.5 text-right tabular-nums [grid-area:money]">
               <span className="text-[15px] leading-5 font-semibold md:text-base md:leading-[22px]">
-                {money(record.amount_minor, record.currency)}
+                {money(
+                  row.kind === "shared" ? row.share : record.amount_minor,
+                  record.currency,
+                )}
               </span>
               <span
                 className={`text-xs leading-5 font-semibold ${open ? "text-primary" : "text-muted-foreground"}`}
               >
                 {row.kind === "loan"
                   ? loanStatus(row.left, record.currency, money)
-                  : "Personal"}
+                  : row.kind === "shared"
+                    ? "Your share"
+                    : "Personal"}
               </span>
             </span>
             <CaretRightIcon

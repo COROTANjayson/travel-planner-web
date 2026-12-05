@@ -66,12 +66,14 @@ export function Expenses(props: Context & { active: boolean }) {
   const mode: ExpenseMode =
     params.get("mode") === "personal" ? "personal" : "group";
   const filter = params.get("filter") ?? "";
-  function show(nextMode: ExpenseMode, nextFilter: string) {
+  function show(nextMode: ExpenseMode, nextFilter: string, expenseID?: number) {
     const next = new URLSearchParams(params);
     if (nextMode === "group") next.delete("mode");
     else next.set("mode", nextMode);
     if (nextFilter === "all") next.delete("filter");
     else next.set("filter", nextFilter);
+    if (expenseID) next.set("expense", String(expenseID));
+    else next.delete("expense");
     window.history.replaceState(
       null,
       "",
@@ -155,6 +157,8 @@ export function Expenses(props: Context & { active: boolean }) {
               : "all"
           }
           setFilter={(next) => show("group", next)}
+          initialOpenID={Number(params.get("expense")) || undefined}
+          onCloseExpense={() => show("group", filter || "all")}
         />
       )}
       {!group && ready && currencyList && (
@@ -176,6 +180,7 @@ export function Expenses(props: Context & { active: boolean }) {
               : "all"
           }
           setFilter={(next) => show("personal", next)}
+          onOpenShared={(id) => show("group", "all", id)}
         />
       )}
       {ledger.data && currencyList && (

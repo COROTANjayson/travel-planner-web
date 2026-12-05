@@ -456,7 +456,8 @@ there and delete it from here. The Figma Screens page shows these designs.
   first expense pre-fills the activity name, selected so typing replaces it.
   The subtitle is the activity and labeled cost date ("Big Lagoon kayak tour ·
   Cost date: Friday, November 13"). The cost date defaults to the day the expense
-  is recorded, even when the activity is on a future day. Split opens **Who is
+  is recorded, even when the activity is on a future day; the traveler can change
+  it in the cost form. Split opens **Who is
   included?** (a bordered checkbox list, "All 4 members" as subtitle) with a
   **Split with custom amounts** link under the list. Custom splitting is a
   separate step: **Reset to even** under the
@@ -577,9 +578,12 @@ there and delete it from here. The Figma Screens page shows these designs.
   Delete, Edit expense and Record a payment, which shows only while money is owed to
   the business: reimbursements stay recipient-confirmed. Read-only roles see who
   created it. Add group expense is the shared cost editor with a required activity.
-- Personal shows private expenses, which only their creator can see, and money you
-  lent. A sand panel shows Your personal spend and Lent, still to get back per
-  currency; lending is never spending. Filters are All, Expenses and Lent. Desktop
+- Personal shows your share of group expenses, private expenses (visible only to
+  their creator), and money you lent. Group costs with no share for you stay out
+  of this list. Shared rows show your share as their amount and open the Group
+  details. A sand panel shows Your spending (private amounts plus group shares)
+  and Lent, still to get back per currency; lending is never spending. Filters
+  are All, Expenses and Lent. Desktop
   has Money I lent and Add expense; mobile has a floating Add pill that opens both
   choices as a sheet. Viewers manage private expenses but cannot lend, so their pill
   opens the expense form directly. The private form has a name, amount, optional

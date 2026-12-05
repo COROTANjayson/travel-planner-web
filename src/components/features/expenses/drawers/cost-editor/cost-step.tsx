@@ -63,6 +63,8 @@ export function CostStep({
   setMode,
   amount,
   setAmount,
+  date,
+  setDate,
   currency,
   setCurrency,
   currencies,
@@ -93,6 +95,8 @@ export function CostStep({
   setMode: (mode: "equal" | "exact") => void;
   amount: string;
   setAmount: (amount: string) => void;
+  date: string;
+  setDate: (date: string) => void;
   currency: string;
   setCurrency: (currency: string) => void;
   currencies: Currency[];
@@ -212,6 +216,20 @@ export function CostStep({
           onChange={(e) => setAmount(e.target.value)}
         />
       </ExpenseAmountPanel>
+      <div className="space-y-2">
+        <Label htmlFor={`${formID}-date`} className={fieldRequired}>
+          Cost date
+        </Label>
+        <Input
+          id={`${formID}-date`}
+          type="date"
+          required
+          min="0001-01-01"
+          max="9999-12-31"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </div>
       <div className="space-y-3">
         <DetailRow
           id={`${formID}-split`}

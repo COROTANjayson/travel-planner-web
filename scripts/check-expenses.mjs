@@ -763,6 +763,25 @@ assert.equal(
   groupLedger.expenses.length,
   "Private expenses are not an input to any Group function",
 );
+const sharedRows = views.personalRows([], groupLedger, 2);
+assert.equal(
+  sharedRows
+    .filter((row) => row.kind === "shared")
+    .map((row) => row.record.id)
+    .join(),
+  "11,15,10",
+  "Personal includes only group expenses with my positive share",
+);
+assert.equal(
+  views.personalSummary(sharedRows).find((total) => total.currency === "PHP")
+    .spent,
+  35000n,
+  "Shared costs count only my share as spending",
+);
+assert.equal(
+  sharedRows.filter((row) => views.matchesPersonal("expenses", row)).length,
+  3,
+);
 console.log(
   "Group and Personal rows, filters, progress, credits, currencies and totals passed.",
 );
@@ -1248,17 +1267,31 @@ assert.match(
 );
 query = "mode=personal";
 html = htmlOf({ current: { user_id: 1, role: "member" } });
-assert.match(html, /Your personal spend<\/dt><dd[^>]*>₱360</);
+assert.match(html, /Your spending<\/dt><dd[^>]*>₱960</);
 assert.match(html, /Lent, still to get back<\/dt><dd[^>]*>₱250</);
 assert.match(html, /Private 1/);
+assert.match(html, /data-expense-row="shared-10"/);
+assert.match(html, /Shared expense/);
 assert.match(html, /Old tour \(removed\)/);
 assert.match(html, /₱250 left/);
 assert.match(html, /Money I lent/);
-assert.doesNotMatch(
-  html,
-  /Cost 10|Group total/,
-  "Personal never shows group expenses",
+assert.doesNotMatch(html, /Group total/);
+nodes(show({ current: { user_id: 1, role: "member" } }))
+  .find((node) => node.props["data-expense-row"] === "shared-10")
+  .props.onClick();
+assert.equal(replaced.at(-1), "?expense=10");
+query = "expense=10";
+const sharedDetail = nodes(
+  show({ current: { user_id: 1, role: "member" } }),
+).find((node) => node.type === GroupDetails);
+assert.equal(
+  sharedDetail.props.cost.id,
+  10,
+  "A shared row opens its existing Group detail view",
 );
+sharedDetail.props.onBack();
+assert.equal(replaced.at(-1), "/trips/7/expenses");
+query = "mode=personal";
 html = htmlOf({ current: { user_id: 1, role: "viewer" } });
 assert.match(html, /Private 1/);
 assert.match(html, /Add expense/, "Viewers add their own private expenses");
@@ -1280,7 +1313,7 @@ failing = { "personal-expenses": new ApiError(503, "Private offline") };
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Private offline/);
 assert.match(html, /₱250 left/);
-assert.doesNotMatch(html, /Your personal spend/);
+assert.match(html, /Your spending/);
 query = "";
 html = htmlOf();
 assert.match(html, /Cost 10/);
@@ -1528,6 +1561,7 @@ const privateProps = {
   loans: loanApi,
   filter: "all",
   setFilter() {},
+  onOpenShared() {},
 };
 const privateTree = (props = privateProps) =>
   nodes(render(privateModule.PersonalExpenses, props));
@@ -2253,6 +2287,11 @@ assert.match(
   costTree().props.description,
   /^Resort day · Cost date: \w+day, \w+ \d+$/,
 );
+const costDate = find(costTree(), "expense-date");
+assert.equal(costDate.props.type, "date");
+assert.equal(costDate.props.required, true);
+costDate.props.onChange({ target: { value: "2026-12-18" } });
+assert.match(costTree().props.description, /Cost date: Friday, December 18/);
 find(costTree(), "expense-split").props.onClick();
 assert.equal(costTree().props.title, "Who is included?");
 assert.equal(costTree().props.description, "All 5 members");
@@ -2340,6 +2379,9 @@ refs = [];
 saved = undefined;
 find(costTree(), "expense-name").props.onChange({ target: { value: "Inn" } });
 find(costTree(), "expense-price").props.onChange({ target: { value: "4000" } });
+find(costTree(), "expense-date").props.onChange({
+  target: { value: "2026-12-18" },
+});
 assert.match(renderToStaticMarkup(costTree()), /₱800 each · 5 people/);
 assert.match(renderToStaticMarkup(costTree()), /Evenly among 5 people/);
 assert.match(renderToStaticMarkup(costTree()), /Decide later/);
@@ -2364,6 +2406,7 @@ assert.deepEqual(
   ["100000", "90000", "80000", "70000", "60000"],
 );
 assert.equal(saved.activity_id, 1);
+assert.equal(saved.incurred_on, "2026-12-18");
 assert.equal(
   money.expenseMoney("400000", { code: "PHP", decimals: 2 }),
   "₱4,000",
@@ -3756,7 +3799,7 @@ assert.match(
 assert.match(html, /JPY 25,000/, "Currencies stay separate");
 assert.match(
   html,
-  /Your personal spend<\/dt><dd[^>]*>₱0</,
+  /Your spending<\/dt><dd[^>]*>₱0</,
   "Loans aren't expenses, so they never count as spending",
 );
 assert.doesNotMatch(html, /Mark as paid/);
