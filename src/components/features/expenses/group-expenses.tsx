@@ -56,6 +56,8 @@ export function GroupExpenses({
   api,
   filter,
   setFilter,
+  initialOpenID,
+  onCloseExpense,
   ...context
 }: Context & {
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -68,12 +70,14 @@ export function GroupExpenses({
   api: ReturnType<typeof useFinance>["api"];
   filter: GroupFilter;
   setFilter: (filter: GroupFilter) => void;
+  initialOpenID?: number;
+  onCloseExpense?: () => void;
 }) {
   const { trip, participants, current, onFailure } = context;
   const isEditor = current?.role === "owner" || current?.role === "editor";
   const me = current?.user_id ?? 0;
   const [open, setOpen] = useState<{ id: number; screen?: Screen } | null>(
-    null,
+    initialOpenID ? { id: initialOpenID } : null,
   );
   const [editing, setEditing] = useState<{ cost?: Expense } | null>(null);
   const [legacy, setLegacy] = useState<ExpenseEditor | null>(null);
@@ -307,7 +311,10 @@ export function GroupExpenses({
           initialScreen={open.screen}
           onEdit={() => edit(opened)}
           onDelete={() => remove(opened)}
-          onBack={() => setOpen(null)}
+          onBack={() => {
+            setOpen(null);
+            if (initialOpenID) onCloseExpense?.();
+          }}
           finalFocus={() => focusBack(opened.id)}
         />
       )}

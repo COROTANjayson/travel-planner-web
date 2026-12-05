@@ -78,8 +78,7 @@ export function WorkspaceSidebar({
           aria-hidden="true"
         />
         <p className="mb-5 px-3 text-xs leading-[1.9] text-[var(--ocean-text)]">
-          A little planning.
-          <br />A lot to look forward to.
+          A little planning. <br />A lot to look forward to.
         </p>
         <Popover>
           <PopoverTrigger

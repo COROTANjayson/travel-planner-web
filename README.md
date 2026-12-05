@@ -35,6 +35,18 @@ and returns to the same path, query, and fragment. An active Auth0 session can
 complete that redirect without asking for credentials. Expired sessions still
 require login; new visitors and failed callbacks do not trigger recovery.
 
+For a branded login, set the tenant **Friendly Name** to “Travel Planner” under
+Auth0 **Settings → General** and configure the logo and colors under
+**Branding → Universal Login**. The application name should also be “Travel
+Planner”; its application logo is separate from the tenant-wide login logo.
+For the first-party web app and its custom API, an administrator can review
+**Applications → APIs → [API] → Settings → Access Settings → Allow Skipping User
+Consent**. This is an Auth0 tenant permission decision, not a client-side
+`prompt` setting. Auth0 may still show a confirmation prompt for a localhost
+callback. See Auth0's [Universal Login customization](https://support.auth0.com/center/s/article/universal-login-page-customization),
+[consent guidance](https://support.auth0.com/center/s/article/Disable-the-consent-screen-for-login-into-Auth0-applications),
+and [friendly-name guidance](https://support.auth0.com/center/s/article/How-to-Change-the-Tenant-Name-Displayed-in-Self-Service-SSO-Setup-Ticket).
+
 ## Trip expenses
 
 Open an activity from the itinerary for a short overview: expense total, your share, Notes, and To do.
@@ -48,8 +60,9 @@ trip menu (mobile) opens `/trips/{id}/expenses`, with **Group** and **Personal**
 
 **Group** lists every shared expense with per-currency totals, filters, payment
 progress and details; owners and editors add, edit, pay and delete there. Its totals
-exclude loans. **Personal** holds private expenses, visible only to their creator and
-kept out of every shared total, plus money you lent. Viewers manage their own private
+exclude loans. **Personal** shows your share of shared costs, private expenses visible
+only to their creator, and money you lent. Private costs stay out of every shared
+total. Viewers manage their own private
 expenses but not shared costs, payments or loans. **Balances and history** keeps
 borrowed money, reimbursements, repayment corrections and unallocated receipts.
 Costs without an activity, including those kept after deleting an activity or Prep

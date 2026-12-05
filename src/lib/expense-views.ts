@@ -7,7 +7,8 @@ import type { ActivityLedger, Expense, Loan } from "./expenses";
 import type { PersonalExpense } from "./personal-expenses";
 
 // The trip Expenses page: Group (the shared ledger's expenses) and Personal
-// (private expenses plus money you lent). Amounts stay per currency throughout.
+// (your shares of group expenses, private expenses, and money you lent).
+// Amounts stay per currency throughout.
 
 export const groupFilters = {
   all: "All",
@@ -163,6 +164,7 @@ export function groupTotals(ledger: ActivityLedger, me: number) {
 
 export type PersonalRow =
   | { kind: "expense"; date: string; record: PersonalExpense }
+  | { kind: "shared"; date: string; record: Expense; share: bigint }
   | { kind: "loan"; date: string; record: Loan; left: bigint };
 
 /** What is still to come back on a loan; negative means it was over-repaid. */
@@ -178,6 +180,14 @@ export function personalRows(
   me: number,
 ): PersonalRow[] {
   return [
+    ...groupRows(ledger, me)
+      .filter((row) => row.share > 0n)
+      .map((row) => ({
+        kind: "shared" as const,
+        date: row.expense.incurred_on,
+        record: row.expense,
+        share: row.share,
+      })),
     ...expenses.map((record) => ({
       kind: "expense" as const,
       date: record.incurred_on,
@@ -204,8 +214,10 @@ export function personalSummary(rows: PersonalRow[]) {
       currency,
       spent: sum(
         own
-          .filter((r) => r.kind === "expense")
-          .map((r) => BigInt(r.record.amount_minor)),
+          .filter((r) => r.kind !== "loan")
+          .map((r) =>
+            r.kind === "shared" ? r.share : BigInt(r.record.amount_minor),
+          ),
       ),
       lent: sum(own.map((r) => (r.kind === "loan" ? pos(r.left) : 0n))),
     };

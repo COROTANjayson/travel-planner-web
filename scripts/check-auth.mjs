@@ -233,6 +233,22 @@ async function checkSessionRecovery() {
 
 (async () => {
   await checkSessionRecovery();
+  const { AuthMessage } = createLoader()(
+    "src/components/features/landing/auth-message.tsx",
+    mocks,
+  );
+  auth = { isLoading: true, isAuthenticated: false };
+  assert.equal(renderToStaticMarkup(React.createElement(AuthMessage)), "");
+  auth = { isLoading: false, isAuthenticated: false };
+  assert.match(
+    renderToStaticMarkup(React.createElement(AuthMessage)),
+    /Sign in to save your plans/,
+  );
+  auth = { isLoading: false, isAuthenticated: true };
+  assert.match(
+    renderToStaticMarkup(React.createElement(AuthMessage)),
+    /Create a trip to save your plans/,
+  );
   auth = { isLoading: true };
   assert.match(html(), /Checking session/);
   auth = { isAuthenticated: false };
