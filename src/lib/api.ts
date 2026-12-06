@@ -9,6 +9,7 @@ export interface ApiUser {
   email: string | null;
   email_verified: boolean;
   display_name: string;
+  avatar_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -64,7 +65,11 @@ export function useApi() {
       if (!response.ok) {
         let message = messages[response.status];
 
-        if ((!message || response.status === 409) && response.status < 500) {
+        // The API's 503 messages are written for people ("…is not configured", "…temporarily unavailable").
+        if (
+          (!message || response.status === 409) &&
+          (response.status < 500 || response.status === 503)
+        ) {
           const body = (await response.json().catch(() => null)) as {
             error?: string;
           } | null;

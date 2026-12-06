@@ -31,6 +31,12 @@ const mocks = {
       React.createElement("button", { onClick, disabled }, children),
   },
   "@/lib/api": { ApiError, useApi: () => () => {} },
+  "@/lib/profile": {
+    useUpdateProfile: () => ({
+      isPending: false,
+      mutateAsync: async () => {},
+    }),
+  },
   "@/components/ui/popover": Object.fromEntries(
     ["Popover", "PopoverContent", "PopoverTitle", "PopoverTrigger"].map(
       (key) => [
@@ -271,6 +277,22 @@ async function checkSessionRecovery() {
   profile = { data: { display_name: "Alex", email: "alex@example.com" } };
   assert.match(html(), /Alex/);
   assert.match(html(), /alex@example.com/);
+  assert.match(html(), /Display name/);
+  assert.match(html(), /Profile photo/);
+  assert.doesNotMatch(html(), /Remove photo|<img/);
+  profile = {
+    data: {
+      display_name: "Alex",
+      email: null,
+      avatar_url: "https://ik.imagekit.io/demo/avatars/a.jpg",
+    },
+  };
+  assert.match(
+    html(),
+    /<img[^>]*src="https:\/\/ik\.imagekit\.io\/demo\/avatars\/a\.jpg"/,
+  );
+  assert.match(html(), /Remove photo/);
+  profile = { data: { display_name: "Alex", email: "alex@example.com" } };
   assert.doesNotMatch(html(), /Sign up/);
   await buttons(panel())[0].props.onClick();
   assert.deepEqual(calls.slice(-2), ["clear", "logout"]);
@@ -362,6 +384,81 @@ async function checkSessionRecovery() {
     apiFor(409, 'conflict: "Dinner" on Oct 1 would fall outside')("/api"),
     { message: '"Dinner" on Oct 1 would fall outside' },
   );
+  // 503 messages are written for people; other server errors stay generic.
+  await assert.rejects(
+    apiFor(503, "Profile photo upload is not configured.")("/api"),
+    { message: "Profile photo upload is not configured." },
+  );
+  await assert.rejects(apiFor(500, "secret database detail")("/api"), {
+    message: "Something went wrong. Please try again.",
+  });
+
+  // Profile: name → PATCH, photo → shrunk JPEG PUT, null → DELETE; bad files never upload.
+  const sent = [];
+  const invalidated = [];
+  const cached = [];
+  const canvas = {};
+  const photoGlobals = {
+    FormData,
+    createImageBitmap: async (file) => {
+      if (file.name === "broken.heic") throw new Error("decode failed");
+      return { width: 2048, height: 1024, close() {} };
+    },
+    document: {
+      createElement: () =>
+        Object.assign(canvas, {
+          getContext: () => ({ fillRect() {}, drawImage() {} }),
+          toBlob: (done, type, quality) =>
+            done(new Blob(["jpeg"], { type: `${type};q=${quality}` })),
+        }),
+    },
+  };
+  const profileMutation = createLoader()(
+    "src/lib/profile.ts",
+    {
+      "@/lib/api": {
+        useApi: () => async (path, init) => {
+          sent.push({ path, ...init });
+          return { id: 1 };
+        },
+      },
+      "@tanstack/react-query": {
+        useMutation: (options) => options,
+        useQueryClient: () => ({
+          setQueryData: (key, value) => cached.push([key, value]),
+          invalidateQueries: ({ queryKey }) => invalidated.push(queryKey[0]),
+        }),
+      },
+    },
+    photoGlobals,
+  ).useUpdateProfile();
+  const runProfile = async (input) => {
+    const user = await profileMutation.mutationFn(input);
+    profileMutation.onSuccess(user, input);
+  };
+  await runProfile({ display_name: "Mina" });
+  assert.equal(sent[0].method, "PATCH");
+  assert.equal(sent[0].body, '{"display_name":"Mina"}');
+  assert.deepEqual(invalidated, ["trip", "invitations"]);
+  assert.equal(JSON.stringify(cached[0]), '[["me"],{"id":1}]');
+  const photo = new File(["png"], "me.png", { type: "image/png" });
+  await runProfile({ photo });
+  assert.equal(sent[1].path, "/api/v1/me/avatar");
+  assert.equal(sent[1].method, "PUT");
+  const uploaded = sent[1].body.get("photo");
+  assert.equal(uploaded.name, "avatar.jpg");
+  assert.equal(uploaded.type, "image/jpeg;q=0.85");
+  assert.deepEqual([canvas.width, canvas.height], [512, 256]);
+  assert.equal(invalidated.length, 2, "a photo change refetches nothing");
+  await runProfile({ photo: null });
+  assert.equal(sent[2].method, "DELETE");
+  await assert.rejects(
+    profileMutation.mutationFn({
+      photo: new File(["x"], "broken.heic", { type: "image/heic" }),
+    }),
+    { message: "Choose a JPEG, PNG, GIF or WebP image." },
+  );
+  assert.equal(sent.length, 3, "rejected photos were sent");
   console.log("Auth states and login/logout actions passed.");
 })().catch((error) => {
   console.error(error);

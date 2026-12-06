@@ -162,8 +162,11 @@ Use access tokens, not ID tokens or decoded claims, for API access; `/api/v1/me`
 is the API user record. The API refreshes email/verification from validated token
 claims or the issuer's subject-matched `/userinfo` response when `openid` tokens
 omit email claims. After verifying an email, sign out and sign in again to obtain
-fresh profile data. Display name is initialized at creation. Handle nullable email
-and empty display names. Auth0 callbacks return only to validated local paths.
+fresh profile data. Display name is initialized at creation; users change it with
+`PATCH /me`, after which sign-in no longer overwrites it. The profile photo
+(nullable `avatar_url`) is shrunk in the browser to a 512 px JPEG and sent to
+`PUT /me/avatar`; `DELETE /me/avatar` removes it. Handle nullable email and empty
+display names. The API's 503 messages are shown as written; other 5xx stay generic. Auth0 callbacks return only to validated local paths.
 A 401 clears cached application data and starts reauthentication; logout also
 clears user data. A 204 has no JSON body. Show safe 403 permission feedback,
 generic 404 for hidden resources, and refresh affected data on 409 conflicts.
