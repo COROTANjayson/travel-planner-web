@@ -71,6 +71,29 @@ export function ExpenseEditorDialog({
     editing?.type === "repayment" &&
     !!editing.debt?.loan_id &&
     !editing.receipt;
+  async function reload() {
+    if (!editing) return;
+    try {
+      if (editing.cost) {
+        const latest = await api.get("expenses", editing.cost.id);
+        setEditor({ ...editing, cost: latest as typeof editing.cost });
+      }
+      if (editing.payment) {
+        const latest = await api.get("expense_payments", editing.payment.id);
+        setEditor({ ...editing, payment: latest as typeof editing.payment });
+      }
+      if (editing.receipt) {
+        const latest = await api.get("settlements", editing.receipt.id);
+        setEditor({ ...editing, receipt: latest as typeof editing.receipt });
+      }
+      await api.refresh();
+      setRevision((n) => n + 1);
+      setLocalError(null);
+      api.reset();
+    } catch (cause) {
+      setLocalError(cause as Error);
+    }
+  }
   return (
     <TripDialog
       className={
@@ -137,48 +160,11 @@ export function ExpenseEditorDialog({
               }}
               onSave={save}
               onCancel={close}
+              onReload={reload}
             />
             {localError && <TripError error={localError} />}
             {api.error instanceof ApiError && api.error.status === 409 && (
-              <Button
-                variant="outline"
-                onClick={async () => {
-                  try {
-                    if (editing.cost) {
-                      const latest = await api.get("expenses", editing.cost.id);
-                      setEditor({
-                        ...editing,
-                        cost: latest as typeof editing.cost,
-                      });
-                    }
-                    if (editing.payment) {
-                      const latest = await api.get(
-                        "expense_payments",
-                        editing.payment.id,
-                      );
-                      setEditor({
-                        ...editing,
-                        payment: latest as typeof editing.payment,
-                      });
-                    }
-                    if (editing.receipt) {
-                      const latest = await api.get(
-                        "settlements",
-                        editing.receipt.id,
-                      );
-                      setEditor({
-                        ...editing,
-                        receipt: latest as typeof editing.receipt,
-                      });
-                    }
-                    await api.refresh();
-                    setRevision((n) => n + 1);
-                    api.reset();
-                  } catch (cause) {
-                    setLocalError(cause as Error);
-                  }
-                }}
-              >
+              <Button variant="outline" onClick={reload}>
                 Reload latest record
               </Button>
             )}

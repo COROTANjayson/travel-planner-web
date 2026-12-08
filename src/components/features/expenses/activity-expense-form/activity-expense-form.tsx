@@ -1,7 +1,7 @@
 "use client";
 
 import type { PickerActivity } from "@/components/features/expenses/activity-picker";
-import { AdjustmentReview } from "@/components/features/expenses/activity-expense-form/adjustment-review";
+import { ReviewStep } from "@/components/features/expenses/drawers/cost-editor/review-step";
 import { CostDateDetails } from "@/components/features/expenses/activity-expense-form/cost-date-details";
 import { CostFields } from "@/components/features/expenses/activity-expense-form/cost-fields";
 import { PaymentCoverage } from "@/components/features/expenses/activity-expense-form/payment-coverage";
@@ -12,7 +12,7 @@ import { RepaymentConfirmation } from "@/components/features/expenses/activity-e
 
 import { useEffect, useRef, useState } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import { ApiError } from "@/lib/api";
+import { ApiError, useApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +37,7 @@ import {
   type ActivityLedger,
   type BusinessPayment,
   type Currency,
+  type CostPreview,
   type Debt,
   type Expense,
   type ExpenseInput,
@@ -68,6 +69,7 @@ export function ActivityExpenseForm({
   onDirty,
   onSave,
   onCancel,
+  onReload,
   canChooseLender = false,
   simpleRepayment = false,
   currentUserIDs = people.map((p) => p.user_id),
@@ -90,7 +92,9 @@ export function ActivityExpenseForm({
   onDirty: () => void;
   onSave: (input: ExpenseInput | TransactionInput) => Promise<void>;
   onCancel: () => void;
+  onReload?: () => Promise<void>;
 }) {
+  const read = useApi();
   const isCost = editor.type === "cost" || editor.type === "cover";
   const record = editor.cost;
   const currentPeople = people.filter((p) =>
@@ -203,12 +207,13 @@ export function ActivityExpenseForm({
     ),
   );
   const [validation, setValidation] = useState<Error | null>(null);
-  const [review, setReview] = useState(false);
+  const [review, setReview] = useState<CostPreview | null>(null);
+  const [reviewing, setReviewing] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (validation || error || review) feedback.current?.focus();
   }, [validation, error, review]);
-  const money = (v: string) => formatMoney(v, meta);
+  const money = (v: string | bigint) => formatMoney(String(v), meta);
   let preview: { user_id: number; amount_minor: string }[] = [];
   let total = "0",
     previewError = "";
@@ -287,7 +292,7 @@ export function ActivityExpenseForm({
     : [];
   const changed = () => {
     onDirty();
-    setReview(false);
+    setReview(null);
   };
   return (
     <form
@@ -295,7 +300,7 @@ export function ActivityExpenseForm({
       onChange={changed}
       onSubmit={async (event) => {
         event.preventDefault();
-        if (pending) return;
+        if (pending || reviewing) return;
         try {
           if (previewError) throw new Error(previewError);
           if (
@@ -330,17 +335,8 @@ export function ActivityExpenseForm({
         }
         try {
           setValidation(null);
-          if (
-            isCost &&
-            record &&
-            ledger.payments.some((p) => p.expense_id === record.id) &&
-            !review
-          ) {
-            setReview(true);
-            return;
-          }
-          if (isCost)
-            await onSave({
+          if (isCost) {
+            const input: ExpenseInput = {
               activity_id: Number(activity),
               description,
               planned_coverer_user_id: plannedCoverer,
@@ -359,8 +355,31 @@ export function ActivityExpenseForm({
                   ? selected.map((user_id) => ({ user_id }))
                   : preview,
               ...(record ? { version: record.version } : {}),
-            });
-          else
+            };
+            if (
+              record &&
+              ledger.payments.some((p) => p.expense_id === record.id) &&
+              !review
+            ) {
+              setReviewing(true);
+              const result = await read<CostPreview>(
+                `/api/v1/trips/${record.trip_id}/expenses/${record.id}/cost-preview`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(input),
+                },
+              );
+              if (!result)
+                throw new ApiError(
+                  500,
+                  "Unable to preview changes. Please retry.",
+                );
+              setReview(result);
+              return;
+            }
+            await onSave(input);
+          } else
             await onSave({
               ...(editor.type === "repayment"
                 ? { correction_reason: correctionReason }
@@ -391,10 +410,12 @@ export function ActivityExpenseForm({
               ? cause
               : new ApiError(500, "Unable to save. Retry this draft."),
           );
+        } finally {
+          setReviewing(false);
         }
       }}
     >
-      <fieldset disabled={pending} className="min-w-0 space-y-5">
+      <fieldset disabled={pending || reviewing} className="min-w-0 space-y-5">
         {editor.receipt &&
           !editor.receipt.payment_id &&
           !editor.receipt.loan_id && (
@@ -549,16 +570,10 @@ export function ActivityExpenseForm({
             Record only money you have received outside the app.
           </p>
         )}
-        {review && record && (
-          <AdjustmentReview
-            feedback={feedback}
-            record={record}
-            total={total}
-            preview={preview}
-            ledger={ledger}
-            people={people}
-            money={money}
-          />
+        {review && (
+          <div ref={feedback} tabIndex={-1} role="status">
+            <ReviewStep review={review} people={people} money={money} />
+          </div>
         )}
         {editor.receipt && (
           <div className="space-y-2">
@@ -585,6 +600,14 @@ export function ActivityExpenseForm({
         {(validation || error) && (
           <div ref={feedback} tabIndex={-1}>
             <TripError error={validation ?? error!} />
+            {!(error instanceof ApiError && error.status === 409) &&
+              onReload &&
+              validation instanceof ApiError &&
+              validation.status === 409 && (
+                <Button type="button" variant="outline" onClick={onReload}>
+                  Reload latest record
+                </Button>
+              )}
           </div>
         )}
         <div
@@ -596,23 +619,25 @@ export function ActivityExpenseForm({
             </Button>
           )}
           <Button type="submit" disabled={!!repaymentError}>
-            {pending
-              ? "Saving…"
-              : review
-                ? "Confirm adjustment"
-                : editor.receipt
-                  ? "Save correction"
-                  : editor.type === "repayment"
-                    ? simpleRepayment
-                      ? "Confirm received"
-                      : debt?.loan_id
-                        ? "Record repayment"
-                        : "Mark as paid"
-                    : editor.type === "payment"
-                      ? "Confirm payment"
-                      : editor.type === "loan"
-                        ? "Record money lent"
-                        : "Save expense"}
+            {reviewing
+              ? "Reviewing…"
+              : pending
+                ? "Saving…"
+                : review
+                  ? "Confirm adjustment"
+                  : editor.receipt
+                    ? "Save correction"
+                    : editor.type === "repayment"
+                      ? simpleRepayment
+                        ? "Confirm received"
+                        : debt?.loan_id
+                          ? "Record repayment"
+                          : "Mark as paid"
+                      : editor.type === "payment"
+                        ? "Confirm payment"
+                        : editor.type === "loan"
+                          ? "Record money lent"
+                          : "Save expense"}
           </Button>
         </div>
       </fieldset>

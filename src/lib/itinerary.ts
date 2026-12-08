@@ -181,13 +181,13 @@ export function useItineraryApi(
         client.removeQueries({ queryKey: key, exact: true });
       else client.setQueryData(key, result);
       await refresh();
-      if (input?.expense_changes?.length)
-        await Promise.all([
-          client.invalidateQueries({ queryKey: ["trip", tripID, "ledger"] }),
-          client.invalidateQueries({
-            queryKey: ["trip", tripID, "expense-status"],
-          }),
-        ]);
+      // Activity edits and deletion also change linked financial records and Prep.
+      await Promise.all(
+        ["ledger", "expense-status", "personal-expenses", "prep"].map(
+          (section) =>
+            client.invalidateQueries({ queryKey: ["trip", tripID, section] }),
+        ),
+      );
       toast.success(
         method === "POST"
           ? "Activity created."

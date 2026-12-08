@@ -837,6 +837,7 @@ const formModule = load(
     "@/components/ui/input": { Input: wrap("input") },
     "@/components/ui/label": { Label: wrap("label") },
   },
+  { Error },
 );
 function nodes(el) {
   if (!React.isValidElement(el)) return [];
@@ -896,7 +897,7 @@ fail = true;
 await tree.props.onSubmit({ preventDefault() {} });
 tree = render(formModule.ActivityExpenseForm, props);
 assert.equal(find(tree, "cost-amount").props.value, "400");
-assert.match(renderToStaticMarkup(tree), /Retry this draft/);
+assert.match(renderToStaticMarkup(tree), /Offline/);
 fail = false;
 states = [];
 saved = undefined;
@@ -913,15 +914,189 @@ assert.equal(JSON.stringify(saved.allocations), JSON.stringify(allocations));
 states = [];
 saved = undefined;
 const editProps = { ...props, editor: { type: "cost", cost: inn } };
+const statusBefore = {
+  expense: inn,
+  business_paid_minor: "400000",
+  members: [{ user_id: 1, remaining_minor: "12300", credit_minor: "0" }],
+};
+response = {
+  before: statusBefore,
+  after: {
+    ...statusBefore,
+    expense: { ...inn, amount_minor: "350000" },
+    business_paid_minor: "350000",
+    members: [{ user_id: 1, remaining_minor: "45600", credit_minor: "0" }],
+  },
+};
 tree = render(formModule.ActivityExpenseForm, editProps);
 find(tree, "cost-amount").props.onChange({ target: { value: "3500" } });
 tree = render(formModule.ActivityExpenseForm, editProps);
+failure = new ApiError(503, "Preview unavailable. Retry this draft.");
+await tree.props.onSubmit({ preventDefault() {} });
+assert.equal(saved, undefined, "A failed preview cannot save the expense");
+tree = render(formModule.ActivityExpenseForm, editProps);
+assert.equal(find(tree, "cost-amount").props.value, "3500");
+assert.match(renderToStaticMarkup(tree), /Retry this draft/);
+failure = undefined;
+calls.length = 0;
 await tree.props.onSubmit({ preventDefault() {} });
 assert.equal(saved, undefined, "Paid cost edits need a review");
+assert.equal(calls[0][0], "/api/v1/trips/7/expenses/1/cost-preview");
+assert.equal(JSON.parse(calls[0][1].body).amount_minor, "350000");
 tree = render(formModule.ActivityExpenseForm, editProps);
+assert.match(renderToStaticMarkup(tree), /PHP 123\.00.*PHP 456\.00/);
 await tree.props.onSubmit({ preventDefault() {} });
 assert.equal(saved.amount_minor, "350000");
 assert.equal(saved.version, 1);
+
+// Preview conflicts need the same reload action as save conflicts, even while api.error is null.
+{
+  const dialogModule = load(
+    "src/components/features/expenses/dialogs/expense-editor-dialog.tsx",
+    {
+      "@/lib/api": apiMock,
+      "@/components/features/expenses/activity-expense-form/activity-expense-form":
+        formModule,
+      "@/components/shared/trip-dialog": { TripDialog: wrap("section") },
+      "@/components/shared/trip-states": { TripError },
+      "@/components/ui/button": { Button: wrap("button") },
+    },
+  );
+  let editing = {
+    type: "cost",
+    cost: { ...inn, activity_id: 0, activity_name: "Old tour" },
+  };
+  const latest = { ...editing.cost, version: 2 };
+  let revision = 0,
+    localError = null,
+    refreshes = 0;
+  const reloadCalls = [];
+  const dialogProps = () => ({
+    editing,
+    editor: editing,
+    setEditor: (value) => {
+      editing = value;
+    },
+    useCostEditor: false,
+    activityID: "unassigned",
+    activityTitle: "Old tour",
+    options: [],
+    people,
+    current: { user_id: 1, role: "owner" },
+    trip: { id: 7, time_zone: "Asia/Manila" },
+    data,
+    currencies,
+    api: {
+      error: null,
+      pending: false,
+      get: async (kind, id) => {
+        reloadCalls.push([kind, id]);
+        return latest;
+      },
+      refresh: async () => {
+        refreshes++;
+      },
+      reset() {},
+    },
+    writable: true,
+    revision,
+    setRevision: (update) => {
+      revision = update(revision);
+    },
+    localError,
+    setLocalError: (value) => {
+      localError = value;
+    },
+    save: props.onSave,
+    close() {},
+  });
+  const dialogForm = () =>
+    nodes(dialogModule.ExpenseEditorDialog(dialogProps())).find(
+      (node) => node.type === formModule.ActivityExpenseForm,
+    );
+  states = [];
+  refs = [];
+  saved = undefined;
+  const originalForm = dialogForm();
+  tree = render(originalForm.type, originalForm.props);
+  find(tree, "cost-amount").props.onChange({ target: { value: "3500" } });
+  tree = render(originalForm.type, originalForm.props);
+  failure = new ApiError(
+    409,
+    "This record changed; reload the latest record before saving",
+  );
+  await tree.props.onSubmit({ preventDefault() {} });
+  tree = render(originalForm.type, originalForm.props);
+  assert.equal(saved, undefined);
+  assert.equal(
+    find(tree, "cost-amount").props.value,
+    "3500",
+    "Conflict keeps the draft until reload",
+  );
+  const reloadButton = nodes(tree).find(
+    (node) => node.props.children === "Reload latest record",
+  );
+  assert.ok(
+    reloadButton,
+    "A preview conflict exposes Reload without a mutation error",
+  );
+  const saveConflictForm = render(originalForm.type, {
+    ...originalForm.props,
+    error: failure,
+  });
+  assert.equal(
+    nodes(saveConflictForm).filter(
+      (node) => node.props.children === "Reload latest record",
+    ).length,
+    0,
+    "Save conflicts keep the dialog's reload action without adding a duplicate",
+  );
+  const previousSaveFailure = render(originalForm.type, {
+    ...originalForm.props,
+    error: new ApiError(503, "Previous save failed"),
+  });
+  assert.ok(
+    nodes(previousSaveFailure).some(
+      (node) => node.props.children === "Reload latest record",
+    ),
+    "An earlier non-conflict save error cannot hide preview conflict recovery",
+  );
+  await reloadButton.props.onClick();
+  assert.deepEqual(reloadCalls, [["expenses", inn.id]]);
+  assert.equal(refreshes, 1);
+  assert.equal(editing.cost.version, 2);
+  const refreshedForm = dialogForm();
+  assert.notEqual(
+    refreshedForm.key,
+    originalForm.key,
+    "Reload remounts the form with the latest record",
+  );
+  states = [];
+  refs = [];
+  failure = undefined;
+  calls.length = 0;
+  response = {
+    before: { ...statusBefore, expense: latest },
+    after: { ...statusBefore, expense: latest },
+  };
+  tree = render(refreshedForm.type, refreshedForm.props);
+  await tree.props.onSubmit({ preventDefault() {} });
+  assert.equal(
+    JSON.parse(calls[0][1].body).version,
+    2,
+    "Retry previews the reloaded version",
+  );
+  tree = render(refreshedForm.type, refreshedForm.props);
+  await tree.props.onSubmit({ preventDefault() {} });
+  assert.equal(
+    saved.version,
+    2,
+    "The reloaded expense can be saved after review",
+  );
+  console.log(
+    "Preview conflicts reload the latest expense and retry successfully.",
+  );
+}
 
 // Older purchases without an activity keep their context and original payer.
 for (const activities of [[], [resort]]) {

@@ -717,7 +717,17 @@ for (const id of [undefined, 1]) {
       .filter((call) => call[0] === "invalidateQueries")
       .map((call) => JSON.stringify(call[1].queryKey))
       .sort(),
-    ['["trip",7,"activities"]', '["trip",7,"conflicts"]'].sort(),
+    [
+      "activities",
+      "conflicts",
+      "ledger",
+      "expense-status",
+      "personal-expenses",
+      "prep",
+    ]
+      .map((section) => JSON.stringify(["trip", 7, section]))
+      .sort(),
+    "Saving without expense_changes refreshes linked finance and Prep data",
   );
 }
 calls = [];
@@ -725,6 +735,23 @@ response = undefined;
 assert.equal(await api.remove(1), true);
 assert.deepEqual(successToasts.splice(0), ["Activity deleted."]);
 assert.equal(calls[0][1].method, "DELETE");
+assert.deepEqual(
+  calls
+    .filter((call) => call[0] === "invalidateQueries")
+    .map((call) => JSON.stringify(call[1].queryKey))
+    .sort(),
+  [
+    "activities",
+    "conflicts",
+    "ledger",
+    "expense-status",
+    "personal-expenses",
+    "prep",
+  ]
+    .map((section) => JSON.stringify(["trip", 7, section]))
+    .sort(),
+  "Deleting an activity refreshes its detached financial records and Prep tasks",
+);
 assert.ok(
   calls.some(
     (call) =>

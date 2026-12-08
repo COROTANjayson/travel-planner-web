@@ -101,8 +101,9 @@ received**. Owners/editors and recipients may correct/reverse existing receipts
 with a reason; Receipt history shows the actor and before/after amounts.
 Viewers remain read-only. There is no payment submission queue or payment provider.
 
-Paid-cost edits preview balance changes and preserve contributions; excess coverage
-is shown as credit. Unassigned costs, removed activity names, former members,
+Paid-cost edits preview the same payment adjustments and balances as the save,
+including changes to a linked purchase payment; excess coverage is shown as credit.
+Unassigned costs, removed activity names, former members,
 existing loans, and historical unallocated receipts remain accessible. Editors can
 associate old receipts without recording another payment. Covered-food entry is
 deferred. Idempotency keys survive uncertain save failures.
