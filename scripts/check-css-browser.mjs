@@ -21,10 +21,17 @@ export default async function checkCssBrowser(
     );
   }
   await page.setViewportSize({ width: 390, height: 900 });
+  // The repayment drawer opens from the lent record in Personal.
+  await page.getByRole("button", { name: "Personal", exact: true }).click();
   await page
-    .getByRole("button", { name: "Record money received:", exact: false })
+    .getByRole("button", { name: "View Beach-day cash advance", exact: false })
     .click();
-  const dialog = page.getByRole("dialog");
+  await page
+    .getByRole("button", { name: "Record repayment", exact: false })
+    .first()
+    .click();
+  // The loan drawer stays open underneath, so name the repayment dialog.
+  const dialog = page.getByRole("dialog", { name: "Confirm money received" });
   await dialog.waitFor();
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -44,9 +51,11 @@ export default async function checkCssBrowser(
       result.scroll <= result.client && result.right <= result.viewport + 1,
       `Repayment drawer overflows at ${width}px`,
     );
+    // expense-amount-panel: 36px, stepping up to text-5xl from sm.
+    const amountSize = width >= 640 ? 48 : 36;
     check(
-      result.fontSize === 60,
-      `Repayment amount should be 60px, got ${result.fontSize}px at ${width}px`,
+      result.fontSize === amountSize,
+      `Repayment amount should be ${amountSize}px, got ${result.fontSize}px at ${width}px`,
     );
     check(
       width >= 768
@@ -139,9 +148,10 @@ export default async function checkCssBrowser(
     transition: getComputedStyle(element).transitionDuration,
     animation: getComputedStyle(element).animationDuration,
   }));
+  // docs/ui-ux.md: reduced motion replaces the slide with a 120ms fade.
   check(
-    motion.transition === "0s" && motion.animation === "0s",
-    "Reduced motion must disable drawer transitions",
+    motion.transition === "0.12s" && motion.animation === "0s",
+    `Reduced motion must fade the drawer in 120ms without sliding, got ${motion.transition} and ${motion.animation}`,
   );
   await page.keyboard.press("Tab");
   check(
