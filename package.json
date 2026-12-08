@@ -11,9 +11,9 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node scripts/check-auth.mjs && node scripts/check-memberships.mjs && node scripts/check-itinerary.mjs && node scripts/check-ui-contrast.mjs && node scripts/check-prep.mjs && node scripts/check-expenses.mjs",
+    "test": "node scripts/check-auth.mjs && node scripts/check-memberships.mjs && node scripts/check-itinerary.mjs && node scripts/check-ui-contrast.mjs && node scripts/check-prep.mjs && node scripts/check-expenses.mjs && node scripts/check-browser.mjs",
     "typecheck": "next typegen && tsc --noEmit",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test"
   },
   "dependencies": {
     "@auth0/auth0-react": "^2.25.0",
@@ -41,6 +41,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
+    "playwright": "^1.65.2",
     "prettier": "3.9.10",
     "tailwindcss": "^4",
     "typescript": "^5"

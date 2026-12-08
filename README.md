@@ -237,15 +237,15 @@ feature compositions belong outside that directory.
 npm run check
 ```
 
-| Command                | Coverage                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `npm run format`       | Format source, scripts, configuration, and docs with Prettier                    |
-| `npm run format:check` | Check formatting without changing files                                          |
-| `npm run lint`         | Existing Next.js/TypeScript ESLint rules                                         |
-| `npm run typecheck`    | Next route type generation and strict TypeScript                                 |
-| `npm test`             | Auth, membership, itinerary/DST, light-theme contrast, Prep, and expense scripts |
-| `npm run build`        | Production compilation and prerendering                                          |
-| `npm start`            | Serve an existing production build                                               |
+| Command                | Coverage                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run format`       | Format source, scripts, configuration, and docs with Prettier                                 |
+| `npm run format:check` | Check formatting without changing files                                                       |
+| `npm run lint`         | Existing Next.js/TypeScript ESLint rules                                                      |
+| `npm run typecheck`    | Next route type generation and strict TypeScript                                              |
+| `npm test`             | Auth, membership, itinerary/DST, light-theme contrast, Prep, expense, and CSS browser scripts |
+| `npm run build`        | Production compilation and prerendering                                                       |
+| `npm start`            | Serve an existing production build                                                            |
 
 Prettier uses its default style from `.prettierrc.json` and skips Git-ignored
 files plus the exclusions in `.prettierignore`. Run `npm run format` before
@@ -256,21 +256,26 @@ The regression scripts use mocks/static rendering, not an authenticated browser
 or a live API. Run an individual `node scripts/check-*.mjs` file for focused
 feedback. UI changes also need the browser checks in the UI/UX guide.
 
-For the CSS migration, start the production server on port 3100 and run the
-exported function in "scripts/check-css-browser.mjs" with a Playwright Page.
-It checks the preview and landing page at 320, 390 and 1440px, the repayment
-amount font size, drawer bounds, keyboard focus, reduced motion and high contrast.
-This browser check is separate from the mocked checks in npm test.
-For shared dialog motion, run the exported function in
-`scripts/check-dialog-browser.mjs` with a Playwright Page and the running app's
-base URL. It checks drawer and menu-sheet entrances, exits, focus return,
+`npm test` ends with `scripts/check-browser.mjs`, which serves a production
+build on port 3100 (`BROWSER_CHECK_PORT` overrides it), builds first when
+`.next` holds none, and runs the exported function in
+`scripts/check-css-browser.mjs` in bundled Chromium. That check covers the
+preview and landing page at 320, 390 and 1440px, the repayment amount font
+size, drawer bounds, keyboard focus, reduced motion and high contrast. It needs
+the browser from `npx playwright install chromium`, which `npm ci` does not
+download; CI installs it in its own step. `npm run check` builds before testing
+so the two share one build.
+
+The remaining browser checks stay manual. For shared dialog motion, run the
+exported function in `scripts/check-dialog-browser.mjs` with a Playwright Page
+and the running app's base URL. It checks drawer and menu-sheet entrances, exits, focus return,
 tall-sheet handle dragging, and reduced motion at 320, 390, and 1440px using
 the public expense preview.
 Development/build automatically copy MapLibre workers into ignored
 `public/maplibre/`; never commit generated copies.
 
-[GitHub Actions](.github/workflows/check.yml) runs `npm ci` and the same check
-command independently on pushes and pull requests. Its Auth0 placeholders
+[GitHub Actions](.github/workflows/check.yml) runs `npm ci`, installs Chromium,
+and runs the same check command independently on pushes and pull requests. Its Auth0 placeholders
 validate building, not login. The app self-hosts Manrope through `next/font/local`,
 with its license in `src/app/fonts/OFL.txt`; builds do not download fonts.
 Network failures must be reported, not bypassed by weakening checks.
