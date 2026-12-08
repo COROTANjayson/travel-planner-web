@@ -173,22 +173,12 @@ export function personalTotals(
       else owe -= value;
     }
   }
-  const unallocated = ledger.settlements
-    .filter((s) => !s.payment_id && !s.loan_id && s.currency === currency)
-    .reduce(
-      (n, s) =>
-        n +
-        (s.from_user_id === user ? BigInt(s.amount_minor) : 0n) -
-        (s.to_user_id === user ? BigInt(s.amount_minor) : 0n),
-      0n,
-    );
   return {
     cost,
     business,
     businessCredit,
     owe,
     owed,
-    unallocated,
     remaining: business + owe,
   };
 }
