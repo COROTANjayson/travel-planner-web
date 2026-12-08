@@ -85,7 +85,8 @@ design.
 
 - Core journey: Trips -> Open trip -> Choose day -> View or add activity.
   Global destinations remain Trips, Invitations and Account. The authenticated
-  brand returns to Trips. Existing account popover/sheet and session actions remain.
+  brand returns to Trips. The account popover/sheet links to `/profile` and keeps Log out available.
+  Display-name and photo editing live on the dedicated profile page.
 - At 1024px and above, show a 236px fixed, scrollable ocean sidebar with 28px
   right corners, Create Trip, active navigation and the account area. From 768px
   through 1023px, use the existing compact top navigation. Below 768px, use a

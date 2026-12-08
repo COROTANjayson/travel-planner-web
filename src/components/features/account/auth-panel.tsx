@@ -89,15 +89,27 @@ export function AuthPanel({
 
   if (mobile)
     return (
-      <MobileBottomNav pathname={pathname} accountContent={accountContent} />
+      <MobileBottomNav
+        key={pathname}
+        pathname={pathname}
+        accountContent={accountContent}
+      />
     );
 
   if (sidebar)
     return (
-      <WorkspaceSidebar pathname={pathname} accountContent={accountContent} />
+      <WorkspaceSidebar
+        key={pathname}
+        pathname={pathname}
+        accountContent={accountContent}
+      />
     );
 
   return (
-    <DesktopAccountNav pathname={pathname} accountContent={accountContent} />
+    <DesktopAccountNav
+      key={pathname}
+      pathname={pathname}
+      accountContent={accountContent}
+    />
   );
 }

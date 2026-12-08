@@ -52,7 +52,7 @@ export function useUpdateProfile() {
     },
     onSuccess: (user, input) => {
       if (user) queryClient.setQueryData(["me"], user);
-      // Only the account panel shows the photo; names also appear in trip and invitation data.
+      // The account menu and profile page show the photo; names also appear in trip and invitation data.
       if (input.display_name !== undefined) {
         void queryClient.invalidateQueries({ queryKey: ["trip"] });
         void queryClient.invalidateQueries({ queryKey: ["invitations"] });

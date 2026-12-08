@@ -163,7 +163,7 @@ is the API user record. The API refreshes email/verification from validated toke
 claims or the issuer's subject-matched `/userinfo` response when `openid` tokens
 omit email claims. After verifying an email, sign out and sign in again to obtain
 fresh profile data. Display name is initialized at creation; users change it with
-`PATCH /me`, after which sign-in no longer overwrites it. The profile photo
+`PATCH /me` on the dedicated `/profile` page, after which sign-in no longer overwrites it. The account menu links to this page and keeps Log out available. The profile photo
 (nullable `avatar_url`) is shrunk in the browser to a 512 px JPEG and sent to
 `PUT /me/avatar`; `DELETE /me/avatar` removes it. Handle nullable email and empty
 display names. The API's 503 messages are shown as written; other 5xx stay generic. Auth0 callbacks return only to validated local paths.

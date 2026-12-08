@@ -4,100 +4,8 @@ import type { useAuth0 } from "@auth0/auth0-react";
 import type { QueryClient, UseQueryResult } from "@tanstack/react-query";
 import { UserIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ApiError, type ApiUser } from "@/lib/api";
-import { useUpdateProfile } from "@/lib/profile";
-
-function ProfileForm({
-  user,
-  setActionError,
-}: {
-  user: ApiUser;
-  setActionError: (error: string | undefined) => void;
-}) {
-  const profile = useUpdateProfile();
-  const update = (input: Parameters<typeof profile.mutate>[0]) => {
-    setActionError(undefined);
-    // A promise, not mutate's onError: that stops firing if the popover closes mid-upload,
-    // while setActionError lives in AuthPanel, which stays mounted.
-    profile
-      .mutateAsync(input)
-      .catch((error: unknown) =>
-        setActionError(
-          error instanceof Error
-            ? error.message
-            : "Could not save your profile. Please try again.",
-        ),
-      );
-  };
-
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const name = String(
-          new FormData(event.currentTarget).get("display_name") ?? "",
-        ).trim();
-        if (!name) return setActionError("Enter a display name.");
-        update({ display_name: name });
-      }}
-    >
-      <div className="space-y-2">
-        <Label htmlFor="profile-name">Display name</Label>
-        <div className="flex gap-2">
-          <Input
-            id="profile-name"
-            name="display_name"
-            defaultValue={user.display_name}
-            maxLength={200}
-            autoComplete="name"
-            required
-          />
-          <Button
-            type="submit"
-            variant="outline"
-            className="h-auto"
-            disabled={profile.isPending}
-          >
-            Save
-          </Button>
-        </div>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="profile-photo">Profile photo</Label>
-        <Input
-          id="profile-photo"
-          type="file"
-          accept="image/*"
-          disabled={profile.isPending}
-          onChange={(event) => {
-            const photo = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            if (photo) update({ photo });
-          }}
-        />
-        {user.avatar_url && (
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-9 px-2 text-sm"
-            disabled={profile.isPending}
-            onClick={() => update({ photo: null })}
-          >
-            Remove photo
-          </Button>
-        )}
-        {profile.isPending && (
-          <p role="status" className="text-sm text-muted-foreground">
-            Saving…
-          </p>
-        )}
-      </div>
-    </form>
-  );
-}
+import Link from "next/link";
 
 export function AccountContent({
   user,
@@ -160,13 +68,12 @@ export function AccountContent({
           </div>
         </div>
       )}
-      {user.data && (
-        <ProfileForm
-          key={user.data.updated_at}
-          user={user.data}
-          setActionError={setActionError}
-        />
-      )}
+      <Link
+        href="/profile"
+        className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        View profile
+      </Link>
       {actionError && (
         <p role="alert" className="text-sm text-destructive">
           {actionError}

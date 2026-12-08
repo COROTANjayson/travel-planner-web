@@ -277,8 +277,9 @@ async function checkSessionRecovery() {
   profile = { data: { display_name: "Alex", email: "alex@example.com" } };
   assert.match(html(), /Alex/);
   assert.match(html(), /alex@example.com/);
-  assert.match(html(), /Display name/);
-  assert.match(html(), /Profile photo/);
+  assert.match(html(), /href="\/profile"/);
+  assert.match(html(), /View profile/);
+  assert.doesNotMatch(html(), /Display name|type="file"/);
   assert.doesNotMatch(html(), /Remove photo|<img/);
   profile = {
     data: {
@@ -291,7 +292,7 @@ async function checkSessionRecovery() {
     html(),
     /<img[^>]*src="https:\/\/ik\.imagekit\.io\/demo\/avatars\/a\.jpg"/,
   );
-  assert.match(html(), /Remove photo/);
+  assert.doesNotMatch(html(), /Remove photo/);
   profile = { data: { display_name: "Alex", email: "alex@example.com" } };
   assert.doesNotMatch(html(), /Sign up/);
   await buttons(panel())[0].props.onClick();
@@ -459,6 +460,73 @@ async function checkSessionRecovery() {
     { message: "Choose a JPEG, PNG, GIF or WebP image." },
   );
   assert.equal(sent.length, 3, "rejected photos were sent");
+  // Profile editing lives on its own route; blank names and failed saves are recoverable.
+  const edits = [];
+  const feedback = [];
+  let failSave = true;
+  const profilePage = createLoader()(
+    "src/components/features/account/profile-page.tsx",
+    {
+      ...mocks,
+      react: {
+        ...React,
+        useRef: () => ({ current: null }),
+        useState: () => [undefined, (value) => feedback.push(value)],
+      },
+      "@/lib/profile": {
+        useUpdateProfile: () => ({
+          isPending: false,
+          mutateAsync: async (input) => {
+            edits.push(input);
+            if (failSave) throw new Error("Upload unavailable. Try again.");
+          },
+        }),
+      },
+    },
+    {
+      FormData: class {
+        constructor(form) {
+          this.form = form;
+        }
+        get() {
+          return this.form.name;
+        }
+      },
+      Error,
+    },
+  ).ProfilePage;
+  profile = { data: { display_name: "Alex", email: "alex@example.com" } };
+  const pageMarkup = renderToStaticMarkup(React.createElement(profilePage));
+  assert.match(pageMarkup, /Your profile/);
+  assert.match(pageMarkup, /Upload photo/);
+  assert.match(pageMarkup, /Save changes/);
+  assert.doesNotMatch(pageMarkup, /Remove photo/);
+  const editorNode = React.Children.toArray(profilePage().props.children).at(
+    -1,
+  );
+  const editor = editorNode.type(editorNode.props);
+  const nameForm = React.Children.toArray(editor.props.children).find(
+    (child) => child.type === "form",
+  );
+  const submit = async (name) => {
+    nameForm.props.onSubmit({ preventDefault() {}, currentTarget: { name } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  await submit("   ");
+  assert.equal(edits.length, 0);
+  assert.ok(feedback.includes("Enter a display name."));
+  await submit(" Mina ");
+  assert.equal(edits[0].display_name, "Mina");
+  assert.ok(feedback.includes("Upload unavailable. Try again."));
+  failSave = false;
+  await submit(" Mina ");
+  assert.equal(edits.length, 2);
+  assert.ok(feedback.includes("Display name saved."));
+  profile.data.avatar_url = "https://ik.imagekit.io/demo/avatars/a.jpg";
+  assert.match(
+    renderToStaticMarkup(React.createElement(profilePage)),
+    /Remove photo/,
+  );
   console.log("Auth states and login/logout actions passed.");
 })().catch((error) => {
   console.error(error);
