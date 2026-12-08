@@ -37,6 +37,19 @@
   --radius-2xl: calc(var(--radius) + 12px);
   --radius-3xl: calc(var(--radius) + 20px);
   --radius-4xl: calc(var(--radius) + 28px);
+  /* A pen stroke accelerates, so this is deliberately not eased out. It runs from
+     the stylesheet, not from script, so the mark is never painted before it. */
+  --animate-strike: strike 380ms cubic-bezier(0.55, 0, 0.25, 1) 420ms backwards;
+  @keyframes strike {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    /* Explicit: against the element's own `none` an inset cannot interpolate,
+       and the stroke would flip whole at the midpoint instead of being drawn. */
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
 }
 :root {
   --background: #fafcfa;

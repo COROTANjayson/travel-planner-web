@@ -1,3 +1,5 @@
+"use client";
+
 import { TagIcon } from "@phosphor-icons/react";
 import { activityCategoryColors, activityCategoryIcons } from "@/lib/itinerary";
 import { cn } from "@/lib/utils";
