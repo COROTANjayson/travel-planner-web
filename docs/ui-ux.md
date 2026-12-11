@@ -85,8 +85,20 @@ design.
 
 - Core journey: Trips -> Open trip -> Choose day -> View or add activity.
   Global destinations remain Trips, Invitations and Account. The authenticated
-  brand returns to Trips. The account popover/sheet links to `/profile` and keeps Log out available.
+  brand returns to Trips. The account preview itself links to `/profile`, with
+  the email on one line below the identity and no separate View profile block;
+  long emails truncate visually and remain available in full through the title.
+  The account popover/sheet keeps Log out available.
   Display-name and photo editing live on the dedicated profile page.
+  Profile settings use a compact single column with photo controls, display name,
+  and read-only email. Keep guidance to one short introduction and a brief note
+  explaining that the email is managed by the sign-in provider.
+  The profile avatar has a camera badge and opens Change/Upload and Remove photo
+  actions in a popover; standalone photo action buttons stay out of the page.
+  While the profile editor is loaded on
+  mobile, a fixed Save changes bar replaces the dock, with safe-area clearance;
+  Back to trips remains available above the page. Photo feedback appears beside
+  the photo controls, and display-name feedback appears beside Save changes.
 - At 1024px and above, show a 236px fixed, scrollable ocean sidebar with 28px
   right corners, Create Trip, active navigation and the account area. From 768px
   through 1023px, use the existing compact top navigation. Below 768px, use a
@@ -96,14 +108,17 @@ design.
 - Trips has a destination/name search, All/Ongoing/Upcoming/Past segmented status
   controls and counts. Search trims surrounding spaces and ignores case; search
   and status combine before pagination. Reset pagination on either change.
-  Counts describe all loaded trips; the live result count describes matches.
+  Counts describe the trips matching the search in each status, whichever status
+  is selected; the live result count describes the visible filter's matches.
+  Search and status sit 12px apart below 1024px so they read as one group.
   The empty-result reset clears both filters and returns focus to search.
 - Preserve existing ordering and 10-item pages. Feature only the first ongoing
   trip in the current filtered result set; do not repeat it on later pages.
   Remaining ongoing/upcoming trips use two columns from 1024px, otherwise one.
   Past trips use compact full-width desktop rows. A sole trip fills the grid.
-- Only Trips uses 20px mobile content gutters, reduced to 16px below 360px.
-  Retain the other screens' existing 24px mobile shell gutters.
+- Every screen in the shared app shell uses 20px mobile content gutters, and
+  fixed buttons and save bars share those edges. Only Trips reduces to 16px
+  below 360px.
 - Cards show the full API destination prominently, trip name, locale-aware date
   range, inclusive duration, explicit time zone and coordinated status badge.
   The entire card is one native link named by its trip-name heading; the arrow
@@ -150,7 +165,8 @@ design.
   action above the timeline. On desktop, plain muted Back to trips text, member
   initials (up to three, then +N) for People and an icon-only Settings gear
   sit above a pale sea summary with the full destination, name, coordinated status,
-  inclusive dates, day count, zone and optional exact bounds. Reuse the approved
+  inclusive dates, day count and zone. Exact bounds, when set, replace the date
+  range so dates appear once. Reuse the approved
   route geometry, without photos. Mobile keeps a compact back/options bar and a
   fully readable name in the summary; hide the covered shell header only while
   the trip bar exists, preserving navigation during loading/errors.

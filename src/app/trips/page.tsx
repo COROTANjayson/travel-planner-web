@@ -45,17 +45,16 @@ export default function TripsPage() {
     },
     retry: false,
   });
-  const filtered = trips.data
-    ? orderTrips(trips.data).filter(
-        (trip) =>
-          (status === "All" ||
-            tripStatus(trip.start_date, trip.end_date, trip.time_zone) ===
-              status) &&
-          `${trip.name} ${trip.destination}`
-            .toLocaleLowerCase()
-            .includes(search.trim().toLocaleLowerCase()),
-      )
-    : [];
+  const searched = orderTrips(trips.data ?? []).filter((trip) =>
+    `${trip.name} ${trip.destination}`
+      .toLocaleLowerCase()
+      .includes(search.trim().toLocaleLowerCase()),
+  );
+  const filtered = searched.filter(
+    (trip) =>
+      status === "All" ||
+      tripStatus(trip.start_date, trip.end_date, trip.time_zone) === status,
+  );
   const visible = filtered.slice(offset, offset + tripPageSize);
   // orderTrips puts ongoing first, then upcoming, so the first non-past trip is the hero.
   const featuredID = filtered.find(
@@ -77,7 +76,7 @@ export default function TripsPage() {
         <BriefcaseIcon aria-hidden="true" className="size-4" />
         My trips
       </div>
-      <div className="col-span-full mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 lg:mb-3 lg:gap-8">
+      <div className="col-span-full -mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 lg:mb-3 lg:gap-8 [@media(width<360px)]:-mb-2">
         <div className="min-w-0 space-y-2">
           <h1 className="page-title !text-[clamp(2rem,3.2vw,3rem)] font-[650] leading-[1.2] tracking-[-0.03em] text-balance md:[&]:[font-size:2.25rem]">
             Your trips
@@ -108,7 +107,7 @@ export default function TripsPage() {
         />
       </div>
       <TripFilters
-        trips={trips}
+        trips={trips.isSuccess ? searched : undefined}
         status={status}
         setStatus={setStatus}
         setOffset={setOffset}

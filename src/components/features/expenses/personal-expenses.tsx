@@ -326,7 +326,7 @@ export function PersonalExpenses({
           }
         />
       ) : null}
-      <div className="mobile-add-activity fixed right-[max(1.5rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
+      <div className="mobile-add-activity fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
         {canLend ? (
           <OptionsMenu
             name="Add"

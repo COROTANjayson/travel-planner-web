@@ -17,7 +17,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="mobile-bottom-nav left-[max(1rem,env(safe-area-inset-left,0px))] right-[max(1rem,env(safe-area-inset-right,0px))] bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] mx-auto max-w-[26.25rem] gap-1 rounded-full border-0 bg-[var(--ocean)] p-1.5 shadow-[0_5px_18px_#123c401a] fixed z-40 grid grid-cols-3 md:hidden"
+      className="mobile-bottom-nav left-[max(1rem,env(safe-area-inset-left,0px))] right-[max(1rem,env(safe-area-inset-right,0px))] bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] mx-auto max-w-[26.25rem] gap-1 rounded-full border-0 bg-[var(--ocean)] p-1.5 shadow-[0_5px_18px_#123c401a] fixed z-40 grid grid-cols-3 in-[.app-shell:has(.profile-editor)]:hidden md:hidden"
     >
       <Link
         href="/trips"
@@ -47,7 +47,10 @@ export function MobileBottomNav({
         </span>
         <span>Invitations</span>
       </Link>
-      <AccountSheet accountContent={accountContent} />
+      <AccountSheet
+        active={pathname.startsWith("/profile")}
+        accountContent={accountContent}
+      />
     </nav>
   );
 }

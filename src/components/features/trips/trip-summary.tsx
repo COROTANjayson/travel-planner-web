@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDotsIcon, ClockIcon, MapPinIcon } from "@phosphor-icons/react";
-import { formatActivityTime } from "@/lib/activity-time";
+import { formatActivityRange } from "@/lib/activity-time";
 import { cn } from "@/lib/utils";
 import {
   formatTripDates,
@@ -38,7 +38,15 @@ export function TripSummary({ trip }: { trip: Trip }) {
             aria-hidden="true"
             className="mt-0.5 size-4 shrink-0"
           />
-          <span>{formatTripDates(trip.start_date, trip.end_date)}</span>
+          <span>
+            {trip.starts_at && trip.ends_at
+              ? formatActivityRange(
+                  trip.starts_at,
+                  trip.ends_at,
+                  trip.time_zone,
+                )
+              : formatTripDates(trip.start_date, trip.end_date)}
+          </span>
         </p>
         <p>
           {tripDayCount(trip.start_date, trip.end_date)}{" "}
@@ -48,17 +56,6 @@ export function TripSummary({ trip }: { trip: Trip }) {
           <ClockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span className="break-words">{trip.time_zone}</span>
         </p>
-        {trip.starts_at && trip.ends_at && (
-          <p>
-            <time dateTime={trip.starts_at}>
-              {formatActivityTime(trip.starts_at, trip.time_zone)}
-            </time>{" "}
-            &ndash;{" "}
-            <time dateTime={trip.ends_at}>
-              {formatActivityTime(trip.ends_at, trip.time_zone)}
-            </time>
-          </p>
-        )}
       </div>
     </div>
   );

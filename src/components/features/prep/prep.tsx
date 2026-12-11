@@ -328,7 +328,7 @@ export function Prep({
         </div>
       )}
       {canEdit && tasks.isSuccess && (
-        <div className="mobile-add-activity fixed right-[max(1.5rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
+        <div className="mobile-add-activity fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
           <Button className="min-h-12" onClick={add}>
             <PlusIcon aria-hidden="true" />
             Add task

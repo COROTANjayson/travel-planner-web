@@ -2,7 +2,7 @@
 
 import type { useAuth0 } from "@auth0/auth0-react";
 import type { QueryClient, UseQueryResult } from "@tanstack/react-query";
-import { UserIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, SignOutIcon, UserIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { ApiError, type ApiUser } from "@/lib/api";
 import Link from "next/link";
@@ -44,36 +44,56 @@ export function AccountContent({
           </Button>
         </div>
       ) : (
-        <div className="flex min-w-0 items-center gap-3 break-words">
-          <span
-            className="participant-avatar flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-semibold text-primary"
-            aria-hidden="true"
-          >
-            {user.data?.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- ImageKit already serves optimized images.
-              <img
-                src={user.data.avatar_url}
-                alt=""
-                className="size-full object-cover"
-              />
-            ) : (
-              <UserIcon aria-hidden="true" className="size-5" />
-            )}
-          </span>
-          <div className="min-w-0">
-            <p className="font-semibold">{name}</p>
-            <p className="text-sm text-muted-foreground">
-              {user.data?.email || "No email provided"}
-            </p>
+        <Link
+          href="/profile"
+          className="block min-w-0 rounded-lg p-3 transition-colors hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-secondary"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="participant-avatar flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-semibold text-primary"
+              aria-hidden="true"
+            >
+              {user.data?.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element -- ImageKit already serves optimized images.
+                <img
+                  src={user.data.avatar_url}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              ) : (
+                <UserIcon aria-hidden="true" className="size-5" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold leading-6 [overflow-wrap:anywhere]">
+                {name === user.data?.email ? "Traveler" : name}
+              </p>
+              <p className="text-xs leading-5 text-primary">View profile</p>
+            </div>
+            <CaretRightIcon
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground"
+            />
           </div>
-        </div>
+          <p
+            className="mt-3 truncate text-sm leading-5 text-muted-foreground"
+            title={user.data?.email || undefined}
+          >
+            {user.data?.email || "No email provided"}
+          </p>
+        </Link>
       )}
-      <Link
-        href="/profile"
-        className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        View profile
-      </Link>
+      {(user.isPending || user.isError) && (
+        <Link
+          href="/profile"
+          className="flex min-h-16 w-full items-center gap-3 rounded-xl border border-border px-4 py-3 text-foreground transition-colors hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-secondary"
+        >
+          <span className="min-w-0 flex-1 text-sm font-semibold">
+            View profile
+          </span>
+          <CaretRightIcon aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+      )}
       {actionError && (
         <p role="alert" className="text-sm text-destructive">
           {actionError}
@@ -81,7 +101,7 @@ export function AccountContent({
       )}
       <Button
         variant="outline"
-        className="h-10 w-full"
+        className="min-h-12 w-full"
         onClick={async () => {
           setActionError(undefined);
           try {
@@ -94,6 +114,7 @@ export function AccountContent({
           }
         }}
       >
+        <SignOutIcon aria-hidden="true" />
         Log out
       </Button>
     </>

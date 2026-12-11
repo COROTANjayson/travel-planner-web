@@ -369,7 +369,7 @@ assert.match(tripListHtml(), /Ongoing<span class="[^"]*">10<\/span>/);
 assert.match(
   tripListHtml(),
   /Upcoming<span class="[^"]*">0<\/span>/,
-  "Filter counts describe all loaded trips, including empty groups",
+  "Without a search, counts describe all loaded trips, including empty groups",
 );
 tripQuery.data.push({
   ...tripFor(99, today, today),
@@ -429,10 +429,17 @@ assert.doesNotMatch(tripListHtml(), /Trip 1<\/h2>/);
 assert.match(tripListHtml(), /1 trip/);
 assert.match(
   tripListHtml(),
-  /Ongoing<span class="[^"]*">11<\/span>/,
-  "Counts remain global while searching",
+  /All<span class="[^"]*">1<\/span>[\s\S]*Ongoing<span class="[^"]*">1<\/span>/,
+  "Counts follow the search",
+);
+tripFilter = "Upcoming";
+assert.match(
+  tripListHtml(),
+  /Ongoing<span class="[^"]*">1<\/span>/,
+  "Search counts still include trips outside the selected filter",
 );
 tripSearch = "kyoto";
+tripFilter = "All";
 assert.match(tripListHtml(), /No trips found/);
 tripSearch = "cebu";
 assert.match(tripListHtml(), /Trip 1/, "Search includes destinations");
@@ -467,7 +474,7 @@ assert.equal(
 );
 tripQuery.data = beforeNoOngoing;
 console.log(
-  "Trips search/status combinations, global counts, pagination reset and featured selection passed.",
+  "Trips search/status combinations, search counts, pagination reset and featured selection passed.",
 );
 const tripDraft = {
   name: " Manila ",
@@ -3317,12 +3324,18 @@ for (detailRole of ["owner", "editor", "viewer"]) {
   assert.match(metadata, /Cebu &amp; friends/);
   assert.match(metadata, /Cebu City/);
   assert.ok(
-    metadata.includes(trips.formatTripDates(trip.start_date, trip.end_date)),
+    metadata.includes(
+      time.formatActivityRange(
+        activity.starts_at,
+        overnight.ends_at,
+        trip.time_zone,
+      ),
+    ),
+    "Compact context preserves paired exact bounds",
   );
   assert.ok(
-    metadata.includes(`dateTime="${activity.starts_at}"`) &&
-      metadata.includes(`dateTime="${overnight.ends_at}"`),
-    "Compact context preserves paired exact bounds",
+    !metadata.includes(trips.formatTripDates(trip.start_date, trip.end_date)),
+    "Exact bounds replace the date range instead of repeating it",
   );
   const options = nodes(tree).find(
     (node) => node.props.title === "Trip options",
@@ -3352,10 +3365,11 @@ assert.ok(
   renderToStaticMarkup(longDetail).includes(detailQuery.data.destination),
   "Compact metadata retains long destinations",
 );
-assert.equal(
-  nodes(longDetail).some((node) => node.type === "time"),
-  false,
-  "Date-only trips do not invent exact bounds",
+assert.ok(
+  renderToStaticMarkup(longDetail).includes(
+    trips.formatTripDates(trip.start_date, trip.end_date),
+  ),
+  "Date-only trips show plain dates without invented exact bounds",
 );
 let mobileOptions = nodes(detailTree()).find(
   (node) => node.props.title === "Trip options",

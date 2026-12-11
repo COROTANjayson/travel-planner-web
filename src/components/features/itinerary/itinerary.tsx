@@ -796,7 +796,7 @@ export function Itinerary({
               </>
             ))}
           {/* Phones: Expenses and Prep unfold from a button above Add activity. */}
-          <div className="itinerary-fab-stack fixed right-[max(1.5rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] pointer-events-none z-30 grid justify-items-end gap-3 md:hidden">
+          <div className="itinerary-fab-stack fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] pointer-events-none z-30 grid justify-items-end gap-3 md:hidden">
             <TripPagesMenu tripID={trip.id} />
             {canEdit && !missing && activities.isSuccess && (
               <Button

@@ -27,8 +27,12 @@ const mocks = {
     useQueryClient: () => ({ clear: () => calls.push("clear") }),
   },
   "@/components/ui/button": {
-    Button: ({ children, onClick, disabled }) =>
-      React.createElement("button", { onClick, disabled }, children),
+    Button: ({ children, onClick, disabled, "aria-label": ariaLabel }) =>
+      React.createElement(
+        "button",
+        { onClick, disabled, "aria-label": ariaLabel },
+        children,
+      ),
   },
   "@/lib/api": { ApiError, useApi: () => () => {} },
   "@/lib/profile": {
@@ -279,6 +283,24 @@ async function checkSessionRecovery() {
   assert.match(html(), /alex@example.com/);
   assert.match(html(), /href="\/profile"/);
   assert.match(html(), /View profile/);
+  assert.equal(
+    (html().match(/href="\/profile"/g) || []).length,
+    1,
+    "The account identity is the single profile link",
+  );
+  profile = {
+    data: {
+      display_name: "traveler.with.a.long.address@example.com",
+      email: "traveler.with.a.long.address@example.com",
+    },
+  };
+  assert.equal(
+    (html().match(/>traveler\.with\.a\.long\.address@example\.com</g) || [])
+      .length,
+    1,
+    "An email used as a display name is only shown once in the account menu",
+  );
+  profile = { data: { display_name: "Alex", email: "alex@example.com" } };
   assert.doesNotMatch(html(), /Display name|type="file"/);
   assert.doesNotMatch(html(), /Remove photo|<img/);
   profile = {
@@ -335,6 +357,16 @@ async function checkSessionRecovery() {
       "Account remains a sheet trigger rather than a navigation link",
     );
   }
+  pathname = "/profile";
+  const profileNav = renderToStaticMarkup(
+    context.exports.AuthPanel({ mobile: true }),
+  );
+  assert.equal((profileNav.match(/aria-current="page"/g) || []).length, 1);
+  assert.match(
+    profileNav,
+    /<button(?=[^>]*aria-current="page")(?=[^>]*class="mobile-nav-item)/,
+    "Profile keeps Account selected in mobile navigation",
+  );
   auth = { isLoading: true };
   assert.equal(context.exports.AuthPanel({ sidebar: true }), null);
   assert.equal(context.exports.AuthPanel({ mobile: true }), null);
@@ -531,4 +563,16 @@ async function checkSessionRecovery() {
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;
+  const photoEditor = editorNode.type({ user: profile.data });
+  const removePhoto = buttons(photoEditor).find(
+    (node) => node.props["aria-label"] === "Remove photo",
+  );
+  removePhoto.props.onClick();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(edits.at(-1).photo, null);
+  assert.ok(
+    feedback.includes("photo"),
+    "Photo feedback uses the photo section",
+  );
+  assert.ok(feedback.includes("Profile photo removed."));
 });
