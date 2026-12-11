@@ -161,6 +161,16 @@ design.
   Exact times remain optional in a secondary section. If a destination
   change requires clearing entered exact times, explain and confirm the change;
   preserve the dates as the existing form does.
+- When new trip dates leave activities out, Trip settings opens "N activities need
+  a new spot" over the form, 560px wide on desktop and a bottom sheet on mobile
+  (Figma Screens: "Activities need a new spot"). Each row shows the old time, in the
+  trip's saved zone, and a suggested new day and time that can be changed, or
+  Delete/Keep; "Delete all instead" covers the list. A stay of 12 hours or more partly
+  on the trip is cut to fit it and says so; other activities keep their length, and
+  one ending on another day shows its end. Overlaps are noted but allowed. One action saves
+  the moves, deletions and trip together, and is red only when everything is deleted.
+  Keep editing returns to the form with its values. A failed save shows its error
+  inside the window, and a list that changed during a save says so.
 - Trip details use a bounded 72rem workspace. Add activity is the only filled
   action above the timeline. On desktop, plain muted Back to trips text, member
   initials (up to three, then +N) for People and an icon-only Settings gear

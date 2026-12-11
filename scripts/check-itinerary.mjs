@@ -187,9 +187,10 @@ try {
 }
 
 class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, body) {
     super(message);
     this.status = status;
+    this.body = body;
   }
 }
 let calls = [],
@@ -438,8 +439,8 @@ assert.match(
   /Ongoing<span class="[^"]*">1<\/span>/,
   "Search counts still include trips outside the selected filter",
 );
-tripSearch = "kyoto";
 tripFilter = "All";
+tripSearch = "kyoto";
 assert.match(tripListHtml(), /No trips found/);
 tripSearch = "cebu";
 assert.match(tripListHtml(), /Trip 1/, "Search includes destinations");
@@ -517,6 +518,31 @@ assert.match(
 assert.match(
   trips.validateTrip({ ...datesOnly, starts_at: tripDraft.starts_at }),
   /both/,
+);
+// Only a conflict that lists activities offers to delete them; confirmed IDs reach the API.
+const outsideBody = {
+  error: "conflict: outside",
+  time_zone: "Asia/Tokyo",
+  activities: [{ id: 4, title: "Dinner", starts_at: "2026-12-28T09:00:00Z" }],
+  busy: [],
+};
+assert.equal(
+  trips.activitiesOutside(new ApiError(409, "Outside", outsideBody))
+    .activities[0].id,
+  4,
+);
+for (const error of [
+  null,
+  new Error("offline"),
+  new ApiError(409, "Changed"),
+  new ApiError(409, "Changed", { error: "conflict: changed" }),
+  new ApiError(400, "Invalid", outsideBody),
+])
+  assert.equal(trips.activitiesOutside(error), null);
+assert.equal(
+  trips.tripInput({ ...datesOnly, delete_activity_ids: [4] })
+    .delete_activity_ids[0],
+  4,
 );
 const tripsApi = trips.useTripsApi();
 for (const operation of [
@@ -3191,6 +3217,505 @@ assert.equal(
 console.log(
   "Seven-day rail selection, trip-local window requests, and long-trip boundaries passed.",
 );
+
+// Suggested spots: nearest day, closest free time, inside the trip, no mutual overlaps.
+let movesNow = "2026-12-01T00:00:00Z";
+const tripMoves = load(
+  "src/lib/trip-moves.ts",
+  {
+    "@/lib/api": apiMock,
+    "@/lib/trips": trips,
+    "@/lib/activity-time": time,
+  },
+  {
+    Date: class extends Date {
+      static now() {
+        return Date.parse(movesNow);
+      }
+    },
+  },
+);
+{
+  const zone = "Asia/Tokyo";
+  const at = (value) => time.localToInstant(value, zone);
+  const item = (id, start, end) => ({
+    id,
+    title: `Activity ${id}`,
+    starts_at: at(start),
+    ends_at: at(end),
+  });
+  const suggest = (activities, busy, trip) =>
+    activities.map(({ id }) =>
+      tripMoves
+        .suggestMoves({ activities, busy, time_zone: zone }, trip)
+        .get(id)
+        ?.value.slice(0, 16),
+    );
+  const trip = { start_date: "2026-12-10", end_date: "2026-12-13" };
+  const bags = item(1, "2026-12-14T10:00", "2026-12-14T11:00");
+  const busy = [item(9, "2026-12-13T09:30", "2026-12-13T10:30")];
+  assert.deepEqual(
+    suggest([bags], [], trip),
+    ["2026-12-13T10:00"],
+    "A free old time is kept on the nearest day",
+  );
+  assert.deepEqual(
+    suggest(
+      [bags, item(2, "2026-12-14T10:00", "2026-12-14T11:00")],
+      busy,
+      trip,
+    ),
+    ["2026-12-13T10:30", "2026-12-13T08:30"],
+    "Busy times and earlier suggestions are avoided",
+  );
+  assert.deepEqual(
+    suggest([item(3, "2026-12-09T10:00", "2026-12-09T11:00")], [], trip),
+    ["2026-12-10T10:00"],
+    "A later start moves activities forward",
+  );
+  const exact = {
+    ...trip,
+    starts_at: at("2026-12-10T10:00"),
+    ends_at: at("2026-12-13T18:00"),
+  };
+  assert.deepEqual(
+    suggest([item(4, "2026-12-13T20:00", "2026-12-13T21:00")], [], exact),
+    ["2026-12-13T17:00"],
+    "Exact end times are respected",
+  );
+  assert.deepEqual(
+    suggest(
+      [bags],
+      ["10", "11", "12", "13"].map((day) =>
+        item(9, `2026-12-${day}T00:00`, `2026-12-${day}T23:59`),
+      ),
+      trip,
+    ),
+    ["2026-12-13T10:00"],
+    "A full trip still gets an overlapping suggestion",
+  );
+  assert.deepEqual(
+    suggest([item(5, "2026-12-14T00:00", "2026-12-20T00:00")], [], trip),
+    [undefined],
+    "An activity longer than the trip has no spot",
+  );
+  // Overnight stays that began on the trip keep their start and end earlier.
+  const stay = (start, end, window, from = start) => {
+    const activity = item(10, start, end);
+    assert.deepEqual(suggest([activity], busy, window), [start]);
+    const slot = tripMoves.movedSlot(
+      activity,
+      { value: from, occurrence: "" },
+      zone,
+      window,
+    );
+    assert.equal(tripMoves.fitsTrip(slot, window, zone), slot.shortened);
+    return time.instantToLocal(slot.ends_at, zone).value.slice(0, 16);
+  };
+  const hotel = ["2026-12-11T15:00", "2026-12-14T11:00"];
+  assert.equal(stay(...hotel, trip), "2026-12-13T11:00");
+  assert.equal(
+    stay(...hotel, { ...exact, ends_at: at("2026-12-13T09:00") }),
+    "2026-12-13T09:00",
+    "An exact trip end before the usual checkout wins",
+  );
+  assert.equal(
+    stay(...hotel, trip, "2026-12-12T15:00"),
+    "2026-12-13T11:00",
+    "Changing the start keeps the earlier end",
+  );
+  assert.equal(
+    stay("2026-12-13T15:00", "2026-12-14T11:00", trip),
+    "2026-12-13T23:59",
+  );
+  const bus = item(13, "2026-12-13T22:00", "2026-12-14T06:00");
+  assert.deepEqual(
+    suggest([bus], [], trip),
+    ["2026-12-12T22:00"],
+    "An overnight ride moves to another night at its usual time",
+  );
+  assert.equal(
+    tripMoves.movedSlot(
+      bus,
+      { value: "2026-12-12T22:00", occurrence: "" },
+      zone,
+      trip,
+    ).shortened,
+    false,
+    "An overnight ride keeps its length",
+  );
+  assert.deepEqual(
+    suggest(
+      [item(14, "2026-12-09T19:00", "2026-12-09T20:00")],
+      [item(9, "2026-12-10T15:00", "2026-12-13T11:00")],
+      trip,
+    ),
+    ["2026-12-10T19:00"],
+    "A saved hotel stay does not block other activities",
+  );
+  const later = item(11, "2026-12-08T15:00", "2026-12-12T11:00");
+  assert.deepEqual(suggest([later], [], trip), ["2026-12-10T15:00"]);
+  for (const start of ["2026-12-10T15:00", "2026-12-11T09:00"]) {
+    const slot = tripMoves.movedSlot(
+      later,
+      { value: start, occurrence: "" },
+      zone,
+      trip,
+    );
+    assert.equal(
+      slot.ends_at,
+      new Date(later.ends_at).toISOString(),
+      "A stay that began before the trip starts later but still ends on time",
+    );
+  }
+  assert.deepEqual(
+    suggest([later], [], { ...exact, starts_at: at("2026-12-10T18:00") }),
+    ["2026-12-10T18:00"],
+    "An exact trip start after the usual check-in wins",
+  );
+  const around = item(12, "2026-12-08T15:00", "2026-12-20T11:00");
+  assert.deepEqual(suggest([around], [], trip), ["2026-12-10T15:00"]);
+  assert.equal(
+    tripMoves.movedSlot(
+      around,
+      { value: "2026-12-10T15:00", occurrence: "" },
+      zone,
+      trip,
+    ).ends_at,
+    new Date(at("2026-12-13T11:00")).toISOString(),
+    "A stay longer than the trip is cut on both sides",
+  );
+  assert.equal(
+    tripMoves.inZone(bags, zone, "Europe/Paris").starts_at,
+    time.localToInstant("2026-12-14T10:00", "Europe/Paris"),
+    "A destination change keeps the local time",
+  );
+  assert.deepEqual(
+    suggest([item(10, ...hotel), bags], [], trip),
+    ["2026-12-11T15:00", "2026-12-13T10:00"],
+    "A shortened stay does not block other suggestions",
+  );
+
+  // Upcoming activities are not suggested for times that already passed.
+  movesNow = at("2026-12-13T17:10");
+  assert.deepEqual(suggest([bags], [], trip), ["2026-12-13T17:30"]);
+  assert.deepEqual(
+    suggest([item(3, "2026-12-09T10:00", "2026-12-09T11:00")], [], trip),
+    ["2026-12-10T10:00"],
+    "An activity that already happened can stay in the past",
+  );
+  movesNow = at("2026-12-13T23:50");
+  assert.deepEqual(
+    suggest([bags], [], trip),
+    ["2026-12-13T10:00"],
+    "With no time left, a passed time is better than none",
+  );
+  movesNow = "2026-01-01T00:00:00Z";
+
+  // Clocks jump from 2 AM to 3 AM on 2026-03-08 in New York.
+  const spring = tripMoves.suggestMoves(
+    {
+      activities: [
+        {
+          id: 7,
+          title: "Late show",
+          starts_at: "2026-03-09T06:30:00Z",
+          ends_at: "2026-03-09T07:30:00Z",
+        },
+        {
+          id: 8,
+          title: "Brunch",
+          starts_at: "2026-03-09T15:00:00Z",
+          ends_at: "2026-03-09T16:00:00Z",
+        },
+      ],
+      busy: [],
+      time_zone: "America/New_York",
+    },
+    { start_date: "2026-03-07", end_date: "2026-03-08" },
+  );
+  assert.equal(
+    spring.get(7).value.slice(0, 16),
+    "2026-03-08T08:00",
+    "A time skipped by the clock change is never suggested",
+  );
+  assert.equal(spring.get(8).value.slice(0, 16), "2026-03-08T11:00");
+  assert.equal(
+    tripMoves.fitsTrip(
+      item(6, "2026-12-13T23:00", "2026-12-14T00:00"),
+      trip,
+      zone,
+    ),
+    false,
+    "Ending at midnight after the last day does not fit, as in the API",
+  );
+}
+
+// Shortening a trip over saved activities: move or delete them in one save.
+{
+  let hook = 0;
+  const state = [];
+  const sent = [];
+  let savedZone = "Asia/Tokyo";
+  const update = {
+    isPending: false,
+    error: null,
+    resets: 0,
+    reset() {
+      this.error = null;
+      this.resets++;
+    },
+    mutate(input, options) {
+      sent.push(input);
+      this.options = options;
+    },
+  };
+  const fail = (error) => {
+    update.error = error;
+    update.options.onError(error);
+  };
+  const PrepSelect = () => null;
+  const DateTimeField = () => null;
+  const settingsModule = load(
+    "src/components/features/trips/dialogs/trip-settings-dialog.tsx",
+    {
+      ...primitiveMocks,
+      "@/lib/api": apiMock,
+      "@/lib/trips": trips,
+      "@/lib/trip-moves": tripMoves,
+      "@/lib/activity-time": time,
+      react: {
+        useMemo: (make) => make(),
+        useState: (initial) => {
+          const index = hook++;
+          if (!(index in state)) state[index] = initial;
+          return [
+            state[index],
+            (value) => {
+              state[index] = value;
+            },
+          ];
+        },
+      },
+      "@/components/features/prep/prep-select": { PrepSelect },
+      "@/components/shared/date-time-field": { DateTimeField },
+      "@/components/features/trips/trip-form": { TripForm: () => null },
+      "@/components/features/trips/dialogs/delete-trip-dialog": {
+        DeleteTripDialog: () => null,
+      },
+      "@/components/ui/alert-dialog": Object.fromEntries(
+        [
+          "AlertDialog",
+          "AlertDialogAction",
+          "AlertDialogCancel",
+          "AlertDialogContent",
+          "AlertDialogDescription",
+          "AlertDialogFooter",
+          "AlertDialogHeader",
+          "AlertDialogTitle",
+        ].map((key) => [key, wrap("div")]),
+      ),
+    },
+  );
+  const tree = () => {
+    hook = 0;
+    return nodes(
+      settingsModule.TripSettingsDialog({
+        trip: { ...trip, time_zone: savedZone },
+        canManage: false,
+        editing: true,
+        setEditing() {},
+        update,
+        remove: {},
+      }),
+    );
+  };
+  const form = () => tree().find((node) => node.props.onSubmit);
+  const text = (label) =>
+    tree().find((node) => node.props.children === label && node.props.onClick);
+  const named = (label) =>
+    tree().find((node) => node.props["aria-label"] === label);
+  const resolver = () =>
+    tree().find((node) => node.props.outside && node.props.onSave);
+  const edit = {
+    ...datesOnly,
+    start_date: "2026-12-22",
+    end_date: "2026-12-27",
+  };
+  const body = {
+    time_zone: "Asia/Tokyo",
+    activities: [
+      {
+        id: 4,
+        title: "Nishiki Market",
+        starts_at: "2026-12-28T04:00:00Z",
+        ends_at: "2026-12-28T05:00:00Z",
+      },
+      {
+        id: 9,
+        title: "Dinner at Gion",
+        starts_at: "2026-12-28T09:00:00Z",
+        ends_at: "2026-12-28T10:00:00Z",
+      },
+    ],
+    busy: [],
+  };
+  form().props.onSubmit(edit);
+  assert.equal(resolver(), undefined);
+  fail(new ApiError(409, "Outside", body));
+  assert.ok(text("Move 2 and save"));
+  const changedNotice =
+    "The activities changed. Check the list and save again.";
+  const notice = () =>
+    tree().some((node) => [node.props.children].flat().includes(changedNotice));
+  assert.equal(notice(), false);
+  assert.equal(form().props.error, null, "The form does not repeat the error");
+  resolver().props.onKeepEditing();
+  assert.equal(resolver(), undefined);
+  assert.equal(sent.length, 1, "Keep editing sends nothing");
+
+  form().props.onSubmit(edit);
+  fail(new ApiError(409, "Outside", body));
+  text("Move 2 and save").props.onClick();
+  assert.equal(
+    JSON.stringify(sent.at(-1).move_activities),
+    JSON.stringify([
+      { id: 4, starts_at: "2026-12-27T04:00:00Z" },
+      { id: 9, starts_at: "2026-12-27T09:00:00Z" },
+    ]),
+    "Suggested spots are accepted in one click",
+  );
+  assert.equal(sent.at(-1).delete_activity_ids.length, 0);
+  assert.equal(sent.at(-1).end_date, "2026-12-27");
+  update.error = null;
+  update.isPending = true;
+  assert.ok(resolver(), "The window stays open while saving");
+  text("Saving…").props.onClick();
+  assert.equal(sent.length, 3, "A pending save is not sent twice");
+  update.isPending = false;
+  fail(new ApiError(500, "Offline"));
+  assert.equal(resolver().props.error.message, "Offline");
+
+  tree()
+    .find((node) => node.type === PrepSelect)
+    .props.onChange("2026-12-25");
+  named("Delete Dinner at Gion").props.onClick();
+  const refreshed = {
+    ...body,
+    activities: [
+      ...body.activities,
+      {
+        id: 12,
+        title: "Late add",
+        starts_at: "2026-12-28T05:00:00Z",
+        ends_at: "2026-12-28T06:00:00Z",
+      },
+    ],
+  };
+  text("Save changes").props.onClick();
+  fail(new ApiError(409, "Outside", refreshed));
+  assert.equal(notice(), true, "A refreshed list says that it changed");
+  text("Save changes").props.onClick();
+  assert.equal(
+    JSON.stringify(sent.at(-1).move_activities),
+    JSON.stringify([
+      { id: 4, starts_at: "2026-12-25T04:00:00Z" },
+      { id: 12, starts_at: "2026-12-27T05:00:00Z" },
+    ]),
+    "A refreshed list keeps earlier choices and only suggests for new activities",
+  );
+  assert.equal(sent.at(-1).delete_activity_ids.join(), "9");
+
+  tree()
+    .find((node) => node.type === DateTimeField)
+    .props.onChange({ value: "2026-12-25T", occurrence: "" });
+  const before = sent.length;
+  assert.equal(text("Save changes").props.disabled, true);
+  text("Save changes").props.onClick();
+  assert.equal(sent.length, before, "An empty time cannot be saved");
+
+  text("Delete all instead").props.onClick();
+  text("Delete 3 and save").props.onClick();
+  assert.equal(sent.at(-1).delete_activity_ids.join(), "4,9,12");
+  assert.equal(sent.at(-1).move_activities.length, 0);
+  update.error = null;
+  update.options.onSuccess();
+  assert.equal(resolver(), undefined);
+
+  state.length = 0;
+  form().props.onSubmit(edit);
+  fail(
+    new ApiError(409, "Outside", {
+      ...body,
+      activities: [
+        {
+          id: 20,
+          title: "Hotel",
+          starts_at: "2026-12-25T06:00:00Z",
+          ends_at: "2026-12-28T02:00:00Z",
+        },
+      ],
+    }),
+  );
+  assert.equal(notice(), false);
+  text("Move 1 and save").props.onClick();
+  assert.equal(
+    JSON.stringify(sent.at(-1).move_activities),
+    JSON.stringify([
+      {
+        id: 20,
+        starts_at: "2026-12-25T06:00:00Z",
+        ends_at: "2026-12-27T02:00:00.000Z",
+      },
+    ]),
+    "A stay is sent with its earlier end",
+  );
+
+  // An overnight ride is moved whole, and its new end is shown.
+  state.length = 0;
+  form().props.onSubmit(edit);
+  fail(
+    new ApiError(409, "Outside", {
+      ...body,
+      activities: [
+        {
+          id: 21,
+          title: "Night bus",
+          starts_at: "2026-12-27T13:00:00Z",
+          ends_at: "2026-12-27T21:00:00Z",
+        },
+      ],
+    }),
+  );
+  assert.ok(
+    tree().some((node) =>
+      /^Ends .*Dec 27.* 6:00\sAM\.$/.test(
+        [node.props.children].flat().join(""),
+      ),
+    ),
+  );
+  text("Move 1 and save").props.onClick();
+  assert.equal(
+    JSON.stringify(sent.at(-1).move_activities),
+    JSON.stringify([{ id: 21, starts_at: "2026-12-26T13:00:00Z" }]),
+  );
+
+  // Tokyo to Paris: the old time is shown as it was, and the suggestion keeps it.
+  state.length = 0;
+  form().props.onSubmit(edit);
+  fail(new ApiError(409, "Outside", { ...body, time_zone: "Europe/Paris" }));
+  assert.ok(
+    tree().some((node) =>
+      /^Was .*Dec 28.* 1:00\sPM$/.test([node.props.children].flat().join("")),
+    ),
+  );
+  text("Move 2 and save").props.onClick();
+  assert.equal(
+    sent.at(-1).move_activities[0].starts_at,
+    time.localToInstant("2026-12-27T13:00", "Europe/Paris"),
+  );
+  console.log("Trip edits that leave activities out move or delete them.");
+}
 
 let detailRole = "owner",
   detailHook = 0;

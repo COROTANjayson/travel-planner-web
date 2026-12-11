@@ -11,6 +11,34 @@ export interface TripInput {
   end_date?: string;
   starts_at?: string | null;
   ends_at?: string | null;
+  /** Update only: what to do with activities that no longer fit the trip. */
+  move_activities?: { id: number; starts_at: string; ends_at?: string }[];
+  delete_activity_ids?: number[];
+}
+
+export interface ActivitiesOutside {
+  time_zone: string;
+  activities: {
+    id: number;
+    title: string;
+    starts_at: string;
+    ends_at: string;
+  }[];
+  /** When the activities that still fit run. */
+  busy: { starts_at: string; ends_at: string }[];
+}
+
+/** The activities a refused trip edit would leave outside its new dates, if that is why it failed. */
+export function activitiesOutside(error: unknown): ActivitiesOutside | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const body = error.body as Partial<ActivitiesOutside> | null | undefined;
+  return body?.time_zone && body.activities?.length && body.busy
+    ? {
+        time_zone: body.time_zone,
+        activities: body.activities,
+        busy: body.busy,
+      }
+    : null;
 }
 
 export interface Trip {
@@ -91,6 +119,8 @@ export function tripInput(input: TripInput): TripInput {
     end_date: input.end_date,
     starts_at: input.starts_at,
     ends_at: input.ends_at,
+    move_activities: input.move_activities,
+    delete_activity_ids: input.delete_activity_ids,
   };
 }
 

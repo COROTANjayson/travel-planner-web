@@ -24,6 +24,8 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    /** The API's JSON error body, when it was read. */
+    public readonly body?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
@@ -64,13 +66,14 @@ export function useApi() {
 
       if (!response.ok) {
         let message = messages[response.status];
+        let body: { error?: string } | null = null;
 
         // The API's 503 messages are written for people ("…is not configured", "…temporarily unavailable").
         if (
           (!message || response.status === 409) &&
           (response.status < 500 || response.status === 503)
         ) {
-          const body = (await response.json().catch(() => null)) as {
+          body = (await response.json().catch(() => null)) as {
             error?: string;
           } | null;
           if (typeof body?.error === "string") message = body.error;
@@ -86,6 +89,7 @@ export function useApi() {
         throw new ApiError(
           response.status,
           message ?? "Something went wrong. Please try again.",
+          body,
         );
       }
 

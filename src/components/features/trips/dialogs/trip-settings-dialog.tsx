@@ -1,11 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import { GearIcon } from "@phosphor-icons/react";
+import { ActivitiesOutsideDialog } from "@/components/features/trips/dialogs/activities-outside-dialog";
 import { DeleteTripDialog } from "@/components/features/trips/dialogs/delete-trip-dialog";
 import { TripForm } from "@/components/features/trips/trip-form";
 import { TripDialog } from "@/components/shared/trip-dialog";
 import { Button } from "@/components/ui/button";
-import type { Trip, TripInput } from "@/lib/trips";
+import type { TripWindow } from "@/lib/trip-moves";
+import {
+  activitiesOutside,
+  type ActivitiesOutside,
+  type Trip,
+  type TripInput,
+} from "@/lib/trips";
 
 export function TripSettingsDialog({
   trip,
@@ -26,7 +34,10 @@ export function TripSettingsDialog({
   update: {
     isPending: boolean;
     error: Error | null;
-    mutate: (input: TripInput) => void;
+    mutate: (
+      input: TripInput,
+      options: { onSuccess: () => void; onError: (error: Error) => void },
+    ) => void;
     reset: () => void;
   };
   remove: {
@@ -36,6 +47,35 @@ export function TripSettingsDialog({
     reset: () => void;
   };
 }) {
+  // Kept apart from update.error, which clears while the confirmed save is pending.
+  const [refused, setRefused] = useState<{
+    input: TripInput;
+    trip: TripWindow;
+    outside: ActivitiesOutside;
+    changed: boolean;
+  } | null>(null);
+  const save = (input: TripInput) =>
+    update.mutate(input, {
+      onSuccess: () => setRefused(null),
+      onError: (error) => {
+        const outside = activitiesOutside(error);
+        // The form always sends both dates.
+        if (outside && input.start_date && input.end_date)
+          setRefused({
+            input,
+            trip: {
+              start_date: input.start_date,
+              end_date: input.end_date,
+              starts_at: input.starts_at,
+              ends_at: input.ends_at,
+            },
+            outside,
+            changed: refused !== null,
+          });
+      },
+    });
+  const error = activitiesOutside(update.error) ? null : update.error;
+
   return (
     <TripDialog
       title="Trip settings"
@@ -63,9 +103,9 @@ export function TripSettingsDialog({
     >
       <TripForm
         initialValue={trip}
-        onSubmit={(input) => update.mutate(input)}
+        onSubmit={save}
         pending={update.isPending}
-        error={update.error}
+        error={refused ? null : error}
         submitLabel="Save changes"
         cancel={
           <Button
@@ -93,6 +133,21 @@ export function TripSettingsDialog({
           )
         }
       />
+      {refused && (
+        <ActivitiesOutsideDialog
+          outside={refused.outside}
+          trip={refused.trip}
+          oldZone={trip.time_zone}
+          pending={update.isPending}
+          changed={refused.changed}
+          error={error}
+          onKeepEditing={() => {
+            update.reset();
+            setRefused(null);
+          }}
+          onSave={(changes) => save({ ...refused.input, ...changes })}
+        />
+      )}
     </TripDialog>
   );
 }

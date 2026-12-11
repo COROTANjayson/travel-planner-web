@@ -210,7 +210,10 @@ feature compositions belong outside that directory.
   Optional `starts_at`/`ends_at` must be supplied together as ordered instants.
 - Activities always have exact UTC start/end instants and use the trip zone.
   Date-only trips bound both local endpoint dates; precise trips bound the
-  entire activity interval. Trip edits excluding saved activities return 409.
+  entire activity interval. Trip edits excluding saved activities return 409 with
+  the affected activities; Trip settings suggests a free time for each, or
+  a shorter span for overnight stays (`src/lib/trip-moves.ts`), and resends the edit with `move_activities` and
+  `delete_activity_ids` to save everything together.
 - Existing instants survive zone changes; do not reinterpret them as device
   local time. Use `src/lib/activity-time.ts` for Temporal conversions, missing
   daylight-saving times, repeated-hour choices, and saved precision.

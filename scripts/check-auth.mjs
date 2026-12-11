@@ -415,7 +415,11 @@ async function checkSessionRecovery() {
   });
   await assert.rejects(
     apiFor(409, 'conflict: "Dinner" on Oct 1 would fall outside')("/api"),
-    { message: '"Dinner" on Oct 1 would fall outside' },
+    {
+      message: '"Dinner" on Oct 1 would fall outside',
+      // Callers can read extra conflict details, such as the affected activities.
+      body: { error: 'conflict: "Dinner" on Oct 1 would fall outside' },
+    },
   );
   // 503 messages are written for people; other server errors stay generic.
   await assert.rejects(
@@ -559,10 +563,6 @@ async function checkSessionRecovery() {
     renderToStaticMarkup(React.createElement(profilePage)),
     /Remove photo/,
   );
-  console.log("Auth states and login/logout actions passed.");
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
   const photoEditor = editorNode.type({ user: profile.data });
   const removePhoto = buttons(photoEditor).find(
     (node) => node.props["aria-label"] === "Remove photo",
@@ -575,4 +575,8 @@ async function checkSessionRecovery() {
     "Photo feedback uses the photo section",
   );
   assert.ok(feedback.includes("Profile photo removed."));
+  console.log("Auth states and login/logout actions passed.");
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
 });

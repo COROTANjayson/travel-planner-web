@@ -47,7 +47,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Preserve UTC instants and explicit IANA zones using the existing Temporal
   helpers. Trips support inclusive dates and optional paired exact times;
   activities use the trip zone. Overlaps are advisory. Trip edits that exclude
-  saved activities fail. See the README before changing schedule behavior.
+  saved activities fail unless the same edit moves or deletes them. See the
+  README before changing schedule behavior.
 - Reuse semantic tokens and shared components. Preserve responsive layouts,
   labels, keyboard/focus behavior, loading/error/empty/permission states,
   recoverable form values, and duplicate-submission safeguards.

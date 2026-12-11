@@ -98,11 +98,15 @@ export function TripDetail({
         handleFailure(error);
     },
     mutationFn: (input: TripInput) => api.update(id, input),
-    onSuccess: async (saved) => {
+    onSuccess: async (saved, input) => {
       queryClient.setQueryData(["trip", id], saved);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["trips"] }),
-        queryClient.invalidateQueries({ queryKey: ["trip", id], exact: true }),
+        // Moved or deleted activities also change expenses, prep and overlap warnings.
+        queryClient.invalidateQueries({
+          queryKey: ["trip", id],
+          exact: !(input.move_activities || input.delete_activity_ids),
+        }),
         queryClient.invalidateQueries({ queryKey: ["trip", id, "activities"] }),
       ]);
       setEditing(false);
