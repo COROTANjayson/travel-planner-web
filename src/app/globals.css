@@ -130,15 +130,8 @@
     transform: none;
     translate: none;
     border-radius: 1.5rem 1.5rem 0 0;
-    padding: 1.5rem;
-    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
     max-height: calc(100dvh - 16px);
     overflow-y: auto;
-  }
-  [data-slot="alert-dialog-footer"] {
-    margin: 0;
-    padding: 1rem 0 0;
-    background: var(--card);
   }
 }
 

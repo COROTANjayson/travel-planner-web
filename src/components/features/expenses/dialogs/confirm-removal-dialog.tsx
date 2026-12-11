@@ -45,7 +45,6 @@ export function ConfirmRemovalDialog({
     >
       <AlertDialogContent
         tripSheet
-        className="p-0! pb-[env(safe-area-inset-bottom)]!"
         initialFocus={cancel}
         finalFocus={finalFocus}
         aria-busy={pending}

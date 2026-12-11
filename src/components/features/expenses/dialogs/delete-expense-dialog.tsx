@@ -55,7 +55,6 @@ export function DeleteExpenseDialog({
     >
       <AlertDialogContent
         tripSheet
-        className="p-0! pb-[env(safe-area-inset-bottom)]!"
         initialFocus={cancel}
         finalFocus={finalFocus}
         aria-busy={pending}
@@ -76,7 +75,7 @@ export function DeleteExpenseDialog({
           </p>
           {error && <TripError error={error} />}
         </div>
-        <AlertDialogFooter className="m-0! px-6! py-4!">
+        <AlertDialogFooter>
           <AlertDialogCancel
             ref={cancel}
             disabled={pending}
