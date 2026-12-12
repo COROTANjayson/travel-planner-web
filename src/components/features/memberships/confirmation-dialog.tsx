@@ -20,7 +20,7 @@ export function Confirmation({
   onConfirm,
 }: {
   title: string;
-  destructiveLabel?: "Remove" | "Revoke" | "Leave trip";
+  destructiveLabel?: "Remove" | "Revoke" | "Leave trip" | "Reset code";
   description: string;
   pending: boolean;
   onCancel: () => void;

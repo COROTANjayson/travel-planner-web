@@ -9,7 +9,10 @@ import {
   InvitationError,
   useInvitationsApi,
 } from "@/components/features/memberships/invitation-support";
-import { RoleSelect } from "@/components/features/memberships/role-select";
+import {
+  RoleSelect,
+  roleHelp,
+} from "@/components/features/memberships/role-select";
 
 export function InviteForm({
   id,
@@ -34,13 +37,12 @@ export function InviteForm({
     }
   }
   return (
-    <section className="space-y-3" aria-label="Invite someone">
-      <h3 className="leading-[22px] font-semibold">Invite someone</h3>
+    <div className="space-y-2">
       <form
         onSubmit={(event) => void create(event)}
-        className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3"
+        className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-[minmax(0,1fr)_8.25rem_auto]"
       >
-        <div className="col-span-2 space-y-2">
+        <div className="col-span-2 space-y-2 md:col-span-1">
           <Label htmlFor="invite-email">Email they sign in with</Label>
           <Input
             id="invite-email"
@@ -54,17 +56,17 @@ export function InviteForm({
             onChange={(event) => setEmail(event.target.value)}
           />
         </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <Label htmlFor="invite-role">Role</Label>
+        <div className="min-w-0 self-end">
           <RoleSelect
             id="invite-role"
+            label="Role"
             value={role}
             disabled={api.pending}
             onChange={setRole}
           />
         </div>
         <Button
-          className="h-12 font-normal"
+          className="h-12 self-end px-5 font-semibold"
           type="submit"
           disabled={api.pending}
         >
@@ -72,9 +74,11 @@ export function InviteForm({
         </Button>
       </form>
       <p className="text-[0.8125rem] leading-5 text-muted-foreground">
-        They&apos;ll find it in their Invitations. No email is sent.
+        <span className="font-semibold text-foreground capitalize">{role}</span>{" "}
+        {roleHelp[role].replace(/^Can/, "can")}. No email is sent; they&apos;ll
+        find it in their Invitations.
       </p>
       {api.error && <InvitationError error={api.error} />}
-    </section>
+    </div>
   );
 }

@@ -241,6 +241,7 @@ export function TripDetail({
             )}
             <TripPeopleDialog
               id={id}
+              trip={trip.data}
               members={members}
               me={me}
               current={current}

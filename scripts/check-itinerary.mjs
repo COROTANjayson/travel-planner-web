@@ -3935,7 +3935,9 @@ const detailRoute = load("src/app/trips/[tripID]/page.tsx", {
   "@/components/features/memberships/participants": {
     Participants: wrap("div"),
   },
-  "@/components/features/memberships/invite-form": { InviteForm: wrap("div") },
+  "@/components/features/memberships/invite-section": {
+    InviteSection: wrap("div"),
+  },
   "@/components/features/memberships/pending-invitations": {
     PendingInvitations: wrap("div"),
   },

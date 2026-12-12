@@ -2,7 +2,7 @@
 
 import { UsersIcon } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { InviteForm } from "@/components/features/memberships/invite-form";
+import { InviteSection } from "@/components/features/memberships/invite-section";
 import { Participants } from "@/components/features/memberships/participants";
 import { PendingInvitations } from "@/components/features/memberships/pending-invitations";
 import { TripDialog } from "@/components/shared/trip-dialog";
@@ -10,9 +10,11 @@ import { TripError } from "@/components/shared/trip-states";
 import { Button } from "@/components/ui/button";
 import type { ApiUser } from "@/lib/api";
 import { participantInitials, type Participant } from "@/lib/memberships";
+import type { Trip } from "@/lib/trips";
 
 export function TripPeopleDialog({
   id,
+  trip,
   members,
   me,
   current,
@@ -23,6 +25,7 @@ export function TripPeopleDialog({
   handleFailure,
 }: {
   id: number;
+  trip?: Pick<Trip, "name" | "start_date" | "end_date">;
   members: UseQueryResult<Participant[]>;
   me: UseQueryResult<ApiUser | undefined>;
   current?: Participant;
@@ -86,7 +89,14 @@ export function TripPeopleDialog({
             pending={me.isFetching}
           />
         )}
-        {canManage && <InviteForm id={id} onFailure={handleFailure} />}
+        {canManage && (
+          <InviteSection
+            id={id}
+            trip={trip}
+            travelers={members.data?.length}
+            onFailure={handleFailure}
+          />
+        )}
         {members.isPending ? (
           <p role="status">Loading participants...</p>
         ) : members.isError ? (

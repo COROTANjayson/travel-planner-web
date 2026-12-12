@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Confirmation } from "@/components/features/memberships/confirmation-dialog";
 import { MemberRoleMenu } from "@/components/features/memberships/member-role-menu";
+import { CountHeading } from "@/components/features/memberships/count-heading";
 import { TripError } from "@/components/shared/trip-states";
 
 export function Participants({
@@ -46,6 +47,7 @@ export function Participants({
   }
   return (
     <section className="space-y-3" aria-label="On this trip">
+      <CountHeading count={participants.length}>On this trip</CountHeading>
       <ul className="divide-y rounded-[16px] border bg-card">
         {participants.map((person) => (
           <li

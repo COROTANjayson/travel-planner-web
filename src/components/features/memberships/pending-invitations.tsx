@@ -9,6 +9,7 @@ import {
 } from "@/lib/memberships";
 import { Button } from "@/components/ui/button";
 import { Confirmation } from "@/components/features/memberships/confirmation-dialog";
+import { CountHeading } from "@/components/features/memberships/count-heading";
 import {
   InvitationError,
   useInvitationsApi,
@@ -48,7 +49,7 @@ export function PendingInvitations({
   return (
     <section className="space-y-3" aria-label="Waiting to join">
       {waiting.length > 0 && (
-        <h3 className="leading-[22px] font-semibold">Waiting to join</h3>
+        <CountHeading count={waiting.length}>Waiting to join</CountHeading>
       )}
       {api.error && <InvitationError error={api.error} />}
       {invitations.isPending ? (
