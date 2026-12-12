@@ -83,6 +83,32 @@ export function tripStatus(
   return today < start ? "Upcoming" : today > end ? "Past" : "Ongoing";
 }
 
+export type TripPhase = "far" | "near" | "ongoing" | "past";
+
+/** Trip header scene and badge text. `today` is the date in the trip's zone. */
+export function tripPhase(
+  start: string,
+  end: string,
+  today: string,
+): { phase: TripPhase; label: string } {
+  if (today > end) return { phase: "past", label: "Past" };
+  if (today >= start) {
+    const days = tripDayCount(start, end);
+    return {
+      phase: "ongoing",
+      label:
+        days === 1
+          ? "Ongoing"
+          : `Ongoing · Day ${tripDayCount(start, today)} of ${days}`,
+    };
+  }
+  const daysLeft = tripDayCount(today, start) - 1;
+  return {
+    phase: daysLeft <= 7 ? "near" : "far",
+    label: `Upcoming · ${daysLeft === 1 ? "Tomorrow" : `In ${daysLeft} days`}`,
+  };
+}
+
 const statusOrder: Record<TripStatus, number> = {
   Ongoing: 0,
   Upcoming: 1,

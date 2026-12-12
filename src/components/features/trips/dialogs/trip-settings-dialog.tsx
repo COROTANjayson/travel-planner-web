@@ -83,7 +83,7 @@ export function TripSettingsDialog({
       mobilePresentation="tall-sheet"
       itineraryStyle
       bodyClassName="pb-0"
-      description="Update your destination, dates, and time zone."
+      description="Change what you need, then save."
       open={editing}
       onOpenChange={(open) => {
         if (!update.isPending && !remove.isPending) {
@@ -123,13 +123,12 @@ export function TripSettingsDialog({
         }
         beforeActions={
           canManage && (
-            <div className="mt-6 border-t pt-5">
-              <DeleteTripDialog
-                confirming={confirming}
-                setConfirming={setConfirming}
-                remove={remove}
-              />
-            </div>
+            <DeleteTripDialog
+              disabled={update.isPending}
+              confirming={confirming}
+              setConfirming={setConfirming}
+              remove={remove}
+            />
           )
         }
       />

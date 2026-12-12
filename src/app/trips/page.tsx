@@ -61,6 +61,13 @@ export default function TripsPage() {
     (trip) =>
       tripStatus(trip.start_date, trip.end_date, trip.time_zone) !== "Past",
   )?.id;
+  // Upcoming cards pair up under the hero; a last one without a neighbor fills its row.
+  const paired = visible.filter(
+    (trip) =>
+      trip.id !== featuredID &&
+      tripStatus(trip.start_date, trip.end_date, trip.time_zone) !== "Past",
+  );
+  const loneID = paired.length % 2 ? paired.at(-1)?.id : undefined;
   const noTrips = trips.data?.length === 0;
 
   function resetFilters() {
@@ -147,7 +154,12 @@ export default function TripsPage() {
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 [&>:only-child]:col-span-full [&>:only-child]:w-full [&>:only-child]:max-w-none">
           {visible.map((trip) => (
-            <TripCard key={trip.id} trip={trip} featuredID={featuredID} />
+            <TripCard
+              key={trip.id}
+              trip={trip}
+              featured={trip.id === featuredID}
+              wide={trip.id === featuredID || trip.id === loneID}
+            />
           ))}
         </div>
       )}

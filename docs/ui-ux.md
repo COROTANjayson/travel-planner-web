@@ -57,12 +57,11 @@ design.
 - Desktop sidebar and mobile dock use opaque ocean #123C40 and supporting text
   #BDD2CE. The mobile selected tab uses pale aqua #BFE3DC; sidebar active links
   use #28585D with white text. Create Trip uses aqua in the sidebar.
-- Trip surfaces use sea #DCECE7, sand #F2EFDF and mist #EDF0F3. Ongoing badges use
-  #1C6465/white; upcoming badges match sand (#E5DDBF/#625333) or mist
-  (#D9E3E9/#405A69). Upcoming tones stay stable by trip ID. Past badges use
-  #E9EDE8/#526258. Status always has text.
-- No photos or raster covers. Reuse the approved vector route geometry from
-  `public/coastal/journey.svg` for cards and the sidebar. Hide it on past trips.
+- Shared surfaces use sea #DCECE7, sand #F2EFDF and mist #EDF0F3. Trip cards and
+  the trip header take their surface, badge and detail colors from the trip's
+  phase (`trip-phase.tsx`), never from its ID. Status always has text.
+- No photos or raster covers. Trip cards and the trip header use the landmark-free
+  scene in `trip-scene.tsx`; the sidebar uses `public/coastal/journey.svg`.
 - Primary actions use pill shapes, shared reading cards 16px radii, trip cards
   24px, dialogs 24px, and sidebar right corners 28px. Use borders for reading
   surfaces and restrained shadows only for floating navigation and overlays.
@@ -112,18 +111,20 @@ design.
   is selected; the live result count describes the visible filter's matches.
   Search and status sit 12px apart below 1024px so they read as one group.
   The empty-result reset clears both filters and returns focus to search.
-- Preserve existing ordering and 10-item pages. Feature only the first ongoing
-  trip in the current filtered result set; do not repeat it on later pages.
-  Remaining ongoing/upcoming trips use two columns from 1024px, otherwise one.
-  Past trips use compact full-width desktop rows. A sole trip fills the grid.
+- Preserve existing ordering and 10-item pages. Feature only the first ongoing,
+  otherwise first upcoming, trip in the current filtered result set; do not repeat
+  it on later pages. Remaining ongoing/upcoming trips use two columns from 1024px,
+  otherwise one; a last one without a neighbor fills its row. Past trips use
+  compact bordered rows with a small scene. A sole trip fills the grid.
+- List scenes never animate; the opening animation belongs to the trip header.
 - Every screen in the shared app shell uses 20px mobile content gutters, and
   fixed buttons and save bars share those edges. Only Trips reduces to 16px
   below 360px.
 - Cards show the full API destination prominently, trip name, locale-aware date
-  range, inclusive duration, explicit time zone and coordinated status badge.
+  range, inclusive duration, time zone ("Tokyo time") and the header's phase badge.
+  Past rows on phones keep the time zone for screen readers only.
   The entire card is one native link named by its trip-name heading; the arrow
   is a visual cue. Never invent country fields, images or activity counts.
-  Decorative featured date endpoints supplement the complete readable date range.
 - Create Trip links to `/trips/new`; it keeps the existing validated form and save
   behavior. Distinguish an empty account from empty search/status results. Provide
   reset, loading skeletons, safe errors and retry, pagination and visible focus.
@@ -161,6 +162,17 @@ design.
   Exact times remain optional in a secondary section. If a destination
   change requires clearing entered exact times, explain and confirm the change;
   preserve the dates as the existing form does.
+- Trip settings opens with every field editable, in this order: Trip name, the
+  destination card (Change opens the search), one Dates field showing the range and
+  day count, and an "Arrival and departure times" card whose switch shows Arrive and
+  Leave times. On desktop the dates calendar opens in a popover under the field with
+  a single Done; Esc or an outside click discards it. On mobile it opens as a "Trip
+  dates" sheet that dims the settings sheet behind it. Turning times off keeps the
+  entered values but saves none. One Save changes sends everything; the blank name
+  and missing times are caught on save. While saving, every field, the switch and
+  Delete trip are disabled. The footer holds a quiet Delete trip (owners only) on the
+  left, then Cancel and Save changes. Approved frames: "Desktop / Trip settings —
+  Refined" and "Mobile / Trip settings — Refined", each with a "Dates open" state.
 - When new trip dates leave activities out, Trip settings opens "N activities need
   a new spot" over the form, 560px wide on desktop and a bottom sheet on mobile
   (Figma Screens: "Activities need a new spot"). Each row shows the old time, in the
@@ -174,16 +186,22 @@ design.
 - Trip details use a bounded 72rem workspace. Add activity is the only filled
   action above the timeline. On desktop, plain muted Back to trips text, member
   initials (up to three, then +N) for People and an icon-only Settings gear
-  sit above a pale sea summary with the full destination, name, coordinated status,
-  inclusive dates, day count and zone. Exact bounds, when set, replace the date
-  range so dates appear once. Reuse the approved
-  route geometry, without photos. Mobile keeps a compact back/options bar and a
+  sit above the trip summary with a status badge, the full destination, name,
+  inclusive dates and zone ("Tokyo time"). Exact bounds, when set, replace the
+  date range so dates appear once. Mobile keeps a compact back/options bar and a
   fully readable name in the summary; hide the covered shell header only while
   the trip bar exists, preserving navigation during loading/errors.
-  On mobile, use 16px summary padding, 8px/12px title margins and 6px metadata
-  row gaps so the summary stays compact without reducing text sizes. From 768px,
-  use 24px/32px padding, a 28px title and 8px/12px title margins, with 24px
-  below the summary.
+- The trip summary (Figma page "Trip header", component "Trip header card") uses
+  one landmark-free scene of hills and a route for every trip. Its colors, sun
+  and badge follow the trip's phase, in the trip's zone: misty blue "Upcoming · In N
+  days" more than 7 days before the start, sunrise at 7 days or less, sea green
+  "Ongoing · Day N of M", and lavender "Past" with a moon, solid route and checkmark.
+  On cards under 960px wide the scene sits below the text (16px padding, 28px
+  title); from 960px it sits beside it (28px/32px padding, 34px title, 196px
+  minimum height). Long text grows the card; never cut it off.
+- The scene plays once per trip per page load, in 1.2s: hills, sun or moon, route,
+  then pin. Text never moves, nothing loops, and reduced motion shows the finished
+  scene.
 - At 1024px and above, use a sticky 160px vertical day rail beside the timeline.
   Below that, use a horizontal native scrolling day selector; it stays beneath
   the mobile trip bar. Show weekday, date, Today where relevant, and loaded day

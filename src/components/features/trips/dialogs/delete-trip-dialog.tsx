@@ -18,7 +18,9 @@ export function DeleteTripDialog({
   confirming,
   setConfirming,
   remove,
+  disabled,
 }: {
+  disabled?: boolean;
   confirming: boolean;
   setConfirming: (open: boolean) => void;
   remove: {
@@ -39,8 +41,13 @@ export function DeleteTripDialog({
       }}
     >
       <AlertDialogTrigger
+        disabled={disabled}
         render={
-          <Button type="button" className="min-h-11" variant="destructive" />
+          <Button
+            type="button"
+            className="-ml-3 min-h-11 px-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            variant="ghost"
+          />
         }
       >
         Delete trip

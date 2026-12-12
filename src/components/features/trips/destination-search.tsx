@@ -1,6 +1,7 @@
 "use client";
 
 import type { Destination } from "@/components/features/trips/trip-form";
+import { zoneLabel } from "@/components/features/trips/trip-phase";
 import { TripError } from "@/components/shared/trip-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,7 @@ export function DestinationSearch({
   results,
   searchPending,
   searchError,
+  label = "Where are you going?",
 }: {
   destination: Destination | null;
   changing: boolean;
@@ -31,42 +33,43 @@ export function DestinationSearch({
   results: PlaceCandidate[] | null;
   searchPending: boolean;
   searchError: unknown;
+  label?: string;
 }) {
+  const chosen = destination && !changing && (
+    <div className="flex items-center gap-4">
+      <MapPinIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1 space-y-1 text-sm [overflow-wrap:anywhere]">
+        <div className="text-lg font-medium">{destination.name}</div>
+        <p className="text-muted-foreground">
+          {[destination.address, zoneLabel(destination.time_zone)]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        className="-mr-2 min-h-11 px-3 text-sm font-normal text-primary"
+        aria-label="Change destination"
+        onClick={() => setChanging(true)}
+      >
+        Change
+      </Button>
+    </div>
+  );
   return (
     <div className="space-y-2">
-      {destination && !changing ? (
+      {chosen ? (
         <>
-          <p className={fieldRequired}>Where are you going?</p>
-          <div className="flex items-center gap-4 rounded-lg border bg-secondary p-4">
-            <MapPinIcon
-              aria-hidden="true"
-              className="size-5 shrink-0 text-primary"
-            />
-            <div className="min-w-0 flex-1 space-y-1 break-words text-sm">
-              <p className="text-lg font-medium">{destination.name}</p>
-              <p className="text-muted-foreground">
-                {[
-                  destination.address,
-                  `${destination.time_zone.split("/").pop()?.replaceAll("_", " ")} time`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11 rounded-full px-1 text-sm font-normal text-primary"
-              onClick={() => setChanging(true)}
-            >
-              Change
-            </Button>
-          </div>
+          <p className={`text-sm leading-none font-medium ${fieldRequired}`}>
+            {label}
+          </p>
+          <div className="rounded-lg border bg-secondary p-4">{chosen}</div>
         </>
       ) : (
         <>
           <Label htmlFor="trip-destination-search" className={fieldRequired}>
-            Where are you going?
+            {label}
           </Label>
           <div className="isolate flex -space-x-px">
             <div className="relative min-w-0 flex-1 focus-within:z-10">

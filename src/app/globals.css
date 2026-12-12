@@ -50,6 +50,46 @@
       clip-path: inset(0 0 0 0);
     }
   }
+  /* Trip header scene: hills, sun or moon, route, then pin. 1.2s, played once. */
+  --ease-scene: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-scene-hill: scene-hill 600ms var(--ease-scene) backwards;
+  --animate-scene-sun: scene-sun 800ms var(--ease-scene) 150ms backwards;
+  --animate-scene-moon: scene-fade 700ms ease-out 200ms backwards;
+  --animate-scene-start: scene-fade 200ms ease-out 300ms backwards;
+  --animate-scene-route: scene-draw 550ms cubic-bezier(0.45, 0, 0.4, 1) 350ms
+    backwards;
+  --animate-scene-pin: scene-pin 350ms cubic-bezier(0.34, 1.5, 0.64, 1) 850ms
+    backwards;
+  --animate-scene-check: scene-draw 150ms ease-out 1050ms backwards;
+  @keyframes scene-hill {
+    from {
+      transform: translateY(36px);
+    }
+  }
+  @keyframes scene-sun {
+    from {
+      transform: translateY(var(--sun-from));
+    }
+  }
+  @keyframes scene-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes scene-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes scene-pin {
+    from {
+      opacity: 0;
+      transform: translateY(-26px);
+    }
+    35% {
+      opacity: 1;
+    }
+  }
 }
 :root {
   --background: #fafcfa;

@@ -221,6 +221,23 @@ assert.equal(
   3,
   "Trip length includes leap day",
 );
+// Header scene and badge: "near" starts exactly 7 days before the trip.
+for (const [today, phase, label] of [
+  ["2026-12-02", "far", "Upcoming · In 8 days"],
+  ["2026-12-03", "near", "Upcoming · In 7 days"],
+  ["2026-12-09", "near", "Upcoming · Tomorrow"],
+  ["2026-12-10", "ongoing", "Ongoing · Day 1 of 5"],
+  ["2026-12-14", "ongoing", "Ongoing · Day 5 of 5"],
+  ["2026-12-15", "past", "Past"],
+]) {
+  const actual = trips.tripPhase("2026-12-10", "2026-12-14", today);
+  assert.deepEqual([actual.phase, actual.label], [phase, label], today);
+}
+assert.equal(
+  trips.tripPhase("2026-12-10", "2026-12-10", "2026-12-10").label,
+  "Ongoing",
+  "A one-day trip does not count its days",
+);
 const range = (start, end) =>
   trips
     .formatTripDates(start, end, "en-GB")
@@ -472,6 +489,36 @@ assert.equal(
   (tripListHtml().match(/data-featured="true"/g) || []).length,
   1,
   "With nothing ongoing, the first upcoming trip is featured",
+);
+const cardClass = (id) =>
+  tripListHtml().match(
+    new RegExp(
+      `<a[^>]*href="/trips/${id}"[^>]*>|<a[^>]*class="([^"]*)"[^>]*href="/trips/${id}"`,
+    ),
+  )[0];
+const soon = (id) => ({
+  ...tripFor(id, today.add({ days: id }), today.add({ days: id })),
+  name: `Soon ${id}`,
+  destination: "Baguio",
+});
+tripQuery.data = [soon(3), soon(4)];
+assert.match(
+  cardClass(4),
+  /lg:col-span-full/,
+  "An upcoming card without a neighbor fills its row",
+);
+tripQuery.data = [soon(3), soon(4), soon(5)];
+for (const id of [4, 5])
+  assert.doesNotMatch(
+    cardClass(id),
+    /lg:col-span-full/,
+    "Two upcoming cards sit side by side",
+  );
+assert.match(tripListHtml(), /Upcoming · In 4 days/);
+assert.doesNotMatch(
+  tripListHtml(),
+  /animate-scene|<mask/,
+  "List scenes stay still and never share the header's mask id",
 );
 tripQuery.data = beforeNoOngoing;
 console.log(
@@ -964,38 +1011,46 @@ const formModule = load(
 );
 let tripFormState = null,
   tripFormHookIndex = 0;
-const tripFormModule = load("src/components/features/trips/trip-form.tsx", {
-  ...primitiveMocks,
-  "@/lib/api": apiMock,
-  "@/lib/activity-time": time,
-  "@/lib/trips": trips,
-  "@/components/features/trips/trip-range-fields": {
-    TripRangeFields: () => null,
-  },
-  "@/components/ui/input": {
-    Input: (props) => React.createElement("input", props),
-  },
-  react: {
-    useState: (value) => {
-      const initial = typeof value === "function" ? value() : value;
-      if (!tripFormState) return [initial, () => {}];
-      const index = tripFormHookIndex++;
-      if (!(index in tripFormState)) tripFormState[index] = initial;
-      return [
-        tripFormState[index],
-        (next) => {
-          tripFormState[index] = next;
-        },
-      ];
+let confirmAnswer = true;
+const tripFormModule = load(
+  "src/components/features/trips/trip-form.tsx",
+  {
+    ...primitiveMocks,
+    "@/lib/api": apiMock,
+    "@/lib/activity-time": time,
+    "@/lib/trips": trips,
+    "@/components/features/trips/trip-range-fields": {
+      TripRangeFields: () => null,
     },
+    "@/components/ui/switch": { Switch: wrap("button") },
+    "@/components/ui/input": {
+      Input: (props) => React.createElement("input", props),
+    },
+    react: {
+      useRef: (value) => ({ current: value }),
+      useState: (value) => {
+        const initial = typeof value === "function" ? value() : value;
+        if (!tripFormState) return [initial, () => {}];
+        const index = tripFormHookIndex++;
+        if (!(index in tripFormState)) tripFormState[index] = initial;
+        return [
+          tripFormState[index],
+          (next) => {
+            tripFormState[index] =
+              typeof next === "function" ? next(tripFormState[index]) : next;
+          },
+        ];
+      },
+    },
+    "@/components/shared/date-time-field": { DateTimeField: () => null },
+    "@/components/ui/alert": {
+      Alert: wrap("div"),
+      AlertDescription: wrap("p"),
+    },
+    "@/components/ui/label": { Label: wrap("label") },
   },
-  "@/components/shared/date-time-field": { DateTimeField: () => null },
-  "@/components/ui/alert": { Alert: wrap("div"), AlertDescription: wrap("p") },
-  "@/components/ui/input": {
-    Input: (props) => React.createElement("input", props),
-  },
-  "@/components/ui/label": { Label: wrap("label") },
-});
+  { window: { confirm: () => confirmAnswer } },
+);
 let submittedTrip;
 const dateOnlyForm = tripFormModule.TripForm({
   initialValue: { ...datesOnly, destination: "Cebu", time_zone: "Asia/Manila" },
@@ -1005,10 +1060,10 @@ const dateOnlyForm = tripFormModule.TripForm({
   pending: false,
   submitLabel: "Save changes",
 });
-assert.match(renderToStaticMarkup(dateOnlyForm), /type="date"/);
 assert.match(
   renderToStaticMarkup(dateOnlyForm),
-  /Add arrival and departure times/,
+  /id="trip-name"[^>]*required/,
+  "Settings open with the trip name ready to edit",
 );
 dateOnlyForm.props.onSubmit({ preventDefault() {} });
 assert.equal(submittedTrip.start_date, datesOnly.start_date);
@@ -1036,6 +1091,94 @@ assert.equal(
   tripDraft.ends_at,
   "Editing an exact-time trip preserves timestamp precision",
 );
+{
+  // Trip settings with state that survives between renders.
+  const settings = (value) => {
+    tripFormState = [];
+    submittedTrip = undefined;
+    const form = () => {
+      tripFormHookIndex = 0;
+      return nodes(
+        tripFormModule.TripForm({
+          initialValue: {
+            ...datesOnly,
+            destination: "Cebu",
+            time_zone: "Asia/Manila",
+            ...value,
+          },
+          onSubmit: (input) => {
+            submittedTrip = input;
+          },
+          pending: false,
+          submitLabel: "Save changes",
+        }),
+      );
+    };
+    const find = (predicate) => form().find((node) => predicate(node.props));
+    return {
+      toggle: () => find((props) => props.id === "trip-exact-times")?.props,
+      times: () => find((props) => props.setTimes)?.props,
+      name: () => find((props) => props.id === "trip-name")?.props,
+      choose: (place) => {
+        response = () => place;
+        return find((props) => props.choose).props.choose({});
+      },
+      destination: () => find((props) => props.choose).props.destination,
+      save: () => form()[0].props.onSubmit({ preventDefault() {} }),
+    };
+  };
+  const previousResponse = response;
+  const draft = (start, end) => ({
+    start: { value: `${datesOnly.start_date}T${start}`, occurrence: "" },
+    end: { value: `${datesOnly.end_date}T${end}`, occurrence: "" },
+  });
+
+  let edit = settings();
+  assert.equal(edit.times(), undefined, "Date-only trips start with times off");
+  edit.toggle().onCheckedChange(true);
+  assert.ok(edit.times(), "Turning times on shows both fields");
+  edit.times().setTimes(draft("10:00", ""));
+  edit.save();
+  assert.equal(submittedTrip, undefined, "Both times are needed");
+  edit.times().setTimes(draft("10:00", "18:00"));
+  edit.save();
+  assert.ok(submittedTrip.starts_at && submittedTrip.ends_at);
+
+  edit = settings(tripDraft);
+  assert.ok(edit.times(), "Saved times show their fields");
+  edit.toggle().onCheckedChange(false);
+  assert.equal(edit.times(), undefined);
+  edit.save();
+  assert.equal(submittedTrip.starts_at, null);
+  assert.equal(submittedTrip.ends_at, null);
+
+  edit = settings(tripDraft);
+  const tokyo = {
+    id: 12,
+    name: "Tokyo",
+    kind: "city",
+    time_zone: "Asia/Tokyo",
+  };
+  confirmAnswer = false;
+  await edit.choose(tokyo);
+  assert.equal(edit.destination().name, "Cebu", "Declining keeps the trip");
+  assert.ok(
+    edit.times().times.start.value.slice(11),
+    "Declining keeps the times",
+  );
+  confirmAnswer = true;
+  await edit.choose(tokyo);
+  assert.equal(edit.destination().name, "Tokyo");
+  assert.equal(
+    edit.times().times.start.value.slice(11),
+    "",
+    "Cleared times open for new ones",
+  );
+  edit.save();
+  assert.equal(submittedTrip, undefined, "Cleared times block the save");
+  response = previousResponse;
+  tripFormState = null;
+}
 const creationDates = (end) => ({
   start: { value: "2026-11-12T", occurrence: "" },
   end: { value: `${end}T`, occurrence: "" },

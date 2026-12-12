@@ -4,168 +4,151 @@ import Link from "next/link";
 import {
   CalendarDotsIcon,
   CaretRightIcon,
-  MapPinIcon,
+  ClockIcon,
 } from "@phosphor-icons/react";
 import {
-  formatTripDates,
-  tripDayCount,
-  tripStatus,
-  type Trip,
-} from "@/lib/trips";
+  currentPhase,
+  TripBadge,
+  tripTones,
+  zoneLabel,
+} from "@/components/features/trips/trip-phase";
+import { TripScene } from "@/components/features/trips/trip-scene";
+import { formatTripDates, tripDayCount, type Trip } from "@/lib/trips";
 import { cn } from "@/lib/utils";
 
-const toneBg = {
-  sea: "bg-[var(--trip-sea)]",
-  mist: "bg-[var(--trip-mist)]",
-  sand: "bg-[var(--trip-sand)]",
-};
+function OpenArrow({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "grid size-11 place-items-center rounded-full bg-white",
+        className,
+      )}
+    >
+      <span className="sr-only">View trip</span>
+      <CaretRightIcon aria-hidden="true" className="size-[1.125rem]" />
+    </span>
+  );
+}
 
+/** `wide` fills the row on desktop; other upcoming cards sit two across. */
 export function TripCard({
   trip,
-  featuredID,
+  featured = false,
+  wide = false,
 }: {
   trip: Trip;
-  featuredID?: number;
+  featured?: boolean;
+  wide?: boolean;
 }) {
-  const status = tripStatus(trip.start_date, trip.end_date, trip.time_zone);
-  const featured = trip.id === featuredID;
-  const past = status === "Past";
-  const tone =
-    status === "Ongoing" ? "sea" : trip.id % 2 === 0 ? "sand" : "mist";
+  const { phase, label } = currentPhase(trip);
+  const past = phase === "past";
+  const tone = tripTones[phase];
   const days = tripDayCount(trip.start_date, trip.end_date);
-  const dayLabel = days === 1 ? "day" : "days";
+  const dates = `${formatTripDates(trip.start_date, trip.end_date)} · ${days} ${days === 1 ? "day" : "days"}`;
+  const name = (
+    <h2
+      id={`trip-${trip.id}-name`}
+      className={cn(
+        "m-0 text-[0.9375rem] leading-6 font-medium tracking-normal [overflow-wrap:anywhere] group-hover/card:text-primary",
+        past
+          ? "text-[0.8125rem] leading-5 text-muted-foreground @min-[48rem]:text-[0.9375rem] @min-[48rem]:leading-6"
+          : tone.meta,
+      )}
+    >
+      {trip.name}
+    </h2>
+  );
 
   return (
     <Link
       href={`/trips/${trip.id}`}
       className={cn(
-        "group/card relative isolate flex min-w-0 flex-col gap-5 rounded-2xl border border-transparent p-5 text-foreground no-underline transition-[border-color] duration-150 ease-out",
-        "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-[url('/coastal/journey.svg')] before:bg-[position:right_-80px_top_-28px] before:bg-no-repeat before:[background-size:260px_200px] before:opacity-[0.38] before:content-['']",
+        "group/card @container relative isolate block min-w-0 overflow-hidden rounded-2xl border text-foreground no-underline transition-[border-color] duration-150 ease-out",
         "hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring",
-        "lg:min-h-[15.75rem] lg:gap-7 lg:px-7 lg:py-6",
-        featured
-          ? "lg:col-span-full lg:min-h-[17.5rem] lg:p-7 lg:before:[background-position:right_105px_top_-23px] lg:before:[background-size:410px_290px]"
-          : "",
         past
-          ? "min-h-0 gap-4 border-border bg-background before:hidden lg:col-span-full lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,auto)] lg:items-center lg:gap-8 lg:py-5"
-          : toneBg[featured ? "sea" : tone],
+          ? "border-border bg-background"
+          : cn("border-transparent", tone.card),
+        (past || wide) && "lg:col-span-full",
       )}
       data-featured={featured || undefined}
       aria-labelledby={`trip-${trip.id}-name`}
     >
-      <div
-        className={cn(
-          "min-w-0",
-          past &&
-            "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2",
-          featured && "lg:w-[calc(100%-225px)]",
-        )}
-      >
-        <div
-          className={cn(
-            "mb-4 flex items-center justify-between gap-4 text-muted-foreground lg:mb-6",
-            past && "col-start-2 row-[1/3] m-0 justify-end [&>svg]:hidden",
-          )}
-        >
-          <MapPinIcon aria-hidden="true" className="size-4" />
-          <span
+      {past ? (
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 p-4 @min-[48rem]:grid-cols-[auto_minmax(0,1fr)_auto_minmax(13.25rem,auto)_auto] @min-[48rem]:items-center @min-[48rem]:gap-x-5">
+          <TripScene
+            phase={phase}
+            viewBox="820 8 282 188"
             className={cn(
-              "inline-flex w-fit items-center rounded-full px-3 py-1 text-xs leading-5 font-semibold whitespace-nowrap",
-              past
-                ? "bg-[#e9ede8] text-[#526258]"
-                : featured || status === "Ongoing"
-                  ? "bg-[#1c6465] text-white"
-                  : tone === "sand"
-                    ? "bg-[#e5ddbf] text-[#625333]"
-                    : "bg-[#d9e3e9] text-[#405a69]",
+              "row-span-2 h-14 w-21 rounded-lg @min-[48rem]:row-span-1 @min-[48rem]:h-18 @min-[48rem]:w-27",
+              tone.card,
             )}
-          >
-            {status}
-          </span>
+          />
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-lg leading-6 font-semibold tracking-[-0.03em] [overflow-wrap:anywhere] @min-[48rem]:text-[1.375rem] @min-[48rem]:leading-[1.875rem]">
+              {trip.destination}
+            </p>
+            {name}
+          </div>
+          <TripBadge phase={phase} label={label} className="bg-[#e4e0ec]" />
+          {/* Phones leave out the icons and show the zone to screen readers only. */}
+          <div className="col-span-2 col-start-2 flex flex-col gap-1 text-xs leading-5 font-medium @min-[48rem]:col-span-1 @min-[48rem]:col-start-auto @min-[48rem]:text-[0.8125rem]">
+            <p className="flex items-start gap-2">
+              <CalendarDotsIcon
+                aria-hidden="true"
+                className="mt-0.5 hidden size-4 shrink-0 @min-[48rem]:block"
+              />
+              {dates}
+            </p>
+            <p className="sr-only items-start gap-2 text-muted-foreground @min-[48rem]:not-sr-only @min-[48rem]:flex">
+              <ClockIcon
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
+              <span>
+                <span className="sr-only">Time zone: </span>
+                {zoneLabel(trip.time_zone)}
+              </span>
+            </p>
+          </div>
+          <OpenArrow className="hidden bg-[#e4e0ec] @min-[48rem]:grid" />
         </div>
-        <p
-          className={cn(
-            "mb-2 text-[clamp(1.625rem,2.5vw,2rem)] leading-[1.2] tracking-[-0.035em] font-semibold lg:mb-3",
-            past && "m-0 text-[1.375rem]",
-            featured && "lg:text-[clamp(2rem,3.3vw,3rem)]",
-          )}
-        >
-          {trip.destination}
-        </p>
-        <h2
-          id={`trip-${trip.id}-name`}
-          className="m-0 text-[0.9375rem] leading-[1.6] font-normal tracking-normal text-muted-foreground group-hover/card:text-primary"
-        >
-          {trip.name}
-        </h2>
-      </div>
-      <div
-        className={cn(
-          "mt-auto flex min-w-0 items-center justify-between gap-4 border-t border-[#c9dbd0] pt-4 lg:pt-5",
-          past && "lg:m-0 lg:border-0 lg:p-0",
-          featured && "lg:w-[calc(100%-225px)]",
-        )}
-      >
-        <div className="min-w-0">
-          <p className="flex items-start gap-2 text-[0.8125rem] leading-[1.6] font-semibold">
-            <CalendarDotsIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <span>
-              {formatTripDates(trip.start_date, trip.end_date)} · {days}{" "}
-              {dayLabel}
-            </span>
-          </p>
-          <p className="mt-1.5 ml-6 text-[0.6875rem] text-muted-foreground">
-            Time zone: {trip.time_zone}
-          </p>
-        </div>
-        <span
-          className={cn(
-            "grid size-11 flex-none place-items-center rounded-full",
-            featured
-              ? "bg-[var(--ocean)] text-white"
-              : cn(
-                  "text-[var(--ocean)]",
-                  tone === "mist" ? "bg-[#d9e3e9]" : "bg-[#e5eadc]",
-                ),
-          )}
-        >
-          <span className="sr-only">View trip</span>
-          <CaretRightIcon aria-hidden="true" className="size-[1.125rem]" />
-        </span>
-      </div>
-      {featured && (
-        <div
-          className="absolute inset-[1.75rem_1.75rem_1.5rem_auto] hidden w-[195px] items-center justify-center gap-5 border-l border-dashed border-[#8daea0] pr-0 pb-8 pl-5 text-[#275951] lg:flex"
-          aria-hidden="true"
-        >
-          {(trip.start_date === trip.end_date
-            ? [trip.start_date]
-            : [trip.start_date, trip.end_date]
-          ).map((date, index) => (
-            <span
-              key={index}
-              className={cn(
-                "flex flex-col items-center text-[0.8125rem]",
-                index > 0 &&
-                  "before:absolute before:top-[47%] before:left-[51%] before:h-px before:w-3 before:bg-[#94b3a6] before:content-['']",
-              )}
-            >
-              <b className="text-[2.75rem] font-semibold tracking-[-0.035em]">
-                {Number(date.slice(-2))}
-              </b>
-              {new Intl.DateTimeFormat(undefined, {
-                month: "short",
-                timeZone: "UTC",
-              }).format(new Date(`${date}T12:00:00Z`))}
-            </span>
-          ))}
-          <small className="absolute inset-[auto_0_0.75rem_1rem] text-center text-[0.6875rem]">
-            {days} {dayLabel} to make your own
-          </small>
-        </div>
+      ) : (
+        <>
+          {/* Narrow cards put the scene under the text; wider ones put it beside. */}
+          <TripScene
+            phase={phase}
+            className="absolute right-0 bottom-0 -z-10 h-auto w-[130.5%] @min-[30rem]:w-[23.5rem] @min-[60rem]:w-[42.75rem]"
+          />
+          <div className="flex flex-col gap-4 px-4 pt-4 pb-[6.5rem] @min-[30rem]:max-w-[28rem] @min-[30rem]:p-6 @min-[60rem]:max-w-[36rem] @min-[60rem]:p-7">
+            <TripBadge phase={phase} label={label} />
+            <div className="space-y-1">
+              <p className="text-[1.75rem] leading-[2.1875rem] font-semibold tracking-[-0.035em] [overflow-wrap:anywhere] @min-[30rem]:text-[2rem] @min-[30rem]:leading-[2.375rem] @min-[60rem]:text-[2.5rem] @min-[60rem]:leading-[3rem]">
+                {trip.destination}
+              </p>
+              {name}
+            </div>
+            <div className="space-y-1 text-[0.8125rem] leading-5 font-medium">
+              <p className="flex items-start gap-2">
+                <CalendarDotsIcon
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                {dates}
+              </p>
+              <p className={cn("flex items-start gap-2", tone.meta)}>
+                <ClockIcon
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                <span>
+                  <span className="sr-only">Time zone: </span>
+                  {zoneLabel(trip.time_zone)}
+                </span>
+              </p>
+            </div>
+          </div>
+          <OpenArrow className="absolute right-4 bottom-3.5 @min-[60rem]:right-7 @min-[60rem]:bottom-7" />
+        </>
       )}
     </Link>
   );

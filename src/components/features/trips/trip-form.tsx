@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { PlusIcon, SunIcon } from "@phosphor-icons/react";
+import { ClockIcon, PlusIcon, SunIcon } from "@phosphor-icons/react";
 import { ApiError, useApi } from "@/lib/api";
 import { instantToLocal, localToInstant } from "@/lib/activity-time";
 import { type Place, type PlaceCandidate } from "@/lib/places";
@@ -15,15 +15,15 @@ import {
 } from "@/lib/trips";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/shared/form-field";
-import { fieldRequired } from "@/components/shared/field-required";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { type LocalDraft } from "@/components/shared/date-time-field";
 import { TripError } from "@/components/shared/trip-states";
 import { DestinationSearch } from "@/components/features/trips/destination-search";
 import { ExactTimesSection } from "@/components/features/trips/exact-times-section";
 import { TripRangeFields } from "@/components/features/trips/trip-range-fields";
+import { zoneLabel } from "@/components/features/trips/trip-phase";
 import { LengthHint } from "@/components/shared/length-hint";
 
 export type Destination = Pick<
@@ -104,6 +104,36 @@ export function TripForm({
           ? "Add arrival and departure times"
           : "";
 
+  const exactTimesFields = (
+    <ExactTimesSection
+      destination={destination}
+      times={times}
+      setTimes={setTimes}
+      pending={pending}
+      setValidationError={setValidationError}
+    />
+  );
+
+  function changeDates(dates: { start: string; end: string }) {
+    setTimes((current) => ({
+      start:
+        dates.start === start
+          ? current.start
+          : {
+              value: `${dates.start}T${current.start.value.slice(11)}`,
+              occurrence: "",
+            },
+      end:
+        dates.end === end
+          ? current.end
+          : {
+              value: `${dates.end}T${current.end.value.slice(11)}`,
+              occurrence: "",
+            },
+    }));
+    setValidationError(undefined);
+  }
+
   async function search() {
     if (pending || searchPending) return;
     const term = query.trim();
@@ -167,7 +197,6 @@ export function TripForm({
         exactTimes
       ) {
         if (
-          creating &&
           (times.start.value.slice(11) || times.end.value.slice(11)) &&
           !window.confirm(
             "Changing the destination’s time zone clears the arrival and departure times. Continue?",
@@ -245,8 +274,22 @@ export function TripForm({
     >
       <fieldset
         disabled={pending || searchPending}
-        className={creating ? "min-w-0 space-y-7" : "min-w-0 space-y-4"}
+        className={creating ? "min-w-0 space-y-7" : "min-w-0 space-y-5"}
       >
+        {!creating && (
+          <div className="space-y-2">
+            <FormField
+              id="trip-name"
+              label="Trip name"
+              required
+              className="min-h-12"
+              maxLength={200}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <LengthHint value={name} max={200} label="Trip names" />
+          </div>
+        )}
         <DestinationSearch
           destination={destination}
           changing={changing}
@@ -266,115 +309,98 @@ export function TripForm({
           results={results}
           searchPending={searchPending}
           searchError={searchError}
+          label={creating ? undefined : "Destination"}
         />
         {creating ? (
-          <div className="space-y-3">
-            <TripRangeFields
-              dates={{ start, end }}
-              onChange={(dates) => {
-                setTimes((current) => ({
-                  start:
-                    dates.start === start
-                      ? current.start
-                      : {
-                          value: `${dates.start}T${current.start.value.slice(11)}`,
-                          occurrence: "",
-                        },
-                  end:
-                    dates.end === end
-                      ? current.end
-                      : {
-                          value: `${dates.end}T${current.end.value.slice(11)}`,
-                          occurrence: "",
-                        },
-                }));
+          <>
+            <div className="space-y-3">
+              <TripRangeFields dates={{ start, end }} onChange={changeDates} />
+              {exactTimes && exactTimesFields}
+              {!!days && destination && (
+                <p className="flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-sm">
+                  <SunIcon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-primary"
+                  />
+                  {duration} in {destination.name}
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <FormField
+                id="trip-name"
+                label="Trip name"
+                className="min-h-12"
+                maxLength={200}
+                placeholder={
+                  suggestion || "We’ll name it after your destination"
+                }
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              <LengthHint value={name} max={200} label="Trip names" />
+              {destination && !name.trim() && (
+                <p className="text-sm text-muted-foreground">
+                  Leave blank to use “{suggestion}”.
+                </p>
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="link"
+              aria-expanded={exactTimes}
+              className="min-h-11 px-0 whitespace-normal text-left"
+              onClick={() => {
+                setExactTimes(!exactTimes);
                 setValidationError(undefined);
               }}
-            />
-            {exactTimes && renderExactTimes(true)}
-            {!!days && destination && (
-              <p className="flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-sm">
-                <SunIcon
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-primary"
-                />
-                {duration} in {destination.name}
-              </p>
-            )}
-          </div>
+            >
+              {!exactTimes && (
+                <PlusIcon aria-hidden="true" className="size-4" />
+              )}
+              {exactTimes ? "Remove times" : "Add arrival and departure times"}
+            </Button>
+          </>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {(["start", "end"] as const).map((field) => (
-              <div key={field} className="min-w-0 space-y-2">
-                <Label htmlFor={`trip-${field}-date`} className={fieldRequired}>
-                  {field === "start" ? "Start date" : "End date"}
-                </Label>
-                <Input
-                  id={`trip-${field}-date`}
-                  type="date"
-                  required
-                  className="min-h-11"
-                  value={times[field].value.slice(0, 10)}
-                  min={
-                    field === "end"
-                      ? times.start.value.slice(0, 10) || undefined
-                      : undefined
-                  }
-                  max="9999-12-31"
-                  onChange={(event) => {
-                    const date = event.target.value;
-                    setTimes((current) => ({
-                      ...current,
-                      [field]: {
-                        value: `${date}T${current[field].value.slice(11)}`,
-                        occurrence: "",
-                      },
-                    }));
+          <>
+            <TripRangeFields
+              dates={{ start, end }}
+              onChange={changeDates}
+              asRow
+            />
+            <div className="space-y-4 rounded-xl border bg-card p-4">
+              <div className="flex items-center gap-3">
+                <ClockIcon
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-primary"
+                />
+                <div className="min-w-0 flex-1">
+                  <Label htmlFor="trip-exact-times">
+                    Arrival and departure times
+                  </Label>
+                  <p
+                    id="trip-exact-times-hint"
+                    className="text-sm text-muted-foreground"
+                  >
+                    Optional
+                    {destination && ` · ${zoneLabel(destination.time_zone)}`}
+                  </p>
+                </div>
+                <Switch
+                  id="trip-exact-times"
+                  aria-describedby="trip-exact-times-hint"
+                  checked={exactTimes}
+                  // A span, so the disabled fieldset does not lock it.
+                  disabled={pending || searchPending}
+                  onCheckedChange={(checked) => {
+                    setExactTimes(checked);
                     setValidationError(undefined);
                   }}
                 />
               </div>
-            ))}
-          </div>
-        )}
-        <div className={creating ? "space-y-2" : "space-y-2"}>
-          <FormField
-            id="trip-name"
-            label={creating ? "Trip name" : "Give your trip a name"}
-            className={creating ? "min-h-12" : "min-h-11"}
-            required={!creating}
-            maxLength={200}
-            placeholder={
-              creating
-                ? suggestion || "We’ll name it after your destination"
-                : "e.g. A long weekend in Cebu"
-            }
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <LengthHint value={name} max={200} label="Trip names" />
-          {creating && destination && !name.trim() && (
-            <p className="text-sm text-muted-foreground">
-              Leave blank to use “{suggestion}”.
-            </p>
-          )}
-        </div>
-        {creating ? (
-          <Button
-            type="button"
-            variant="link"
-            aria-expanded={exactTimes}
-            className="min-h-11 px-0 whitespace-normal text-left"
-            onClick={() => {
-              setExactTimes(!exactTimes);
-              setValidationError(undefined);
-            }}
-          >
-            {!exactTimes && <PlusIcon aria-hidden="true" className="size-4" />}
-            {exactTimes ? "Remove times" : "Add arrival and departure times"}
-          </Button>
-        ) : (
-          renderExactTimes(false)
+              {exactTimes && exactTimesFields}
+            </div>
+          </>
         )}
       </fieldset>
       {validationError && (
@@ -383,7 +409,6 @@ export function TripForm({
         </Alert>
       )}
       {!!error && <TripError error={error} />}
-      {beforeActions}
       {creating ? (
         <div className="fixed inset-x-0 bottom-0 z-30 grid gap-2 border-t bg-card px-5 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:static md:flex md:items-center md:justify-end md:gap-3 md:border-0 md:p-0">
           <p
@@ -406,7 +431,8 @@ export function TripForm({
           </Button>
         </div>
       ) : (
-        <div className="sticky bottom-0 z-10 -mx-6 mt-auto grid grid-cols-2 gap-3 border-t bg-background px-6 py-4 md:flex md:justify-end">
+        <div className="sticky bottom-0 z-10 -mx-6 mt-auto flex flex-wrap items-center justify-end gap-3 border-t bg-background px-6 py-4">
+          {beforeActions && <div className="mr-auto">{beforeActions}</div>}
           {cancel}
           <Button
             type="submit"
@@ -419,19 +445,4 @@ export function TripForm({
       )}
     </form>
   );
-
-  function renderExactTimes(fieldsOnly: boolean) {
-    return (
-      <ExactTimesSection
-        fieldsOnly={fieldsOnly}
-        exactTimes={exactTimes}
-        setExactTimes={setExactTimes}
-        destination={destination}
-        times={times}
-        setTimes={setTimes}
-        pending={pending}
-        setValidationError={setValidationError}
-      />
-    );
-  }
 }

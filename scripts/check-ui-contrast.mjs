@@ -92,10 +92,28 @@ for (const surface of ["trip-sea", "trip-sand", "trip-mist"]) {
 // The custom split's balancing link sits on the sand mismatch surface.
 check(token("primary"), token("trip-sand"));
 check("#625333", "#e5ddbf");
-check("#405a69", "#d9e3e9");
-check("#526258", "#e9ede8");
-// Ongoing status pill (trip-card.tsx, trip-summary.tsx).
-check("#ffffff", "#1c6465");
+// Trip header and list cards (trip-phase.tsx): details on the card and the back
+// hill, then badges.
+for (const [meta, card, hill] of [
+  ["#4a5f6e", "#e6ecf2", "#d3dde7"],
+  ["#6a5344", "#f9ead6", "#f2d6ba"],
+  ["#3f5a53", token("trip-sea"), "#c6dfd9"],
+  ["#5b5369", "#e4e0ec", "#d0c9de"],
+]) {
+  for (const surface of [card, hill]) {
+    check(meta, surface);
+    check(token("foreground"), surface);
+  }
+}
+// The hovered trip name on each list card; past rows sit on the page background.
+for (const card of ["#e6ecf2", "#f9ead6", token("trip-sea")])
+  check(token("primary"), card);
+check("#3d5566", "#ffffff");
+check("#ffffff", "#b24a33");
+check("#ffffff", token("ocean"));
+check("#51475f", "#ffffff");
+// Past rows in the trips list (trip-card.tsx).
+check("#51475f", "#e4e0ec");
 const categoryBadges = [
   ...categoryColors.matchAll(
     /(\w+): "bg-\[(#[0-9a-f]{6})\] text-\[(#[0-9a-f]{6})\]"/gi,
