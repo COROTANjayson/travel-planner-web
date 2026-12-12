@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   type Participant,
+  participantInitials,
   participantName,
   permissions,
   useMembershipsApi,
@@ -59,7 +60,7 @@ export function Participants({
                 className="participant-avatar flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-primary"
                 aria-hidden="true"
               >
-                {Array.from(participantName(person))[0].toLocaleUpperCase()}
+                {participantInitials(person)}
               </span>
               <div className="min-w-0 space-y-0.5">
                 <p
@@ -103,7 +104,7 @@ export function Participants({
                 }}
               />
             ) : (
-              <span className="shrink-0 text-sm text-muted-foreground capitalize">
+              <span className="shrink-0 pr-2 text-sm text-muted-foreground capitalize">
                 {person.role}
               </span>
             )}

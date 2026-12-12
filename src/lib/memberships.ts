@@ -309,14 +309,22 @@ export function useMembershipsApi(
         "accept",
         "Invitation accepted.",
       ),
-    /** The trip's active join code, or `null` when there is none or it expired. */
+    /** The trip's active join code; makes a member code when there is none or it expired. */
     joinLink: async (signal?: AbortSignal) => {
       try {
         return await read<JoinLink>(`${base}/join-link`, signal);
       } catch (cause) {
-        if (cause instanceof ApiError && cause.status === 404) return null;
-        throw cause;
+        if (!(cause instanceof ApiError && cause.status === 404)) throw cause;
       }
+      const made = await api<JoinLink>(`${base}/join-link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "member" }),
+        signal,
+      });
+      if (!made)
+        throw new ApiError(500, "Unable to load data. Please try again.");
+      return made;
     },
     /** Also the reset: the API revokes the previous code. */
     createJoinLink: (role: AssignableRole, successMessage?: string) =>
@@ -327,8 +335,6 @@ export function useMembershipsApi(
         "joinLink",
         successMessage,
       ),
-    updateJoinLinkRole: (role: AssignableRole) =>
-      mutate<JoinLink>(`${base}/join-link`, "PATCH", { role }, "joinLink"),
     join: (token: string) =>
       mutate<Participant>("/api/v1/join", "POST", { token }, "join"),
   };

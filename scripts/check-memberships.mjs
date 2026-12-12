@@ -590,6 +590,9 @@ const { TripPeopleDialog } = load(
     "@/components/features/memberships/invite-form": {
       InviteForm: stub("invite"),
     },
+    "@/components/features/memberships/qr-invite": {
+      QrInvite: stub("qr"),
+    },
     "@/components/features/memberships/participants": {
       Participants: stub("participants"),
     },
@@ -643,8 +646,16 @@ response = {
 const joinApi = membership.useMembershipsApi(7);
 assert.equal((await joinApi.joinLink()).token.length, 43);
 assert.equal(calls[0][0], "/api/v1/trips/7/join-link");
+// The fake api fails every call while `failure` is set, so 404 then POST fails too.
 failure = new ApiError(404, "missing");
-assert.equal(await joinApi.joinLink(), null, "No active code reads as null");
+calls = [];
+await assert.rejects(joinApi.joinLink());
+assert.equal(calls[1]?.[1]?.method, "POST", "No active code makes one");
+assert.equal(
+  calls[1][1].body,
+  JSON.stringify({ role: "member" }),
+  "The code it makes joins people as members",
+);
 failure = new ApiError(500, "broken");
 await assert.rejects(joinApi.joinLink(), (error) => error.status === 500);
 failure = undefined;
@@ -662,9 +673,6 @@ assert.equal(
   JSON.stringify([["trip", 7, "join-link"]]),
   "Making or resetting a code refreshes only the code",
 );
-calls = [];
-await joinApi.updateJoinLinkRole("editor");
-assert.equal(calls[0][1].method, "PATCH");
 calls = [];
 response = { user_id: 9, role: "member" };
 await joinApi.join("a".repeat(43));

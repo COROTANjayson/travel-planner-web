@@ -196,10 +196,11 @@ claims. Never expose cached invitation summaries before verification succeeds.
 The API retains token acceptance for existing clients, but the web UI never
 shows or stores raw tokens. Keep the existing mutation hooks and query keys.
 
-Owners can also share a **join code** from the People dialog's QR code & link
-tab. The code is a link at `/join/<code>` that grants the chosen role to whoever
-opens it signed in with a verified email; it expires after seven days and Reset
-code replaces it. `/join/[token]` is outside the Trips layout so it works signed
+Owners can also share a **join code** from the People dialog. The code is a link
+at `/join/<code>` that makes whoever opens it, signed in with a verified email, a
+member. The dialog makes a member code the first time it opens without an active
+one; a code expires after seven days (a new one is then made on the next open) and
+Reset code replaces it. `/join/[token]` is outside the Trips layout so it works signed
 out: it shows a public trip preview (`POST /api/v1/join/preview`), then sends
 people to sign in or sign up and back to the same URL. Unlike invitation tokens,
 the owner's own code is read back (`GET /trips/{id}/join-link`) to draw the QR.

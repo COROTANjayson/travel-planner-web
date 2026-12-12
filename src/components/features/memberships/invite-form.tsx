@@ -43,7 +43,12 @@ export function InviteForm({
         className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-[minmax(0,1fr)_8.25rem_auto]"
       >
         <div className="col-span-2 space-y-2 md:col-span-1">
-          <Label htmlFor="invite-email">Email they sign in with</Label>
+          <Label
+            htmlFor="invite-email"
+            className="text-[0.8125rem] font-normal text-muted-foreground"
+          >
+            Email they sign in with
+          </Label>
           <Input
             id="invite-email"
             className="bg-card md:min-h-12"
