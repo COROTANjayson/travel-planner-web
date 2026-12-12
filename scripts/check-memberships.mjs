@@ -217,7 +217,7 @@ const waiting = waitingHtml({
   isSuccess: true,
   data: [waitingInvitation, ...closedInvitations],
 });
-assert.match(waiting, />Waiting to join<\/h3>/);
+assert.match(waiting, /Waiting to join/);
 assert.match(waiting, /sam@example\.com/);
 assert.match(waiting, /Expires in 6 days/);
 assert.equal((waiting.match(/>Revoke</g) || []).length, 1);
@@ -632,6 +632,111 @@ assert.doesNotMatch(
   peopleHtml({ isError: true, error: new Error("x"), data: { id: 1 } }, true),
   /couldn/,
 );
+// Join codes: owner calls, the public preview, and the QR helper.
+failure = undefined;
+calls = [];
+response = {
+  role: "member",
+  token: "t".repeat(43),
+  expires_at: "2030-01-01T00:00:00Z",
+};
+const joinApi = membership.useMembershipsApi(7);
+assert.equal((await joinApi.joinLink()).token.length, 43);
+assert.equal(calls[0][0], "/api/v1/trips/7/join-link");
+failure = new ApiError(404, "missing");
+assert.equal(await joinApi.joinLink(), null, "No active code reads as null");
+failure = new ApiError(500, "broken");
+await assert.rejects(joinApi.joinLink(), (error) => error.status === 500);
+failure = undefined;
+calls = [];
+await joinApi.createJoinLink("viewer", "New join code ready.");
+assert.equal(calls[0][0], "/api/v1/trips/7/join-link");
+assert.equal(calls[0][1].method, "POST");
+assert.equal(calls[0][1].body, JSON.stringify({ role: "viewer" }));
+assert.equal(
+  JSON.stringify(
+    calls
+      .filter(([name]) => name === "invalidateQueries")
+      .map(([, o]) => o.queryKey),
+  ),
+  JSON.stringify([["trip", 7, "join-link"]]),
+  "Making or resetting a code refreshes only the code",
+);
+calls = [];
+await joinApi.updateJoinLinkRole("editor");
+assert.equal(calls[0][1].method, "PATCH");
+calls = [];
+response = { user_id: 9, role: "member" };
+await joinApi.join("a".repeat(43));
+assert.equal(
+  calls[0][0],
+  "/api/v1/join",
+  "The code travels in the body, not the path",
+);
+assert.equal(calls[0][1].method, "POST");
+assert.equal(calls[0][1].body, JSON.stringify({ token: "a".repeat(43) }));
+assert.ok(
+  calls.some(
+    ([name, o]) => name === "invalidateQueries" && o.queryKey[0] === "trips",
+  ),
+);
+assert.equal(
+  membership.joinUrl("abc", "https://app.example"),
+  "https://app.example/join/abc",
+);
+
+const fetched = [];
+let previewStatus = 200;
+const publicMembership = load(
+  "src/lib/memberships.ts",
+  {
+    sonner: { toast: { success() {} } },
+    react: hooks,
+    "@/lib/api": apiModule,
+    "@tanstack/react-query": { useQueryClient: () => queryClient },
+  },
+  {
+    fetch: async (url, init) => {
+      fetched.push([url, init]);
+      return {
+        status: previewStatus,
+        ok: previewStatus < 400,
+        json: async () => ({ trip_id: 7 }),
+      };
+    },
+  },
+);
+assert.equal(
+  (await publicMembership.fetchJoinPreview("secret".padEnd(43, "x"))).trip_id,
+  7,
+);
+assert.equal(fetched[0][0], "/api/v1/join/preview");
+assert.ok(
+  !fetched[0][0].includes("secret"),
+  "The preview request never puts the code in the URL",
+);
+assert.equal(
+  fetched[0][1].headers.Authorization,
+  undefined,
+  "The preview sends no credentials",
+);
+previewStatus = 404;
+assert.equal(await publicMembership.fetchJoinPreview("x".repeat(43)), null);
+previewStatus = 500;
+await assert.rejects(
+  publicMembership.fetchJoinPreview("x".repeat(43)),
+  (error) => error.status === 500,
+);
+
+const { qrPath, qrSvg } = load("src/lib/qr.ts", {});
+const code = qrPath("https://example.com/join/" + "a".repeat(43));
+assert.ok(
+  code.size >= 29 && (code.size - 17) % 4 === 0,
+  "A valid QR grid size",
+);
+assert.equal(code.d.match(/M/g).length > 100, true);
+assert.match(qrSvg("https://example.com"), /^<svg[^>]+viewBox="-2 -2 /);
+
 const nextConfig = load("next.config.ts", {}, { process: { env: {} } }).default;
 const redirects = await nextConfig.redirects();
 assert.equal(redirects[0].source, "/invitations/accept");

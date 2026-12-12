@@ -37,6 +37,45 @@ export interface ReceivedInvitation {
   inviter_name: string;
   expires_at: string;
 }
+export interface JoinLink {
+  role: AssignableRole;
+  token: string;
+  expires_at: string;
+}
+/** What a join code shows before sign-in; the API sends nothing else. */
+export interface JoinPreview {
+  trip_id: number;
+  trip_name: string;
+  destination: string;
+  start_date: string;
+  end_date: string;
+  time_zone: string;
+  inviter_name: string;
+  traveler_count: number;
+  role: AssignableRole;
+  expires_at: string;
+}
+/** Public: the code goes in the body, never the URL, so it stays out of request logs. A dead code is `null`. */
+export async function fetchJoinPreview(
+  token: string,
+  signal?: AbortSignal,
+): Promise<JoinPreview | null> {
+  const response = await fetch("/api/v1/join/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+    signal,
+  });
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw new ApiError(
+      response.status,
+      "Unable to load this trip. Please try again.",
+    );
+  return (await response.json()) as JoinPreview;
+}
+export const joinUrl = (token: string, origin: string) =>
+  `${origin}/join/${token}`;
 export const acceptanceError =
   "This invitation is no longer available. Refresh your invitations and try again.";
 type NamedPerson = Pick<Participant, "display_name" | "email">;
@@ -93,6 +132,7 @@ export function useMembershipsApi(
   const base = `/api/v1/trips/${tripID}`;
   const membersKey = ["trip", tripID, "members"];
   const invitationsKey = ["trip", tripID, "invitations"];
+  const joinLinkKey = ["trip", tripID, "join-link"];
   async function read<T>(path: string, signal?: AbortSignal) {
     const data = await api<T>(path, { signal });
     if (data === undefined)
@@ -103,7 +143,14 @@ export function useMembershipsApi(
     path: string,
     method: string,
     body: object | undefined,
-    kind: "members" | "invitations" | "leave" | "accept" | "decline",
+    kind:
+      | "members"
+      | "invitations"
+      | "joinLink"
+      | "join"
+      | "leave"
+      | "accept"
+      | "decline",
     successMessage?: string,
   ): Promise<T | undefined> {
     if (busy.current) return;
@@ -127,26 +174,28 @@ export function useMembershipsApi(
       await Promise.all(
         kind === "invitations"
           ? [client.invalidateQueries({ queryKey: invitationsKey })]
-          : [
-              ...(kind === "accept" || kind === "decline"
-                ? [client.invalidateQueries({ queryKey: ["invitations"] })]
-                : []),
-              ...(kind !== "decline"
-                ? [client.invalidateQueries({ queryKey: ["trips"] })]
-                : []),
-              ...(kind === "members"
-                ? [
-                    client.invalidateQueries({ queryKey: membersKey }),
-                    client.invalidateQueries({
-                      queryKey: ["trip", tripID],
-                      exact: true,
-                    }),
-                    client.invalidateQueries({
-                      queryKey: ["trip", tripID, "prep"],
-                    }),
-                  ]
-                : []),
-            ],
+          : kind === "joinLink"
+            ? [client.invalidateQueries({ queryKey: joinLinkKey })]
+            : [
+                ...(kind === "accept" || kind === "decline"
+                  ? [client.invalidateQueries({ queryKey: ["invitations"] })]
+                  : []),
+                ...(kind !== "decline"
+                  ? [client.invalidateQueries({ queryKey: ["trips"] })]
+                  : []),
+                ...(kind === "members"
+                  ? [
+                      client.invalidateQueries({ queryKey: membersKey }),
+                      client.invalidateQueries({
+                        queryKey: ["trip", tripID],
+                        exact: true,
+                      }),
+                      client.invalidateQueries({
+                        queryKey: ["trip", tripID, "prep"],
+                      }),
+                    ]
+                  : []),
+              ],
       );
       if (successMessage) toast.success(successMessage);
       return result;
@@ -260,5 +309,27 @@ export function useMembershipsApi(
         "accept",
         "Invitation accepted.",
       ),
+    /** The trip's active join code, or `null` when there is none or it expired. */
+    joinLink: async (signal?: AbortSignal) => {
+      try {
+        return await read<JoinLink>(`${base}/join-link`, signal);
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 404) return null;
+        throw cause;
+      }
+    },
+    /** Also the reset: the API revokes the previous code. */
+    createJoinLink: (role: AssignableRole, successMessage?: string) =>
+      mutate<JoinLink>(
+        `${base}/join-link`,
+        "POST",
+        { role },
+        "joinLink",
+        successMessage,
+      ),
+    updateJoinLinkRole: (role: AssignableRole) =>
+      mutate<JoinLink>(`${base}/join-link`, "PATCH", { role }, "joinLink"),
+    join: (token: string) =>
+      mutate<Participant>("/api/v1/join", "POST", { token }, "join"),
   };
 }
