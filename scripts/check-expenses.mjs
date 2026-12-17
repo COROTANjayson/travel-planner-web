@@ -58,6 +58,39 @@ assert.equal(
   money.formatMoney("1000", { code: "JPY", decimals: 0 }),
   "JPY 1,000",
 );
+// Template cost hints split group costs by the group size.
+const cost = (amount_minor, currency, amount_basis) => ({
+  amount_minor,
+  currency,
+  amount_basis,
+});
+assert.equal(
+  money.costEstimate(cost("400000", "PHP", "group"), 2),
+  "PHP 4,000.00 for 2 people (about PHP 2,000.00 each)",
+);
+assert.equal(
+  money.costEstimate(cost("1000", "PHP", "per_person"), 4),
+  "PHP 10.00 per person",
+);
+assert.equal(money.costEstimate(cost("500", "PHP", "group"), 1), "PHP 5.00");
+assert.equal(
+  money.costEstimate(cost("1000", "JPY", "group"), 3),
+  "JPY 1,000 for 3 people (about JPY 333 each)",
+);
+assert.equal(money.costEach(cost("1000", "JPY", "group"), 3), "JPY 333");
+assert.equal(money.costEach(cost("450", "JPY", "per_person"), 3), "JPY 450");
+assert.equal(
+  money.costEachTotal(
+    [
+      cost("54000", "JPY", "group"),
+      cost("4500", "JPY", "per_person"),
+      cost("50000", "PHP", "group"),
+    ],
+    3,
+  ),
+  "JPY 22,500 + PHP 166.66",
+);
+assert.equal(money.costEachTotal([], 3), "");
 assert.equal(
   JSON.stringify(money.equalShares("1", [3, 1, 2])),
   JSON.stringify([

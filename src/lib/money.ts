@@ -41,6 +41,59 @@ export function formatMoney(
   return `${currency.code} ${negative ? "-" : ""}${grouped}${fraction === undefined ? "" : `.${fraction}`}`;
 }
 
+type TemplateCostAmount = {
+  amount_minor: string;
+  currency: string;
+  amount_basis: "group" | "per_person";
+};
+
+function templateMoney(currency: string, minor: bigint | string) {
+  // shortcut: decimals come from Intl, not the API's currency list; fine for the supported ISO codes.
+  const decimals =
+    new Intl.NumberFormat("en", {
+      style: "currency",
+      currency,
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+  return formatMoney(String(minor), { code: currency, decimals });
+}
+
+function shareMinor(cost: TemplateCostAmount, groupSize: number) {
+  const amount = BigInt(cost.amount_minor);
+  return cost.amount_basis === "per_person" || groupSize <= 1
+    ? amount
+    : amount / BigInt(groupSize);
+}
+
+/** A template's cost hint, e.g. "PHP 4,000.00 for 2 people (about PHP 2,000.00 each)". */
+export function costEstimate(
+  cost: TemplateCostAmount,
+  groupSize: number,
+): string {
+  const money = (minor: bigint | string) => templateMoney(cost.currency, minor);
+  if (cost.amount_basis === "per_person")
+    return `${money(cost.amount_minor)} per person`;
+  if (groupSize <= 1) return money(cost.amount_minor);
+  return `${money(cost.amount_minor)} for ${groupSize} people (about ${money(shareMinor(cost, groupSize))} each)`;
+}
+
+/** One person's share of a template cost, e.g. "JPY 18,000". */
+export function costEach(cost: TemplateCostAmount, groupSize: number) {
+  return templateMoney(cost.currency, shareMinor(cost, groupSize));
+}
+
+/** One person's share of all costs, per currency: "JPY 41,320 + PHP 500.00". */
+export function costEachTotal(costs: TemplateCostAmount[], groupSize: number) {
+  const totals = new Map<string, bigint>();
+  for (const cost of costs)
+    totals.set(
+      cost.currency,
+      (totals.get(cost.currency) ?? 0n) + shareMinor(cost, groupSize),
+    );
+  return [...totals]
+    .map(([currency, minor]) => templateMoney(currency, minor))
+    .join(" + ");
+}
+
 export function equalShares(amount: string, ids: number[]) {
   if (!ids.length || new Set(ids).size !== ids.length)
     throw new Error("Choose travelers for the split.");

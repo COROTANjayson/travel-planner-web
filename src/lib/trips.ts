@@ -51,6 +51,8 @@ export interface Trip {
   start_date: string;
   end_date: string;
   time_zone: string;
+  /** The template this trip was started from, if any. */
+  source_template_id?: number | null;
   created_at: string;
   updated_at: string;
 }

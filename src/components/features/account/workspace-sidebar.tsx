@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
+  BookmarkSimpleIcon,
   BriefcaseIcon,
   CaretDownIcon,
   CompassIcon,
@@ -60,6 +61,14 @@ export function WorkspaceSidebar({
         >
           <BriefcaseIcon aria-hidden="true" className="size-5 shrink-0" />
           My trips
+        </Link>
+        <Link
+          href="/templates"
+          aria-current={pathname.startsWith("/templates") ? "page" : undefined}
+          className="flex min-h-12 items-center gap-3 rounded-[0.875rem] px-4 py-3 text-sm text-[var(--ocean-text)] hover:bg-[#28585d] hover:text-white aria-[current=page]:bg-[#28585d] aria-[current=page]:text-white"
+        >
+          <BookmarkSimpleIcon aria-hidden="true" className="size-5 shrink-0" />
+          Templates
         </Link>
         <Link
           href="/invitations"

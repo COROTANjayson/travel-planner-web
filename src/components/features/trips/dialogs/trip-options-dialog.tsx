@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  BookmarkSimpleIcon,
   ListChecksIcon,
   DotsThreeIcon,
   MoneyWavyIcon,
@@ -23,6 +24,8 @@ export function TripOptionsDialog({
   setPeopleOpen,
   editing,
   setEditing,
+  onSaveTemplate,
+  savingTemplate,
 }: {
   tripID: number;
   tripName: string;
@@ -35,6 +38,8 @@ export function TripOptionsDialog({
   setPeopleOpen: (open: boolean) => void;
   editing: boolean;
   setEditing: (open: boolean) => void;
+  onSaveTemplate: () => void;
+  savingTemplate: boolean;
 }) {
   return (
     <TripDialog
@@ -50,7 +55,7 @@ export function TripOptionsDialog({
       open={menuOpen}
       onOpenChange={setMenuOpen}
       finalFocus={() =>
-        peopleOpen || editing
+        peopleOpen || editing || savingTemplate
           ? false
           : document.querySelector<HTMLButtonElement>(
               '[aria-label="Trip options"]',
@@ -109,6 +114,19 @@ export function TripOptionsDialog({
               Prep
             </Button>
           </>
+        )}
+        {canEdit && (
+          <Button
+            variant="ghost"
+            className="w-full justify-start"
+            onClick={() => {
+              setMenuOpen(false);
+              onSaveTemplate();
+            }}
+          >
+            <BookmarkSimpleIcon aria-hidden="true" />
+            Save as template
+          </Button>
         )}
         {canEdit && (
           <Button

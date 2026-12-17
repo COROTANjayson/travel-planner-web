@@ -21,6 +21,8 @@ import {
 import { TripOptionsDialog } from "@/components/features/trips/dialogs/trip-options-dialog";
 import { TripPeopleDialog } from "@/components/features/trips/dialogs/trip-people-dialog";
 import { TripSettingsDialog } from "@/components/features/trips/dialogs/trip-settings-dialog";
+import { SaveTemplateDialog } from "@/components/features/templates/dialogs/save-template-dialog";
+import { TemplateOrigin } from "@/components/features/templates/template-origin";
 import {
   TripError,
   TripLoading,
@@ -87,6 +89,7 @@ export function TripDetail({
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const trip = useQuery({
     queryKey: ["trip", id],
     queryFn: ({ signal }) => api.get(id, signal),
@@ -174,6 +177,8 @@ export function TripDetail({
           setPeopleOpen={setPeopleOpen}
           editing={editing}
           setEditing={setEditing}
+          onSaveTemplate={() => setSavingTemplate(true)}
+          savingTemplate={savingTemplate}
         />
       </div>
       {accessError && <TripError error={accessError} />}
@@ -199,7 +204,12 @@ export function TripDetail({
               <p>{formatTripDates(trip.data.start_date, trip.data.end_date)}</p>
             </div>
           ) : (
-            <TripSummary trip={trip.data} />
+            <>
+              <TripSummary trip={trip.data} />
+              {trip.data.source_template_id && (
+                <TemplateOrigin id={trip.data.source_template_id} />
+              )}
+            </>
           )}
         </div>
         <nav
@@ -251,6 +261,14 @@ export function TripDetail({
               setPermissionBlocked={setPermissionBlocked}
               handleFailure={handleFailure}
             />
+            {allowed.edit && (
+              <SaveTemplateDialog
+                trip={trip.data}
+                open={savingTemplate}
+                setOpen={setSavingTemplate}
+                withTrigger
+              />
+            )}
             {allowed.edit && (
               <TripSettingsDialog
                 trip={trip.data}
