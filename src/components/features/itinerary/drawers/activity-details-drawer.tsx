@@ -19,7 +19,7 @@ import {
   financeLoansHeader,
   financeTabsHeader,
 } from "@/components/shared/trip-dialog-variants";
-import { timeLabel } from "@/lib/activity-time";
+import { localDate, timeLabel } from "@/lib/activity-time";
 import type { Activity, useItineraryApi } from "@/lib/itinerary";
 import { participantName, type Participant } from "@/lib/memberships";
 import type { Trip } from "@/lib/trips";
@@ -226,6 +226,7 @@ export function ActivityDetailsDrawer({
             current={current}
             activityID={String(detailActivity.id)}
             activityTitle={detailActivity.title}
+            activityDate={localDate(detailActivity.starts_at, trip.time_zone)}
             onFailure={onFailure}
             compact
             view={expenseView}

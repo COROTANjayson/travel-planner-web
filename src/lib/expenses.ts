@@ -62,6 +62,8 @@ export interface Expense extends Omit<ExpenseInput, "version">, RecordBase {
   activity_category?: string;
   /** The task's last title; kept after the task is deleted (prep_task_id is then absent). */
   prep_task_name?: string;
+  /** Copied from a template: nobody has paid, and it re-splits as people join until edited or paid. */
+  estimate?: boolean;
   shares: Share[];
 }
 export interface Settlement
@@ -142,7 +144,7 @@ export type LedgerKind =
   "expenses" | "settlements" | "expense_payments" | "expense_loans";
 export const expensePageSize = 50;
 export const expenseName = (person?: ExpensePerson) =>
-  person?.display_name.trim() || person?.email?.split("@")[0] || "Traveler";
+  person?.display_name.trim() || "Traveler";
 /** The ledger's people plus current participants, one entry per user. */
 export const tripPeople = <P extends { user_id: number }>(
   ledgerPeople: ExpensePerson[] = [],

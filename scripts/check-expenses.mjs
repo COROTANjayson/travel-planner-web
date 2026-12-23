@@ -64,33 +64,10 @@ const cost = (amount_minor, currency, amount_basis) => ({
   currency,
   amount_basis,
 });
-assert.equal(
-  money.costEstimate(cost("400000", "PHP", "group"), 2),
-  "PHP 4,000.00 for 2 people (about PHP 2,000.00 each)",
-);
-assert.equal(
-  money.costEstimate(cost("1000", "PHP", "per_person"), 4),
-  "PHP 10.00 per person",
-);
-assert.equal(money.costEstimate(cost("500", "PHP", "group"), 1), "PHP 5.00");
-assert.equal(
-  money.costEstimate(cost("1000", "JPY", "group"), 3),
-  "JPY 1,000 for 3 people (about JPY 333 each)",
-);
 assert.equal(money.costEach(cost("1000", "JPY", "group"), 3), "JPY 333");
 assert.equal(money.costEach(cost("450", "JPY", "per_person"), 3), "JPY 450");
-assert.equal(
-  money.costEachTotal(
-    [
-      cost("54000", "JPY", "group"),
-      cost("4500", "JPY", "per_person"),
-      cost("50000", "PHP", "group"),
-    ],
-    3,
-  ),
-  "JPY 22,500 + PHP 166.66",
-);
-assert.equal(money.costEachTotal([], 3), "");
+assert.equal(money.costEach(cost("50000", "PHP", "group"), 3), "PHP 166.66");
+assert.equal(money.costEach(cost("500", "PHP", "group"), 1), "PHP 5.00");
 assert.equal(
   JSON.stringify(money.equalShares("1", [3, 1, 2])),
   JSON.stringify([
@@ -587,6 +564,7 @@ const groupLedger = {
         activity_id: undefined,
         activity_name: "",
         incurred_on: "2026-11-09",
+        estimate: true,
       },
     ),
     // One person, another currency, fully paid.
@@ -1447,7 +1425,17 @@ assert.match(html, />JPY<\/p>/, "Each currency has its own totals");
 assert.match(html, /JPY 500/);
 assert.equal((html.match(/data-expense-row="group-/g) ?? []).length, 7);
 assert.match(html, /₱260 of ₱400 paid back · 2 of 4 people/);
-assert.match(html, /₱0 of ₱300 paid · no payer yet/);
+assert.match(html, /Estimate · ₱0 of ₱300 paid · no payer yet/);
+assert.match(
+  html,
+  /Estimate · (<!-- -->)?0 of 2 paid/,
+  "Mobile rows are marked too",
+);
+assert.equal(
+  (html.match(/Estimate · /g) ?? []).length,
+  2,
+  "Only copied costs are marked",
+);
 assert.match(html, /₱100 of ₱200 paid · 1 of 2 people/);
 assert.match(html, /All paid · 1 of 1 person</);
 assert.match(html, /No activity · 2 people/);
@@ -1460,7 +1448,12 @@ assert.match(html, /You can view group expenses but can’t change them/);
 assert.doesNotMatch(html, /Add group expense|still need payment/);
 html = htmlOf({ current: { user_id: 3, role: "editor" } });
 assert.match(html, /Add group expense/);
-assert.match(html, /3 expenses still need payment · 1 has no payer yet/);
+assert.match(
+  html,
+  /Needs payment<span[^>]*>3<\/span>/,
+  "Filter chips show counts",
+);
+assert.doesNotMatch(html, /still need payment/);
 assert.doesNotMatch(html, /can’t change them/);
 query = "filter=settled";
 html = htmlOf();
@@ -1570,7 +1563,11 @@ assert.equal(replaced.at(-1), "/trips/7/expenses");
 query = "";
 shown = nodes(show({ current: { user_id: 3, role: "owner" } }));
 shown
-  .find((n) => n.props["aria-label"] === "Show expenses that need payment")
+  .find(
+    (n) =>
+      n.props.onClick &&
+      React.Children.toArray(n.props.children).includes("Needs payment"),
+  )
   .props.onClick();
 assert.equal(replaced.at(-1), "?filter=payment");
 
@@ -2224,6 +2221,7 @@ const ownerProps = {
   ...viewProps,
   activityID: "1",
   activityTitle: "Resort",
+  activityDate: "2026-11-03",
   active: true,
   current: { user_id: 3, role: "owner" },
 };
@@ -2233,6 +2231,11 @@ nodes(tree)
   .props.onClick();
 tree = render(view.ActivityExpenses, ownerProps);
 let editor = nodes(tree).find((n) => n.type === CostEditor);
+assert.equal(
+  editor.props.defaultDate,
+  "2026-11-03",
+  "A new activity cost starts on the activity's day, not today",
+);
 const submittedKeys = [];
 viewApi.saveExpense = async (_input, _record, key) => {
   submittedKeys.push(key);
@@ -2547,6 +2550,7 @@ refs = [];
   const draftProps = {
     tripID: 7,
     title: "Resort day",
+    date: "2027-04-08",
     zone: "Asia/Manila",
     people,
     changes: [],
@@ -2561,6 +2565,14 @@ refs = [];
     .props.onClick({ currentTarget: null });
   const editor = nodes(draft()).find((n) => n.type === CostEditor);
   assert.equal(editor.props.recordsPayment, false);
+  states = [];
+  refs = [];
+  assert.equal(
+    find(render(approved.ExpenseCostEditor, editor.props), "expense-date").props
+      .value,
+    "2027-04-08",
+    "A cost added while planning an activity starts on that activity's day",
+  );
   for (const recordsPayment of [false, true]) {
     states = [];
     refs = [];
@@ -3036,6 +3048,25 @@ viewData = {
   settlements: [],
   debts: [],
 };
+// A cost copied from a template says it is an estimate until edited or paid.
+viewData = { ...viewData, expenses: [{ ...entrance, estimate: true }] };
+states = [];
+refs = [];
+assert.match(
+  renderToStaticMarkup(
+    render(view.ActivityExpenses, { ...ownerProps, compact: true }),
+  ),
+  /Estimate · Not paid yet/,
+);
+viewData = { ...viewData, expenses: [entrance] };
+states = [];
+refs = [];
+assert.doesNotMatch(
+  renderToStaticMarkup(
+    render(view.ActivityExpenses, { ...ownerProps, compact: true }),
+  ),
+  /Estimate · /,
+);
 states = [];
 refs = [];
 tree = render(view.ActivityExpenses, { ...ownerProps, compact: true });

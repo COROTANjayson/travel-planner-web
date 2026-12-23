@@ -59,7 +59,7 @@ const invitation = {
 };
 assert.equal(
   membership.participantName({ ...owner, display_name: " " }),
-  "alex",
+  "Traveler",
 );
 assert.equal(
   membership.participantName({ ...owner, display_name: " ", email: null }),
@@ -68,7 +68,7 @@ assert.equal(
 for (const [display_name, email, initials] of [
   ["Ana Maria Reyes", null, "AR"],
   ["  cher  ", null, "C"],
-  [" ", "sam@example.com", "S"],
+  [" ", "sam@example.com", "T"],
   [" ", null, "T"],
   ["😀 Lee", null, "😀L"],
 ])

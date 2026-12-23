@@ -50,6 +50,8 @@ export function ActivityExpenses(
   props: Context & {
     activityID: string;
     activityTitle: string;
+    /** The activity's day in the trip zone, the date new costs start on. */
+    activityDate?: string;
     activities?: { id: number; title: string }[];
     autoAdd?: boolean;
     compact?: boolean;
@@ -598,6 +600,7 @@ export function ActivityExpenses(
           )}
           currencies={currencies.data}
           zone={trip.time_zone}
+          defaultDate={props.activityDate}
           pending={api.pending || !isEditor}
           error={api.error}
           finalFocus={() =>

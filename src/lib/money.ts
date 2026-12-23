@@ -47,13 +47,12 @@ type TemplateCostAmount = {
   amount_basis: "group" | "per_person";
 };
 
-function templateMoney(currency: string, minor: bigint | string) {
-  // shortcut: decimals come from Intl, not the API's currency list; fine for the supported ISO codes.
-  const decimals =
-    new Intl.NumberFormat("en", {
-      style: "currency",
-      currency,
-    }).resolvedOptions().maximumFractionDigits ?? 2;
+// The API's currencies without minor units (internal/expenses/model.go); the
+// rest have two. Not Intl: browsers give IDR none, where the API keeps two.
+const wholeUnits = ["JPY", "VND", "KRW"];
+
+export function templateMoney(currency: string, minor: bigint | string) {
+  const decimals = wholeUnits.includes(currency) ? 0 : 2;
   return formatMoney(String(minor), { code: currency, decimals });
 }
 
@@ -64,35 +63,15 @@ function shareMinor(cost: TemplateCostAmount, groupSize: number) {
     : amount / BigInt(groupSize);
 }
 
-/** A template's cost hint, e.g. "PHP 4,000.00 for 2 people (about PHP 2,000.00 each)". */
-export function costEstimate(
-  cost: TemplateCostAmount,
-  groupSize: number,
-): string {
-  const money = (minor: bigint | string) => templateMoney(cost.currency, minor);
-  if (cost.amount_basis === "per_person")
-    return `${money(cost.amount_minor)} per person`;
-  if (groupSize <= 1) return money(cost.amount_minor);
-  return `${money(cost.amount_minor)} for ${groupSize} people (about ${money(shareMinor(cost, groupSize))} each)`;
-}
-
 /** One person's share of a template cost, e.g. "JPY 18,000". */
 export function costEach(cost: TemplateCostAmount, groupSize: number) {
   return templateMoney(cost.currency, shareMinor(cost, groupSize));
 }
 
-/** One person's share of all costs, per currency: "JPY 41,320 + PHP 500.00". */
-export function costEachTotal(costs: TemplateCostAmount[], groupSize: number) {
-  const totals = new Map<string, bigint>();
-  for (const cost of costs)
-    totals.set(
-      cost.currency,
-      (totals.get(cost.currency) ?? 0n) + shareMinor(cost, groupSize),
-    );
-  return [...totals]
-    .map(([currency, minor]) => templateMoney(currency, minor))
-    .join(" + ");
-}
+/** The API's cost_each, e.g. "JPY 41,320 + PHP 500.00"; empty when there are no costs. */
+export const costEachLabel = (
+  costEach: { currency: string; amount_minor: string }[],
+) => costEach.map((c) => templateMoney(c.currency, c.amount_minor)).join(" + ");
 
 export function equalShares(amount: string, ids: number[]) {
   if (!ids.length || new Set(ids).size !== ids.length)

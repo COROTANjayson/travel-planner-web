@@ -60,6 +60,7 @@ export function CostArticle({
   const equal = cost.shares.every(
     (s) => s.amount_minor === cost.shares[0]?.amount_minor,
   );
+  const unpaid = cost.estimate ? "Estimate · Not paid yet" : "Not paid yet";
   const receipts = data.settlements.filter((s) =>
     payments.some((p) => p.id === s.payment_id),
   );
@@ -108,7 +109,7 @@ export function CostArticle({
                   ? `${name(cost.planned_coverer_user_id)} will cover the ${money(cost.planned_cover_amount_minor ?? "0", cost.currency)} reservation`
                   : paid > 0n
                     ? `${money(paid, cost.currency)} paid`
-                    : "Not paid yet"
+                    : unpaid
               }
             />
           </Button>
@@ -153,7 +154,7 @@ export function CostArticle({
             <p className="activity-cost-meta [font-size:14px] [line-height:24px] [color:var(--muted-foreground)] [margin-top:6px]">
               {paid > 0n
                 ? `${money(paid, cost.currency)} paid to ${cost.description}`
-                : "Not paid yet"}
+                : unpaid}
             </p>
           )}
           <Button

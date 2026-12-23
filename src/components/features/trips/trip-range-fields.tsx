@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { format, parseISO } from "date-fns";
+import { addDays, format, parseISO } from "date-fns";
 import { CalendarDotsIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -20,11 +20,14 @@ export function TripRangeFields({
   dates,
   onChange,
   asRow = false,
+  length,
 }: {
   dates: Dates;
   onChange: (dates: Dates) => void;
   /** Trip settings: one field for both dates, picked in a popover on desktop. */
   asRow?: boolean;
+  /** A fixed trip length in days: the day picked for one end sets the other. */
+  length?: number;
 }) {
   const [picker, setPicker] = useState<"sheet" | "inline" | null>(null);
   const [draft, setDraft] = useState(dates);
@@ -37,6 +40,11 @@ export function TripRangeFields({
       ? tripDayCount(dates.start, dates.end)
       : 0;
   const calendarDate = (pickingEnd && dates.end) || dates.start;
+  const prompt = !length
+    ? "Tap your first day, then your last."
+    : pickingEnd
+      ? "Tap your last day. The first day fills itself in."
+      : "Tap your first day. The last day fills itself in.";
 
   function close() {
     setPicker(null);
@@ -75,6 +83,15 @@ export function TripRangeFields({
         }
         onDayClick={(day) => {
           const date = format(day, "yyyy-MM-dd");
+          if (length) {
+            // From End, the day picked is the last one.
+            const first = pickingEnd ? addDays(day, 1 - length) : day;
+            setDraft({
+              start: format(first, "yyyy-MM-dd"),
+              end: format(addDays(first, length - 1), "yyyy-MM-dd"),
+            });
+            return;
+          }
           setDraft(
             pickingEnd ? { ...draft, end: date } : { ...draft, start: date },
           );
@@ -88,7 +105,7 @@ export function TripRangeFields({
             ? `${formatTripDates(draft.start, draft.end)} · ${dayLabel(tripDayCount(draft.start, draft.end))}`
             : draft.end
               ? "End date must be on or after the start date."
-              : "Tap your first day, then your last."}
+              : prompt}
         </p>
         <div className="ml-auto flex gap-2">
           {picker === "inline" && !asRow && (
@@ -223,7 +240,7 @@ export function TripRangeFields({
       {picker === "sheet" && (
         <TripDialog
           title={asRow ? "Trip dates" : "When are you going?"}
-          description="Tap your first day, then your last."
+          description={prompt}
           mobilePresentation="sheet"
           open
           onOpenChange={(open) => {

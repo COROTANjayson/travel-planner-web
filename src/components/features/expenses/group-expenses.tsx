@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode, type RefObject } from "react";
-import { PlusIcon, ReceiptIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import type { ExpenseEditor } from "@/components/features/expenses/activity-expense-form/activity-expense-form";
 import { DeleteExpenseDialog } from "@/components/features/expenses/dialogs/delete-expense-dialog";
 import { ExpenseEditorDialog } from "@/components/features/expenses/dialogs/expense-editor-dialog";
@@ -95,8 +95,12 @@ export function GroupExpenses({
   const money = moneyIn(currencies);
   const all = groupRows(ledger, me);
   const rows = all.filter((row) => matchesGroup(filter, row));
-  const unpaid = all.filter((row) => row.needsPayment);
-  const noPayer = unpaid.filter((row) => row.noPayer).length;
+  const counts = Object.fromEntries(
+    (Object.keys(groupFilters) as GroupFilter[]).map((f) => [
+      f,
+      all.filter((row) => matchesGroup(f, row)).length,
+    ]),
+  );
   const opened = open && ledger.expenses.find((e) => e.id === open.id);
   const latestDeleting = ledger.expenses.find((e) => e.id === deleting?.id);
   const rowOf = (id?: number) =>
@@ -218,33 +222,13 @@ export function GroupExpenses({
           You can view group expenses but can’t change them.
         </p>
       )}
-      {isEditor && unpaid.length > 0 && (
-        <div className="flex items-center gap-2.5 rounded-xl bg-[var(--trip-sand)] px-3 py-1 text-[#625333] md:px-4">
-          <ReceiptIcon aria-hidden="true" className="size-[18px] shrink-0" />
-          <p className="min-w-0 flex-1 text-xs leading-5 font-semibold md:text-[13px] md:leading-[21px]">
-            {unpaid.length}{" "}
-            {unpaid.length === 1
-              ? "expense still needs payment"
-              : "expenses still need payment"}
-            {noPayer > 0 &&
-              ` · ${noPayer} ${noPayer === 1 ? "has" : "have"} no payer yet`}
-          </p>
-          <Button
-            variant="link"
-            className="min-h-11 px-2"
-            aria-label="Show expenses that need payment"
-            onClick={() => setFilter("payment")}
-          >
-            Show
-          </Button>
-        </div>
-      )}
       {all.length > 0 && (
         <ExpenseFilters
           options={groupFilters}
           value={filter}
           onChange={setFilter}
           selectedRef={selectedFilter}
+          counts={counts}
         />
       )}
       <p role="status" className="sr-only">
@@ -287,7 +271,14 @@ export function GroupExpenses({
           action={add(undefined, true)}
         />
       )}
-      {all.length > 0 && add("w-full md:hidden")}
+      {isEditor && (
+        <div className="mobile-add-activity fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
+          <Button className="min-h-12" onClick={() => edit()}>
+            <PlusIcon aria-hidden="true" />
+            Add
+          </Button>
+        </div>
+      )}
       {opened && (
         <GroupExpenseDetails
           key={opened.id}

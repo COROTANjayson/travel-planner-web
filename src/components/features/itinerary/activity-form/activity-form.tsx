@@ -583,6 +583,7 @@ export function ActivityForm({
               tripID={tripID}
               activityID={initialValue?.id}
               title={title}
+              date={startTime.value.slice(0, 10) || undefined}
               zone={tripZone}
               people={expensePeople}
               userID={expenseUserID}

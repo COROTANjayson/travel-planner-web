@@ -22,6 +22,7 @@ export function ActivityExpenseDrafts({
   tripID,
   activityID,
   title,
+  date,
   zone,
   people,
   userID,
@@ -32,6 +33,8 @@ export function ActivityExpenseDrafts({
   tripID: number;
   activityID?: number;
   title: string;
+  /** The activity's day, while the form has one. */
+  date?: string;
   zone: string;
   people: ExpensePerson[];
   userID?: number;
@@ -254,6 +257,7 @@ export function ActivityExpenseDrafts({
           )}
           currencies={currencies.data}
           zone={zone}
+          defaultDate={date}
           finalFocus={() => trigger.current}
           onSave={stage}
           key={`${editing?.id ?? "new"}-${revision}`}
