@@ -18,8 +18,11 @@ export function ExpenseFilters<F extends string>({
   value,
   onChange,
   selectedRef,
+  counts,
 }: {
   options: Record<F, string>;
+  /** Optional per-filter counts shown as a badge on each choice. */
+  counts?: Partial<Record<F, number>>;
   value: F;
   onChange: (value: F) => void;
   selectedRef?: RefObject<HTMLButtonElement | null>;
@@ -68,6 +71,7 @@ export function ExpenseFilters<F extends string>({
                 className="min-h-11 px-3 text-base"
               >
                 {options[option]}
+                <FilterCount n={counts?.[option]} />
               </SelectItem>
             ))}
           </SelectContent>
@@ -88,12 +92,20 @@ export function ExpenseFilters<F extends string>({
             onClick={() => onChange(option)}
           >
             {options[option]}
+            <FilterCount n={counts?.[option]} />
           </Button>
         ))}
       </nav>
     </>
   );
 }
+
+const FilterCount = ({ n }: { n?: number }) =>
+  n ? (
+    <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary/12 px-1.5 text-xs leading-5 font-semibold tabular-nums">
+      {n}
+    </span>
+  ) : null;
 
 /** Nothing recorded yet, or nothing in the selected filter. */
 export function ExpenseEmpty({

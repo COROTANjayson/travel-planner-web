@@ -251,15 +251,15 @@ feature compositions belong outside that directory.
 npm run check
 ```
 
-| Command                | Coverage                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| `npm run format`       | Format source, scripts, configuration, and docs with Prettier                                 |
-| `npm run format:check` | Check formatting without changing files                                                       |
-| `npm run lint`         | Existing Next.js/TypeScript ESLint rules                                                      |
-| `npm run typecheck`    | Next route type generation and strict TypeScript                                              |
-| `npm test`             | Auth, membership, itinerary/DST, light-theme contrast, Prep, expense, and CSS browser scripts |
-| `npm run build`        | Production compilation and prerendering                                                       |
-| `npm start`            | Serve an existing production build                                                            |
+| Command                | Coverage                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run format`       | Format source, scripts, configuration, and docs with Prettier                                           |
+| `npm run format:check` | Check formatting without changing files                                                                 |
+| `npm run lint`         | Existing Next.js/TypeScript ESLint rules                                                                |
+| `npm run typecheck`    | Next route type generation and strict TypeScript                                                        |
+| `npm test`             | Auth, membership, itinerary/DST, light-theme contrast, Prep, expense, template, and CSS browser scripts |
+| `npm run build`        | Production compilation and prerendering                                                                 |
+| `npm start`            | Serve an existing production build                                                                      |
 
 Prettier uses its default style from `.prettierrc.json` and skips Git-ignored
 files plus the exclusions in `.prettierignore`. Run `npm run format` before

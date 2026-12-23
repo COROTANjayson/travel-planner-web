@@ -49,6 +49,7 @@ export function ExpenseCostEditor({
   people,
   currencies,
   zone,
+  defaultDate,
   pending = false,
   error,
   onSave,
@@ -72,6 +73,8 @@ export function ExpenseCostEditor({
   people: ExpensePerson[];
   currencies: Currency[];
   zone: string;
+  /** A new cost's date: the activity's day. Today when absent. */
+  defaultDate?: string;
   pending?: boolean;
   error?: Error | null;
   onSave: (input: ExpenseInput) => Promise<void>;
@@ -130,6 +133,7 @@ export function ExpenseCostEditor({
   const [date, setDate] = useState(
     () =>
       initial?.incurred_on ??
+      defaultDate ??
       Temporal.Now.zonedDateTimeISO(zone).toPlainDate().toString(),
   );
   const [validation, setValidation] = useState<Error | null>(null);

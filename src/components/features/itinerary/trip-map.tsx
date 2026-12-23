@@ -3,9 +3,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LngLatBounds, Map, Marker, Popup, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { type Activity } from "@/lib/itinerary";
+import type { Place } from "@/lib/places";
 
-export default function TripMap({ activities }: { activities: Activity[] }) {
+/** A pin: an activity, or a template's plan. `number` replaces the running count; `onPick` replaces the popup. */
+export type MapStop = {
+  id: number;
+  title: string;
+  place: Place | null;
+  number?: number;
+  onPick?: () => void;
+};
+
+export default function TripMap({
+  activities,
+  label = "Map of places on the selected day",
+}: {
+  activities: MapStop[];
+  label?: string;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const located = useMemo(
@@ -31,21 +46,23 @@ export default function TripMap({ activities }: { activities: Activity[] }) {
         const position: [number, number] = [place.longitude, place.latitude];
         const pin = document.createElement("button");
         pin.type = "button";
-        pin.textContent = String(index + 1);
+        const number = activity.number ?? index + 1;
+        pin.textContent = String(number);
         pin.setAttribute(
           "aria-label",
-          `${index + 1}. ${activity.title}: ${place.name}`,
+          `${number}. ${activity.title}: ${place.name}`,
         );
         pin.className =
           "flex size-12 items-center justify-center rounded-full border-2 border-white bg-primary font-semibold text-primary-foreground shadow";
-        new Marker({ element: pin })
-          .setLngLat(position)
-          .setPopup(
+        const marker = new Marker({ element: pin }).setLngLat(position);
+        if (activity.onPick) pin.addEventListener("click", activity.onPick);
+        else
+          marker.setPopup(
             new Popup({ offset: 20 }).setText(
               `${activity.title}: ${place.name}${place.address ? `, ${place.address}` : ""}`,
             ),
-          )
-          .addTo(map);
+          );
+        marker.addTo(map);
         bounds.extend(position);
       }
       if (located.length > 1)
@@ -73,7 +90,7 @@ export default function TripMap({ activities }: { activities: Activity[] }) {
       <div
         ref={container}
         className="h-[280px] w-full overflow-hidden rounded-xl border bg-[var(--trip-mist)] [&_.maplibregl-ctrl-attrib-button]:bg-[url('/icons/info.svg')] [&_.maplibregl-popup-close-button]:bg-[url('/icons/x.svg')] [&_.maplibregl-popup-close-button]:bg-size-[1rem] [&_.maplibregl-popup-close-button]:bg-center [&_.maplibregl-popup-close-button]:bg-no-repeat [&_.maplibregl-popup-close-button]:[font-size:0]"
-        aria-label="Map of places on the selected day"
+        aria-label={label}
       />
       <ul className="divide-y rounded-xl border bg-card">
         {located.map((activity) => (

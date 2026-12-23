@@ -44,7 +44,8 @@ export function progressText(row: GroupRow, money: Money) {
   const code = row.expense.currency;
   const people = `${row.paidPeople} of ${peopleCount(row.people)}`;
   if (row.settled) return `All paid · ${people}`;
-  return `${money(row.paid, code)} of ${money(row.total, code)} paid${row.covered ? " back" : ""} · ${row.noPayer ? "no payer yet" : people}`;
+  const mark = row.expense.estimate ? "Estimate · " : "";
+  return `${mark}${money(row.paid, code)} of ${money(row.total, code)} paid${row.covered ? " back" : ""} · ${row.noPayer ? "no payer yet" : people}`;
 }
 
 const tones: Record<string, string> = {
@@ -156,6 +157,7 @@ export function GroupExpenseList({
                 )}
               </span>
               <span className="pointer-events-none text-right text-xs leading-4 text-muted-foreground [grid-area:short] md:hidden">
+                {e.estimate && "Estimate · "}
                 {row.paidPeople} of {row.people} paid
               </span>
             </span>

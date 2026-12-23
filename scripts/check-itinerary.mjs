@@ -28,6 +28,7 @@ const load = createLoader({
     Intl,
     Error,
     TextEncoder,
+    URLSearchParams,
     requestAnimationFrame: (callback) => callback(),
   },
 });
@@ -201,6 +202,8 @@ const client = Object.fromEntries(
     (method) => [method, async (...args) => calls.push([method, ...args])],
   ),
 );
+// The Save as template dialog reads loaded activities to suggest a cover.
+client.getQueriesData = () => [];
 const apiMock = {
   ApiError,
   useApi: () => async (path, init) => {
@@ -1250,10 +1253,15 @@ const { TripRangeFields } = load(
 let rangeHookIndex;
 const rangeState = [];
 let dates = { start: "2026-11-12", end: "2026-11-17" };
+let rangeLength;
 const rangeControl = (predicate) => {
   rangeHookIndex = 0;
   return nodes(
-    TripRangeFields({ dates, onChange: (next) => (dates = next) }),
+    TripRangeFields({
+      dates,
+      onChange: (next) => (dates = next),
+      length: rangeLength,
+    }),
   ).find((node) => predicate(node.props)).props;
 };
 const openRange = (field) =>
@@ -1303,6 +1311,23 @@ assert.equal(
   new Date(2026, 10, 30).getTime(),
   "An empty End opens in the Start month",
 );
+done().onClick();
+// A fixed length: Start sets the last day, End sets the first.
+rangeLength = 5;
+dates = { start: "2026-11-02", end: "2026-11-06" };
+openRange("start");
+pickDay(10);
+done().onClick();
+assert.deepEqual({ ...dates }, { start: "2026-11-10", end: "2026-11-14" });
+openRange("end");
+pickDay(20);
+done().onClick();
+assert.deepEqual(
+  { ...dates },
+  { start: "2026-11-16", end: "2026-11-20" },
+  "A day picked from End is the last day",
+);
+rangeLength = undefined;
 
 let submitted;
 const form = formModule.ActivityForm({
@@ -3863,6 +3888,8 @@ const tripMoves = load(
 let detailRole = "owner",
   detailHook = 0;
 const detailState = [];
+let detailParams = new URLSearchParams();
+const detailReplaced = [];
 let detailQuery = {
   isSuccess: true,
   data: {
@@ -3888,12 +3915,13 @@ const detailRoute = load("src/app/trips/[tripID]/page.tsx", {
   },
   "next/navigation": {
     useParams: () => ({ tripID: "7" }),
-    useSearchParams: () => new URLSearchParams(),
-    useRouter: () => ({}),
+    useSearchParams: () => detailParams,
+    useRouter: () => ({ replace: (href) => detailReplaced.push(href) }),
   },
   react: {
     ...React,
     useCallback: (callback) => callback,
+    useRef: (value) => ({ current: value }),
     useState: (initial) => {
       const index = detailHook++;
       if (!(index in detailState)) detailState[index] = initial;
@@ -4020,7 +4048,24 @@ for (detailRole of ["owner", "editor", "viewer"]) {
     "Desktop back navigation belongs to the trip toolbar",
   );
 }
+// "?people=open" opens People once; closing it drops the flag and keeps the rest.
 detailRole = "owner";
+detailState.length = 0;
+detailParams = new URLSearchParams("view=prep&people=open");
+let flagged = nodes(detailTree()).find((node) => node.props.title === "People");
+assert.equal(flagged.props.open, true);
+flagged.props.onOpenChange(false);
+assert.deepEqual(detailReplaced, ["/trips/7?view=prep"]);
+detailParams = new URLSearchParams();
+detailState.length = 0;
+flagged = nodes(detailTree()).find((node) => node.props.title === "People");
+flagged.props.onOpenChange(false);
+assert.equal(
+  detailReplaced.length,
+  1,
+  "Without the flag, closing keeps the URL",
+);
+detailState.length = 0;
 detailQuery.data = {
   ...detailQuery.data,
   name: "A long trip name 日本 & friends ".repeat(12),
@@ -4195,6 +4240,11 @@ const stagedCost = {
 };
 const drafts = nodes(durationForm()).find(
   (node) => node.type?.name === "ActivityExpenseDrafts",
+);
+assert.equal(
+  drafts.props.date,
+  "2026-10-01",
+  "Costs start on the activity's day",
 );
 drafts.props.onChange([stagedCost]);
 submitted = undefined;

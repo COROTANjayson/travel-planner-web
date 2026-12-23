@@ -3,7 +3,7 @@
 import { TripSummary } from "@/components/features/trips/trip-summary";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, type ApiUser, useApi } from "@/lib/api";
@@ -86,7 +86,26 @@ export function TripDetail({
     [id, queryClient],
   );
   const [editing, setEditing] = useState(false);
-  const [peopleOpen, setPeopleOpen] = useState(false);
+  // "?people=open" comes from the failed-invite message after New trip.
+  const params = useSearchParams();
+  const openPeople = params.get("people") === "open";
+  const [peopleOpen, setPeopleOpen] = useState(openPeople);
+  // The message shows on this page already, so the flag can arrive after mount.
+  const [peopleFlag, setPeopleFlag] = useState(openPeople);
+  if (peopleFlag !== openPeople) {
+    setPeopleFlag(openPeople);
+    if (openPeople) setPeopleOpen(true);
+  }
+  function showPeople(open: boolean) {
+    setPeopleOpen(open);
+    if (open || !openPeople) return;
+    // Used up: without this, a reload or Back would open People again.
+    const rest = new URLSearchParams(params);
+    rest.delete("people");
+    router.replace(`/trips/${id}${rest.size ? `?${rest}` : ""}`, {
+      scroll: false,
+    });
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [savingTemplate, setSavingTemplate] = useState(false);
@@ -174,7 +193,7 @@ export function TripDetail({
           menuOpen={menuOpen}
           setMenuOpen={setMenuOpen}
           peopleOpen={peopleOpen}
-          setPeopleOpen={setPeopleOpen}
+          setPeopleOpen={showPeople}
           editing={editing}
           setEditing={setEditing}
           onSaveTemplate={() => setSavingTemplate(true)}
@@ -257,7 +276,7 @@ export function TripDetail({
               current={current}
               canManage={allowed.manage}
               peopleOpen={peopleOpen}
-              setPeopleOpen={setPeopleOpen}
+              setPeopleOpen={showPeople}
               setPermissionBlocked={setPermissionBlocked}
               handleFailure={handleFailure}
             />
@@ -266,6 +285,7 @@ export function TripDetail({
                 trip={trip.data}
                 open={savingTemplate}
                 setOpen={setSavingTemplate}
+                canShare={allowed.manage}
                 withTrigger
               />
             )}
