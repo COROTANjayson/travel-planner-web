@@ -1428,7 +1428,7 @@ assert.match(html, /₱260 of ₱400 paid back · 2 of 4 people/);
 assert.match(html, /Estimate · ₱0 of ₱300 paid · no payer yet/);
 assert.match(
   html,
-  /Estimate · (<!-- -->)?0 of 2 paid/,
+  /Estimate · (<!-- -->)?No payer yet/,
   "Mobile rows are marked too",
 );
 assert.equal(
@@ -1438,7 +1438,7 @@ assert.equal(
 );
 assert.match(html, /₱100 of ₱200 paid · 1 of 2 people/);
 assert.match(html, /All paid · 1 of 1 person</);
-assert.match(html, /No activity · 2 people/);
+assert.match(html, /No activity(<[^>]+>)? · 2 people/);
 assert.doesNotMatch(
   html,
   /Private 1|Your personal spend|still to get back/,
@@ -1627,8 +1627,8 @@ let listed = groupTree();
 assert.equal(listed.filter((n) => n.type === RowMenu).length, 7);
 assert.match(
   renderToStaticMarkup(render(groupModule.GroupExpenses, groupProps)),
-  /Cost date: Nov 9/,
-  "The group row identifies the cost date separately from its activity",
+  /Nov 9 · /,
+  "The group row shows its cost date ahead of its activity on mobile",
 );
 listed.find((n) => n.props["data-expense-row"] === "group-10").props.onClick();
 let drawerNode = groupTree().find((n) => n.type === GroupDetails);

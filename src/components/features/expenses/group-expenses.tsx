@@ -19,6 +19,7 @@ import {
 } from "@/components/features/expenses/mode-switch";
 import { GroupExpenseList } from "@/components/features/expenses/group-expense-list";
 import { SummaryPanel } from "@/components/features/expenses/summary-panel";
+import { useAddPill } from "@/components/features/expenses/add-pill";
 import type {
   Context,
   useFinance,
@@ -94,6 +95,7 @@ export function GroupExpenses({
     expenseName(people.find((p) => p.user_id === id));
   const money = moneyIn(currencies);
   const all = groupRows(ledger, me);
+  const pill = useAddPill();
   const rows = all.filter((row) => matchesGroup(filter, row));
   const counts = Object.fromEntries(
     (Object.keys(groupFilters) as GroupFilter[]).map((f) => [
@@ -211,8 +213,8 @@ export function GroupExpenses({
             cells: [
               ["Group total", money(t.total, t.currency)],
               ["Your share", money(t.share, t.currency)],
-              ["You owe", money(t.owe, t.currency)],
-              ["You’re owed", money(t.owed, t.currency)],
+              ["You owe", money(t.owe, t.currency), "owe"],
+              ["You’re owed", money(t.owed, t.currency), "owed"],
             ],
           }))}
         />
@@ -273,9 +275,8 @@ export function GroupExpenses({
       )}
       {isEditor && (
         <div className="mobile-add-activity fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
-          <Button className="min-h-12" onClick={() => edit()}>
-            <PlusIcon aria-hidden="true" />
-            Add
+          <Button className={pill.className} onClick={() => edit()}>
+            {pill.content}
           </Button>
         </div>
       )}

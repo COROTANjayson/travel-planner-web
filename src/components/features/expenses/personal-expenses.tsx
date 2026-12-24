@@ -19,6 +19,7 @@ import {
 } from "@/components/features/expenses/mode-switch";
 import { PersonalExpenseList } from "@/components/features/expenses/personal-expense-list";
 import { SummaryPanel } from "@/components/features/expenses/summary-panel";
+import { useAddPill } from "@/components/features/expenses/add-pill";
 import type {
   Context,
   useFinance,
@@ -110,6 +111,7 @@ export function PersonalExpenses({
   const [localError, setLocalError] = useState<Error | null>(null);
   const key = useRef("");
   const receiptKey = useRef("");
+  const pill = useAddPill();
   const trigger = useRef<HTMLElement | null>(null);
   // A deleted row can still be in the page while its dialog closes.
   const removed = useRef("");
@@ -256,10 +258,11 @@ export function PersonalExpenses({
                 : []),
               ...(loaded
                 ? [
-                    ["Lent, still to get back", money(t.lent, t.currency)] as [
-                      string,
-                      string,
-                    ],
+                    [
+                      "Lent, still to get back",
+                      money(t.lent, t.currency),
+                      "owed",
+                    ] as [string, string, "owed"],
                   ]
                 : []),
             ],
@@ -330,13 +333,8 @@ export function PersonalExpenses({
         {canLend ? (
           <OptionsMenu
             name="Add"
-            trigger={<Button ref={addPill} className="min-h-12" />}
-            triggerContent={
-              <>
-                <PlusIcon aria-hidden="true" />
-                Add
-              </>
-            }
+            trigger={<Button ref={addPill} className={pill.className} />}
+            triggerContent={pill.content}
             items={[
               {
                 label: "Expense",
@@ -353,9 +351,8 @@ export function PersonalExpenses({
             ]}
           />
         ) : (
-          <Button className="min-h-12" onClick={() => edit()}>
-            <PlusIcon aria-hidden="true" />
-            Add
+          <Button className={pill.className} onClick={() => edit()}>
+            {pill.content}
           </Button>
         )}
       </div>

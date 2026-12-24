@@ -6,13 +6,17 @@ export function SummaryPanel({
 }: {
   label: string;
   tone: "sea" | "sand";
-  groups: { currency: string; cells: [name: string, value: string][] }[];
+  groups: {
+    currency: string;
+    /** `tone` colours an amount you act on; its label still says what it is. */
+    cells: [name: string, value: string, tone?: "owe" | "owed"][];
+  }[];
 }) {
   return (
     // Cells take a whole line rather than break a very large amount.
     <section
       aria-label={label}
-      className={`grid gap-4 rounded-[16px] px-4 py-3.5 md:px-6 md:py-5 ${tone === "sea" ? "bg-[var(--trip-sea)]" : "bg-[var(--trip-sand)]"}`}
+      className={`grid gap-3 rounded-[16px] md:gap-4 px-4 py-3.5 md:px-6 md:py-5 ${tone === "sea" ? "bg-[var(--trip-sea)]" : "bg-[var(--trip-sand)]"}`}
     >
       {groups.map(({ currency, cells }) => (
         <div key={currency} className="grid gap-2">
@@ -21,8 +25,8 @@ export function SummaryPanel({
               {currency}
             </p>
           )}
-          <dl className="flex flex-wrap gap-x-4 gap-y-3">
-            {cells.map(([name, value]) => (
+          <dl className="flex flex-wrap gap-x-4 gap-y-2 md:gap-y-3">
+            {cells.map(([name, value, tone]) => (
               <div
                 key={name}
                 className="max-w-full flex-[1_1_calc(50%-0.5rem)] md:flex-[1_1_0]"
@@ -30,7 +34,18 @@ export function SummaryPanel({
                 <dt className="text-xs leading-4 text-muted-foreground md:text-sm md:leading-5">
                   {name}
                 </dt>
-                <dd className="mt-0.5 text-[22px] leading-[30px] font-semibold tabular-nums [overflow-wrap:break-word]">
+                <dd
+                  className={`mt-0.5 text-lg leading-6 font-semibold tabular-nums [overflow-wrap:break-word] md:text-[22px] md:leading-[30px] ${
+                    // Nothing to act on: a zero amount recedes so the real figures stand out.
+                    /^[^1-9]*$/.test(value)
+                      ? "text-muted-foreground"
+                      : tone === "owe"
+                        ? "text-destructive"
+                        : tone === "owed"
+                          ? "text-primary"
+                          : ""
+                  }`}
+                >
                   {value}
                 </dd>
               </div>
