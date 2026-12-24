@@ -71,7 +71,7 @@ export function ExpenseFilters<F extends string>({
                 className="min-h-11 px-3 text-base"
               >
                 {options[option]}
-                <FilterCount n={counts?.[option]} />
+                <FilterCount n={counts?.[option]} className="bg-muted" />
               </SelectItem>
             ))}
           </SelectContent>
@@ -87,12 +87,16 @@ export function ExpenseFilters<F extends string>({
             ref={option === value ? desktop : undefined}
             type="button"
             variant="ghost"
-            className={prepChipClass}
+            // Filled when selected, matching the Group/Personal switch above.
+            className={`group ${prepChipClass} sm:min-h-11 aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground`}
             aria-pressed={option === value}
             onClick={() => onChange(option)}
           >
             {options[option]}
-            <FilterCount n={counts?.[option]} />
+            <FilterCount
+              n={counts?.[option]}
+              className="bg-card group-aria-pressed:bg-primary-foreground group-aria-pressed:text-primary"
+            />
           </Button>
         ))}
       </nav>
@@ -100,9 +104,11 @@ export function ExpenseFilters<F extends string>({
   );
 }
 
-const FilterCount = ({ n }: { n?: number }) =>
+const FilterCount = ({ n, className }: { n?: number; className: string }) =>
   n ? (
-    <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary/12 px-1.5 text-xs leading-5 font-semibold tabular-nums">
+    <span
+      className={`ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs leading-5 font-semibold text-foreground tabular-nums ${className}`}
+    >
       {n}
     </span>
   ) : null;

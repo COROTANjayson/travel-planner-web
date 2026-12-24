@@ -84,8 +84,8 @@ export function GroupExpenseList({
         const e = row.expense;
         const { month, day } = monthDay(e.incurred_on);
         const status = rowStatus(row, money);
-        const detail = [
-          activityPlace(e, activities),
+        // Mobile keeps the compact Personal-row layout; desktop adds who paid and how many.
+        const extra = [
           e.prep_task_id || e.prep_task_name ? "From Prep" : "",
           row.payers.length === 1
             ? `Paid by ${name(row.payers[0])}`
@@ -97,11 +97,12 @@ export function GroupExpenseList({
           peopleCount(row.people),
         ]
           .filter(Boolean)
-          .join(" · ");
+          .map((part) => ` · ${part}`)
+          .join("");
         return (
           <li
             key={e.id}
-            className="relative grid grid-cols-[18px_minmax(0,1fr)_44px] items-center gap-x-2 gap-y-2 p-4 [grid-template-areas:'icon_title_action'_'detail_detail_detail'_'money_money_money'_'state_state_state'] [overflow-wrap:anywhere] md:grid-cols-[36px_40px_minmax(0,1fr)_fit-content(40%)_44px] md:gap-x-3 md:gap-y-1 md:py-3.5 md:pr-2 md:[grid-template-areas:'date_icon_title_total_action'_'date_icon_detail_share_action'_'date_icon_progress_status_action']"
+            className="relative grid grid-cols-[40px_minmax(0,1fr)_fit-content(50%)] items-center gap-x-3 gap-y-1 px-3.5 py-3 [grid-template-areas:'icon_title_total'_'icon_detail_status'_'icon_progress_progress'] [overflow-wrap:anywhere] md:grid-cols-[36px_40px_minmax(0,1fr)_fit-content(40%)_44px] md:py-3.5 md:pr-2 md:pl-4 md:[grid-template-areas:'date_icon_title_total_action'_'date_icon_detail_share_action'_'date_icon_progress_status_action']"
           >
             <button
               type="button"
@@ -115,18 +116,20 @@ export function GroupExpenseList({
             <CategoryBadge
               category={categoryOf(e, activities)}
               iconOnly
-              className="pointer-events-none [grid-area:icon] max-md:size-[18px]! max-md:bg-transparent! max-md:text-muted-foreground! md:size-10! max-md:[&_svg]:size-[18px]!"
+              className="pointer-events-none size-10! self-start [grid-area:icon] md:self-center"
             />
             <span className="pointer-events-none text-[15px] leading-5 font-semibold [grid-area:title] md:text-base md:leading-[22px]">
               {e.description}
             </span>
             <span className="pointer-events-none text-[13px] leading-5 text-muted-foreground [grid-area:detail]">
-              Cost date: {month} {day} · {detail}
+              <span className="md:hidden">{`${month} ${day} · `}</span>
+              {activityPlace(e, activities)}
+              <span className="max-md:hidden">{extra}</span>
             </span>
-            <span className="pointer-events-none hidden min-w-0 items-center gap-2 text-xs leading-4 text-muted-foreground [grid-area:progress] md:flex">
+            <span className="pointer-events-none flex min-w-0 items-center gap-2 text-xs leading-4 text-muted-foreground [grid-area:progress]">
               <span
                 aria-hidden="true"
-                className="h-1 w-[120px] shrink-0 overflow-hidden rounded-full bg-muted"
+                className="h-1 w-full max-w-[120px] shrink-0 overflow-hidden rounded-full bg-muted max-md:w-16"
               >
                 <span
                   className="block h-full rounded-full bg-primary"
@@ -136,32 +139,34 @@ export function GroupExpenseList({
                   }}
                 />
               </span>
-              <span className="min-w-0">{progressText(row, money)}</span>
-            </span>
-            <span className="pointer-events-none flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 [grid-area:money] md:contents">
-              <span className="pointer-events-none min-w-0 text-[15px] leading-5 font-semibold tabular-nums [grid-area:total] md:text-right md:text-base md:leading-[22px]">
-                {money(row.total, e.currency)}
+              <span className="min-w-0 max-md:hidden">
+                {progressText(row, money)}
               </span>
-              <span className="pointer-events-none min-w-0 text-right text-xs leading-4 text-muted-foreground tabular-nums [grid-area:share]">
-                Your share {money(row.share, e.currency)}
-              </span>
-            </span>
-            <span className="pointer-events-none flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 [grid-area:state] md:contents">
-              <span
-                data-tone={status.tone}
-                className={`pointer-events-none min-w-0 text-xs leading-5 font-semibold tabular-nums [grid-area:status] md:text-right ${tones[status.tone]}`}
-              >
-                {status.label}
-                {status.amount && (
-                  <span className="max-md:sr-only"> {status.amount}</span>
-                )}
-              </span>
-              <span className="pointer-events-none text-right text-xs leading-4 text-muted-foreground [grid-area:short] md:hidden">
+              {/* Counts money, like the bar beside it. */}
+              <span className="min-w-0 md:hidden">
                 {e.estimate && "Estimate · "}
-                {row.paidPeople} of {row.people} paid
+                {row.settled
+                  ? "All paid"
+                  : row.noPayer
+                    ? "No payer yet"
+                    : `${money(row.paid, e.currency)} paid${row.covered ? " back" : ""}`}
               </span>
             </span>
-            <span className="relative grid size-11 place-items-center text-muted-foreground [grid-area:action] not-has-[button]:pointer-events-none">
+            <span className="pointer-events-none min-w-0 text-right text-[15px] leading-5 font-semibold tabular-nums [grid-area:total] md:text-base md:leading-[22px]">
+              {money(row.total, e.currency)}
+            </span>
+            <span className="pointer-events-none hidden min-w-0 text-right text-xs leading-4 text-muted-foreground tabular-nums [grid-area:share] md:block">
+              Your share {money(row.share, e.currency)}
+            </span>
+            <span
+              data-tone={status.tone}
+              className={`pointer-events-none min-w-0 text-right text-xs leading-5 font-semibold tabular-nums [grid-area:status] ${tones[status.tone]}`}
+            >
+              {status.label}
+              {status.amount && ` ${status.amount}`}
+            </span>
+            {/* Mobile opens the details view, which holds the same actions. */}
+            <span className="relative grid size-11 place-items-center text-muted-foreground [grid-area:action] not-has-[button]:pointer-events-none max-md:hidden">
               {isEditor ? (
                 <OptionsMenu
                   name={e.description}

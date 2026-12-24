@@ -28,7 +28,7 @@ export function ModeSwitch({
             type="button"
             variant="ghost"
             aria-pressed={mode === value}
-            className="min-h-11 gap-2 px-5 font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground max-md:flex-1 md:min-h-10 [&_svg]:size-[18px]!"
+            className="min-h-11 gap-2 px-5 font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground max-md:flex-1 [&_svg]:size-[18px]!"
             onClick={() => onChange(value)}
           >
             <Icon aria-hidden="true" />
