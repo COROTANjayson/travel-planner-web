@@ -1,11 +1,11 @@
+import { ArrowDownLeftIcon, ArrowUpRightIcon } from "@phosphor-icons/react";
+
 /** Totals on the trip Expenses page: one set of cells per currency, never combined. */
 export function SummaryPanel({
   label,
-  tone,
   groups,
 }: {
   label: string;
-  tone: "sea" | "sand";
   groups: {
     currency: string;
     /** `tone` colours an amount you act on; its label still says what it is. */
@@ -16,7 +16,7 @@ export function SummaryPanel({
     // Cells take a whole line rather than break a very large amount.
     <section
       aria-label={label}
-      className={`grid gap-3 rounded-[16px] md:gap-4 px-4 py-3.5 md:px-6 md:py-5 ${tone === "sea" ? "bg-[var(--trip-sea)]" : "bg-[var(--trip-sand)]"}`}
+      className="grid gap-4 rounded-[16px] border bg-card p-4 md:px-6 md:py-5"
     >
       {groups.map(({ currency, cells }) => (
         <div key={currency} className="grid gap-2">
@@ -25,13 +25,22 @@ export function SummaryPanel({
               {currency}
             </p>
           )}
-          <dl className="flex flex-wrap gap-x-4 gap-y-2 md:gap-y-3">
+          <dl className="flex flex-wrap gap-x-4 gap-y-3">
             {cells.map(([name, value, tone]) => (
               <div
                 key={name}
                 className="max-w-full flex-[1_1_calc(50%-0.5rem)] md:flex-[1_1_0]"
               >
-                <dt className="text-xs leading-4 text-muted-foreground md:text-sm md:leading-5">
+                <dt className="flex items-center gap-1 text-[13px] leading-5 text-muted-foreground">
+                  {tone === "owe" && (
+                    <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+                  )}
+                  {tone === "owed" && (
+                    <ArrowDownLeftIcon
+                      aria-hidden="true"
+                      className="size-3.5"
+                    />
+                  )}
                   {name}
                 </dt>
                 <dd

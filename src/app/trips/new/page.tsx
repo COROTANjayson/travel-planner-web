@@ -15,7 +15,7 @@ import {
   StartFromTemplate,
 } from "@/components/features/templates/template-new-trip";
 import { validTemplateID } from "@/lib/templates";
-import { CompassIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 
 export default function NewTripPage() {
   return (
@@ -65,7 +65,6 @@ function PlainNewTrip() {
             <XIcon aria-hidden="true" />
           </Button>
         }
-        icon={<CompassIcon className="size-[22px]" aria-hidden="true" />}
         title="Where to next?"
         lead="Pick a place and your dates. We’ll set up your days."
       >

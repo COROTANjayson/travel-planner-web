@@ -105,8 +105,8 @@ export function MoneyHistory({
         ))}
       </Section>
       <Section
-        title="Reimbursements owed to you"
-        empty="Nobody owes you a reimbursement."
+        title="Reimbursements you get back"
+        empty="No reimbursements to get back."
       >
         {owed.map((d) => (
           <li key={`${d.payment_id}-${d.from_user_id}`} className={rowClass}>

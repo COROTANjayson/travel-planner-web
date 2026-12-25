@@ -160,7 +160,7 @@ export function TripRangeFields({
                   variant="outline"
                   aria-labelledby="trip-range-label trip-range-value"
                   aria-expanded={picker !== null}
-                  className="h-auto min-h-12 w-full justify-start gap-2.5 rounded-lg border-input px-3 text-left font-normal whitespace-normal"
+                  className="h-auto min-h-12 w-full justify-start gap-2.5 rounded-lg border-input px-3 text-left font-normal whitespace-normal md:min-h-11"
                   onClick={(event) => toggle(event.currentTarget, "start")}
                 />
               }
@@ -209,11 +209,21 @@ export function TripRangeFields({
                 aria-describedby={
                   field === "end" && reversed ? "trip-range-error" : undefined
                 }
-                className="h-auto min-h-12 w-full justify-start rounded-lg border-input px-2.5 text-left whitespace-normal aria-invalid:border-destructive"
+                className="h-auto min-h-12 w-full justify-start gap-2.5 rounded-lg border-input px-3 text-left font-normal whitespace-normal aria-invalid:border-destructive md:min-h-11"
                 onClick={(event) => toggle(event.currentTarget, field)}
               >
-                <CalendarDotsIcon aria-hidden="true" className="shrink-0" />
-                <span id={`trip-range-${field}-value`}>
+                <CalendarDotsIcon
+                  aria-hidden="true"
+                  className="shrink-0 text-muted-foreground"
+                />
+                <span
+                  id={`trip-range-${field}-value`}
+                  className={
+                    dates[field]
+                      ? "text-base"
+                      : "text-base text-muted-foreground"
+                  }
+                >
                   {dates[field]
                     ? formatTripDates(dates[field], dates[field])
                     : "Pick a date"}

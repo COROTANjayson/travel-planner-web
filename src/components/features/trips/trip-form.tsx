@@ -95,14 +95,18 @@ export function TripForm({
   const suggestion =
     [...destinationBasedName].length <= 200 ? destinationBasedName : "My trip";
   const createHint =
-    !destination || !start || !end
+    !destination && (!start || !end)
       ? "Add a destination and dates"
-      : !days
-        ? "Fix the end date to continue"
-        : exactTimes &&
-            (!times.start.value.slice(11) || !times.end.value.slice(11))
-          ? "Add arrival and departure times"
-          : "";
+      : !destination
+        ? "Add a destination"
+        : !start || !end
+          ? "Pick your dates"
+          : !days
+            ? "Fix the end date to continue"
+            : exactTimes &&
+                (!times.start.value.slice(11) || !times.end.value.slice(11))
+              ? "Add arrival and departure times"
+              : "";
 
   const exactTimesFields = (
     <ExactTimesSection
@@ -315,6 +319,23 @@ export function TripForm({
           <>
             <div className="space-y-3">
               <TripRangeFields dates={{ start, end }} onChange={changeDates} />
+              <Button
+                type="button"
+                variant="link"
+                aria-expanded={exactTimes}
+                className="min-h-11 px-0 whitespace-normal text-left"
+                onClick={() => {
+                  setExactTimes(!exactTimes);
+                  setValidationError(undefined);
+                }}
+              >
+                {!exactTimes && (
+                  <PlusIcon aria-hidden="true" className="size-4" />
+                )}
+                {exactTimes
+                  ? "Remove times"
+                  : "Add arrival and departure times"}
+              </Button>
               {exactTimes && exactTimesFields}
               {!!days && destination && (
                 <p className="flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-sm">
@@ -345,21 +366,6 @@ export function TripForm({
                 </p>
               )}
             </div>
-            <Button
-              type="button"
-              variant="link"
-              aria-expanded={exactTimes}
-              className="min-h-11 px-0 whitespace-normal text-left"
-              onClick={() => {
-                setExactTimes(!exactTimes);
-                setValidationError(undefined);
-              }}
-            >
-              {!exactTimes && (
-                <PlusIcon aria-hidden="true" className="size-4" />
-              )}
-              {exactTimes ? "Remove times" : "Add arrival and departure times"}
-            </Button>
           </>
         ) : (
           <>

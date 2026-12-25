@@ -244,7 +244,6 @@ export function PersonalExpenses({
       {all.length > 0 && (
         <SummaryPanel
           label="Personal totals"
-          tone="sand"
           groups={personalSummary(all).map((t) => ({
             currency: t.currency,
             cells: [

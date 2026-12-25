@@ -19,11 +19,16 @@ export function useAddPill() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   return {
-    className: `min-h-12 ${compact ? "w-12 px-0" : ""}`,
+    // 15px and a 1px border each side of a 16px icon: with its label folded away the pill is a 48px circle.
+    className: "min-h-12 gap-0 px-[15px]",
     content: (
       <>
         <PlusIcon aria-hidden="true" />
-        <span className={compact ? "sr-only" : undefined}>Add</span>
+        <span
+          className={`grid transition-[grid-template-columns,margin,opacity] duration-200 ease-out motion-reduce:transition-none ${compact ? "ml-0 grid-cols-[0fr] opacity-0" : "ml-2 grid-cols-[1fr]"}`}
+        >
+          <span className="min-w-0 overflow-hidden">Add</span>
+        </span>
       </>
     ),
   };

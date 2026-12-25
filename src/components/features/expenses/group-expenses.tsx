@@ -207,14 +207,13 @@ export function GroupExpenses({
       {all.length > 0 && (
         <SummaryPanel
           label="Group totals"
-          tone="sea"
           groups={groupTotals(ledger, me).map((t) => ({
             currency: t.currency,
             cells: [
               ["Group total", money(t.total, t.currency)],
               ["Your share", money(t.share, t.currency)],
-              ["You owe", money(t.owe, t.currency), "owe"],
-              ["You’re owed", money(t.owed, t.currency), "owed"],
+              ["You pay", money(t.owe, t.currency), "owe"],
+              ["You get back", money(t.owed, t.currency), "owed"],
             ],
           }))}
         />

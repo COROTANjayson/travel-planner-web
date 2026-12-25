@@ -1419,26 +1419,22 @@ assert.ok(enabled.every(Boolean));
 assert.match(html, /Group totals/, "Group is the default");
 assert.match(html, /Group total<\/dt>/);
 assert.match(html, /Your share<\/dt>/);
-assert.match(html, /You owe<\/dt><dd[^>]*>₱40</);
-assert.match(html, /You’re owed<\/dt><dd[^>]*>₱50</); // Covered without a share (₱40) plus ₱10 over-repaid.
+assert.match(html, /You pay<\/dt><dd[^>]*>₱40</);
+assert.match(html, /You get back<\/dt><dd[^>]*>₱50</); // Covered without a share (₱40) plus ₱10 over-repaid.
 assert.match(html, />JPY<\/p>/, "Each currency has its own totals");
 assert.match(html, /JPY 500/);
 assert.equal((html.match(/data-expense-row="group-/g) ?? []).length, 7);
-assert.match(html, /₱260 of ₱400 paid back · 2 of 4 people/);
-assert.match(html, /Estimate · ₱0 of ₱300 paid · no payer yet/);
-assert.match(
-  html,
-  /Estimate · (<!-- -->)?No payer yet/,
-  "Mobile rows are marked too",
-);
+assert.match(html, /₱260 paid back/);
+assert.match(html, />No payer yet</);
 assert.equal(
-  (html.match(/Estimate · /g) ?? []).length,
+  (html.match(/\bEstimate\b/g) ?? []).length,
   2,
-  "Only copied costs are marked",
+  "Only copied costs are marked, on phones and wider",
 );
-assert.match(html, /₱100 of ₱200 paid · 1 of 2 people/);
-assert.match(html, /All paid · 1 of 1 person</);
-assert.match(html, /No activity(<[^>]+>)? · 2 people/);
+assert.match(html, />₱100 paid</);
+assert.match(html, />All paid</);
+assert.match(html, /Estimate · 2 people</, "No activity leaves no filler");
+assert.doesNotMatch(html, /No activity/);
 assert.doesNotMatch(
   html,
   /Private 1|Your personal spend|still to get back/,
@@ -1472,9 +1468,9 @@ assert.match(html, /Your spending<\/dt><dd[^>]*>₱960</);
 assert.match(html, /Lent, still to get back<\/dt><dd[^>]*>₱250</);
 assert.match(html, /Private 1/);
 assert.match(html, /data-expense-row="shared-10"/);
-assert.match(html, /Shared expense/);
+assert.match(html, />Your share</);
 assert.match(html, /Old tour \(removed\)/);
-assert.match(html, /₱250 left/);
+assert.match(html, /₱250 to get back/);
 assert.match(html, /Money I lent/);
 assert.doesNotMatch(html, /Group total/);
 nodes(show({ current: { user_id: 1, role: "member" } }))
@@ -1513,7 +1509,7 @@ assert.doesNotMatch(html, /still to get back|>Money I lent/);
 failing = { "personal-expenses": new ApiError(503, "Private offline") };
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Private offline/);
-assert.match(html, /₱250 left/);
+assert.match(html, /₱250 to get back/);
 assert.match(html, /Your spending/);
 query = "";
 html = htmlOf();
@@ -2200,7 +2196,7 @@ assert.match(html, /awaiting association/, "Legacy receipts stay reachable");
 assert.match(html, /Reversed receipt/);
 assert.doesNotMatch(html, /Associate existing receipt|Correct receipt/);
 html = historyHtml(1, "member");
-assert.match(html, /Reimbursements owed to you/);
+assert.match(html, /Reimbursements you get back/);
 // Same term as the member payment modal's Received.
 assert.match(html, />Received</);
 assert.match(html, /Correct receipt/, "Recipients correct their own receipts");
@@ -3884,7 +3880,7 @@ states = [];
 refs = [];
 assert.match(
   renderToStaticMarkup(personal({ ledger: combinedLedger })),
-  /Owed to me: ₱700/,
+  /To get back: ₱700/,
 );
 states = [];
 refs = [];
@@ -3897,7 +3893,7 @@ assert.match(combinedBorrower, /Expense reimbursement/);
 assert.match(combinedBorrower, /Borrowed money/);
 states = [];
 refs = [];
-assert.match(renderToStaticMarkup(personal()), /Owed to me: ₱600/);
+assert.match(renderToStaticMarkup(personal()), /To get back: ₱600/);
 states = [];
 refs = [];
 const borrowerHTML = renderToStaticMarkup(
@@ -4029,7 +4025,7 @@ personalData = [];
 query = "mode=personal";
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Lent to Person 2/);
-assert.match(html, /₱250 left/);
+assert.match(html, /₱250 to get back/);
 assert.match(
   html,
   /Lent, still to get back<\/dt><dd[^>]*>₱600</,
@@ -4484,7 +4480,7 @@ assert.deepEqual(
   summaryValues(tree),
   ["100000", "40000", "60000"].map((n) => money.expenseMoney(n, currencies[0])),
 );
-assert.match(renderToStaticMarkup(tree), /You owe/);
+assert.match(renderToStaticMarkup(tree), /You pay/);
 assert.match(renderToStaticMarkup(tree), /Pay to business/);
 assert.match(renderToStaticMarkup(tree), /Expense reimbursement/);
 nodes(tree)
@@ -4505,11 +4501,11 @@ refs = [];
 tree = personal({ showExpenses: true, activityID: "1", ledger: paidLedger });
 assert.equal(
   nodes(tree).filter(
-    (n) => n.type === "h4" && n.props.children === "Owed to you",
+    (n) => n.type === "h4" && n.props.children === "You get back",
   ).length,
   1,
 );
-assert.doesNotMatch(renderToStaticMarkup(tree), /Owed to me:/);
+assert.doesNotMatch(renderToStaticMarkup(tree), /To get back:/);
 const compactReceipt = nodes(tree).find(
   (n) =>
     n.props["aria-label"] ===

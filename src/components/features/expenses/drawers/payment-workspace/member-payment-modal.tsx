@@ -632,7 +632,7 @@ export function MemberPaymentModal(
           )}
           {BigInt(member.receivable_minor) > 0n && (
             <p className="text-sm text-primary">
-              Owed back to {name(user)}: {money(member.receivable_minor)}
+              To get back for {name(user)}: {money(member.receivable_minor)}
             </p>
           )}
           {BigInt(member.credit_minor) > 0n && (

@@ -603,22 +603,25 @@ there and delete it from here. The Figma Screens page shows these designs.
   the URL (`?mode=personal&filter=...`), so details, Prep links, browser Back and
   reload keep the same list; changing mode resets the filter.
 - Group lists every live expense, newest first, including single-person, unassigned
-  and removed-activity costs and ones you have no share in. A pale sea panel shows
-  Group total, Your share, You owe and You're owed per currency, independent of the
-  filter. These cover expenses only: loans and unallocated receipts never reach
+  and removed-activity costs and ones you have no share in. A white bordered panel shows
+  Group total, Your share, You pay and You get back per currency, independent of the
+  filter. Use "You pay" and "You get back" everywhere instead of owe/owed. These cover expenses only: loans and unallocated receipts never reach
   them. Filter chips are All, Needs payment (anyone still owes the business or a
-  person), You owe, Owed to you (including credits to review), and Settled (nothing
+  person), You pay, You get back (including credits to review), and Settled (nothing
   remaining and no credit). Below 768px, Group and Personal filters use one
   full-width dropdown showing the selected filter, instead of wrapping chips.
   Desktop keeps the chips. Choices keep 44px touch targets and filter changes
   retain the URL state. Editors get a sand notice with how many expenses need
   payment and how many have no payer or planned coverer; Show selects Needs payment.
   Others see "You can view group expenses but can’t change them."
-- A Group row labels the cost date and shows the category, title, activity or
-  Prep context, payer, people, total, your share, your own status before the
-  group's, and payment progress. Progress adds up settled share amounts; only fully settled people count
-  in "2 of 4 paid", and "paid back" means the business is fully paid. Below 768px the
-  category is a plain icon, the date leads the detail line, and the bar is dropped.
+- Group and Personal rows are a bordered card with dividers from 768px. Below that
+  they sit directly on the page with no card, lined up with the page padding. A row uses two sizes: 15px for the name and amount, 13px
+  for the rest. A Group row shows the category, title (two lines at most), total, and
+  your own status before the group's. From 768px it adds the cost date, Prep context,
+  payer, people and a payment progress column. Progress adds up settled share amounts,
+  and "paid back" means the business is fully paid. Below 768px a row is two lines: the
+  date leads the detail line and progress is left to the details view. A cost without an
+  activity says nothing in its place.
   The whole row opens details; editors also get a ⋯ menu (popover, or a sheet on
   phones) with Record a payment, Edit expense and Delete. Other roles see a chevron.
 - Group details is the payments drawer (tall sheet on mobile) with the category,
@@ -632,18 +635,19 @@ there and delete it from here. The Figma Screens page shows these designs.
 - Personal shows your share of group expenses, private expenses (visible only to
   their creator), and money you lent. Group costs with no share for you stay out
   of this list. Shared rows show your share as their amount and open the Group
-  details. A sand panel shows Your spending (private amounts plus group shares)
+  details. A matching white panel shows Your spending (private amounts plus group shares)
   and Lent, still to get back per currency; lending is never spending. Filters
   are All, Expenses and Lent. Desktop
   has Money I lent and Add expense; mobile has a floating Add pill that opens both
-  choices as a sheet. Viewers manage private expenses but cannot lend, so their pill
+  choices as a sheet. In both modes the pill folds to its icon while scrolling down and
+  opens again on the way up (no animation with reduced motion). Viewers manage private expenses but cannot lend, so their pill
   opens the expense form directly. The private form has a name, amount, optional
   activity and date, and says "Only you can see personal expenses." A private expense
   keeps its last activity title, marked "(removed)", once that link is gone. Loan
   details offer Record repayment and, before any repayment, Remove. Money lent
   always needs an activity.
 - Balances and history, under either list, opens a drawer with money you borrowed,
-  reimbursements owed to you, repayment history with receipt corrections and
+  reimbursements you get back, repayment history with receipt corrections and
   reversals, and unallocated or reversed receipts. Viewers read it only.
 - Activity pickers on this page are one searchable list grouped by trip day.
 - Private expenses and the shared ledger load separately: either half of Personal
@@ -664,8 +668,8 @@ there and delete it from here. The Figma Screens page shows these designs.
   All expenses. Paid means the settled
   part of the signed-in person's expense shares, not their cash outlay or loans.
   Keep currencies separate and credits explicitly labeled for review.
-  My Expenses opens with Your share, Paid and To pay in a pale sea card. You owe
-  and Owed to you are headings over separate bordered cards: the person first,
+  My Expenses opens with Your share, Paid and To pay in a pale sea card. You pay
+  and You get back are headings over separate bordered cards: the person first,
   the reimbursement or loan description below, and the amount aligned
   right. Mark as paid is a compact text action under the amount with a 44px
   minimum touch target. Business balances show the expense and "Pay to business"

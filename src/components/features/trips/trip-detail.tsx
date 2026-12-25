@@ -215,7 +215,7 @@ export function TripDetail({
           pending={me.isFetching}
         />
       )}
-      <header className="planning-header flex flex-col gap-3 [&>nav]:order-first [&>nav]:w-full [&>nav]:items-center has-[.trip-summary]:gap-6 md:mb-3 lg:has-[.trip-summary]:mb-0">
+      <header className="planning-header flex flex-col gap-3 [&>nav]:order-first [&>nav]:w-full [&>nav]:items-center max-lg:has-[.trip-summary]:gap-6 md:mb-3 lg:has-[.trip-summary]:mb-0">
         <div className="min-w-0 flex-1">
           {view ? (
             <div className="trip-summary-compact [display:grid] [gap:0.25rem] [overflow-wrap:anywhere] [&_h1]:[font-size:1.25rem] [&_h1]:[line-height:1.25] [&_h1]:[font-weight:600] [&_h1]:[letter-spacing:-0.025em] [&_p]:[font-size:0.8125rem] [&_p]:[color:var(--muted-foreground)]">

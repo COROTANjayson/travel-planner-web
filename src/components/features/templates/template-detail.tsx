@@ -150,7 +150,7 @@ function Loaded({ template: t }: { template: TripTemplate }) {
   );
 
   return (
-    <article className="template-detail mx-auto w-full max-w-[1108px] space-y-[72px] md:space-y-14">
+    <article className="template-detail mx-auto w-full max-w-[1108px] space-y-[72px] md:space-y-10">
       <div className="space-y-2">
         <div
           className="sticky top-0 z-30 -mx-5 flex items-center gap-1 pt-[env(safe-area-inset-top,0px)] pr-3 pl-2 md:hidden"
@@ -180,17 +180,26 @@ function Loaded({ template: t }: { template: TripTemplate }) {
           Back to templates
         </Button>
         <header
-          className="relative -mx-5 -mt-2 overflow-hidden px-5 pt-4 pb-[184px] md:mx-0 md:mt-0 md:rounded-3xl md:pt-10 md:pr-10 md:pb-11 md:pl-11"
+          className="relative -mx-5 -mt-2 overflow-hidden px-5 pt-4 pb-[184px] md:mx-0 md:mt-0 md:rounded-3xl md:px-8 md:pt-7 md:pb-8"
           style={{ background: coverSky(kind) }}
         >
-          <TemplateScene kind={kind} scale={0.92} className="md:hidden" />
-          <TemplateScene kind={kind} scale={1.3} className="max-md:hidden" />
+          <TemplateScene
+            kind={kind}
+            scale={0.92}
+            className="md:max-xl:hidden"
+          />
+          {/* Smaller on narrow desktops, so the drawing stays clear of the text. */}
+          <TemplateScene
+            kind={kind}
+            scale={0.6}
+            className="max-md:hidden xl:hidden"
+          />
           {t.is_mine && (
-            <span className="absolute top-8 right-8 max-md:hidden">
+            <span className="absolute top-5 right-5 max-md:hidden">
               <OwnerMenu template={t} />
             </span>
           )}
-          <div className="relative flex max-w-[560px] flex-col gap-5 md:gap-[18px]">
+          <div className="relative flex max-w-[560px] flex-col gap-5 md:max-w-[600px] md:gap-3">
             <div className="flex items-center justify-between gap-3">
               {t.is_mine ? (
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-[13px] leading-[18px] font-semibold">
@@ -219,11 +228,11 @@ function Loaded({ template: t }: { template: TripTemplate }) {
                 </p>
               )}
             </div>
-            <h1 className="max-w-[310px] text-[34px] leading-10 font-semibold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] md:max-w-[430px] md:text-5xl md:leading-[56px]">
+            <h1 className="max-w-[310px] text-[34px] leading-10 font-semibold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] md:max-w-[560px] md:text-4xl md:leading-[42px]">
               {t.name}
             </h1>
             {t.description && (
-              <p className="text-base leading-[25px] whitespace-pre-line [overflow-wrap:anywhere] md:text-lg md:leading-7">
+              <p className="text-base leading-[25px] whitespace-pre-line [overflow-wrap:anywhere]">
                 {t.description}
               </p>
             )}
@@ -257,7 +266,7 @@ function Loaded({ template: t }: { template: TripTemplate }) {
         <div className="flex items-center justify-between gap-3">
           <h2
             id="template-glance"
-            className="text-[23px] leading-[30px] font-semibold tracking-[-0.02em] md:text-[26px] md:leading-[34px]"
+            className="text-[23px] leading-[30px] font-semibold tracking-[-0.02em] md:text-[22px]"
           >
             The trip at a glance
           </h2>

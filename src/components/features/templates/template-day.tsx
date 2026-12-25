@@ -223,7 +223,7 @@ function PlanRow({
         className={cn(
           "min-w-0 flex-1 space-y-[7px] md:space-y-1",
           last ? "" : "pb-10 md:pb-7",
-          main ? "md:pt-1.5" : "pt-px",
+          main ? "md:pt-[11px]" : "pt-px",
         )}
       >
         <p className="text-sm leading-5 md:hidden">
@@ -237,7 +237,7 @@ function PlanRow({
           className={cn(
             "font-semibold [overflow-wrap:anywhere]",
             main
-              ? "text-[22px] leading-7 tracking-[-0.025em] md:text-[28px] md:leading-9"
+              ? "text-[22px] leading-7 tracking-[-0.025em] md:text-lg md:leading-[26px] md:tracking-[-0.01em]"
               : "text-[17px] leading-[26px] tracking-[-0.01em] md:text-lg",
           )}
         >
@@ -315,7 +315,7 @@ function FreeDay({ solo }: { solo: boolean }) {
   );
 }
 
-/** The chosen day's plans in time order, its main plan drawn larger. */
+/** The chosen day's plans in time order, its main plan marked larger. */
 export function DayView({
   template,
   days,
@@ -339,7 +339,7 @@ export function DayView({
         <h2
           id="template-day-heading"
           tabIndex={-1}
-          className="text-[28px] leading-[34px] font-semibold tracking-[-0.03em] text-primary outline-none md:text-[32px] md:leading-10"
+          className="text-[28px] leading-[34px] font-semibold tracking-[-0.03em] text-primary outline-none md:text-2xl md:leading-8"
         >
           Day {selected + 1}
         </h2>

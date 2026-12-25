@@ -45,7 +45,7 @@ export function BalanceGroups({
     name(d.from_user_id === current.user_id ? d.to_user_id : d.from_user_id);
   return (
     <>
-      {(["To pay", "Owed to me"] as const).map((title) => {
+      {(["To pay", "To get back"] as const).map((title) => {
         const payable = title === "To pay";
         const ownBusiness = business.filter((b) => b.amount > 0n === payable);
         const ownDebts = debts.filter((d) => {
@@ -60,7 +60,7 @@ export function BalanceGroups({
             {!showExpenses && <h4 className="font-semibold">{title}</h4>}
             {!ownBusiness.length && !ownDebts.length && (
               <p className="text-sm text-muted-foreground">
-                {payable ? "Nothing to pay." : "Nothing owed to you."}
+                {payable ? "Nothing to pay." : "Nothing to get back."}
               </p>
             )}
             {codes.map((code) => {
@@ -86,7 +86,7 @@ export function BalanceGroups({
                 >
                   {showExpenses ? (
                     <h4 className={rowTitle}>
-                      {payable ? "You owe" : "Owed to you"}
+                      {payable ? "You pay" : "You get back"}
                     </h4>
                   ) : (
                     <p className="font-semibold tabular-nums">

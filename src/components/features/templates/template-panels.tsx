@@ -24,7 +24,7 @@ function InfoCard({
       <div className="space-y-1.5 pb-6 md:space-y-0.5 md:pb-[18px]">
         <h2
           id={id}
-          className="text-[23px] leading-[30px] font-semibold tracking-[-0.02em] md:text-[26px] md:leading-[34px]"
+          className="text-[23px] leading-[30px] font-semibold tracking-[-0.02em] md:text-[22px]"
         >
           {title}
         </h2>
@@ -49,7 +49,7 @@ function InfoRow({
   end?: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-4 border-t border-border py-[22px] md:gap-3.5 md:py-3.5">
+    <li className="flex items-center gap-4 border-t border-border py-[22px] md:gap-3.5 md:py-2.5">
       {mark}
       <div className="min-w-0 flex-1 space-y-1 md:space-y-0">
         <p className="text-[17px] leading-[25px] font-semibold [overflow-wrap:anywhere]">
@@ -130,7 +130,7 @@ export function CostPanel({ template }: { template: TripTemplate }) {
       <InfoRow
         title="Total per person"
         end={
-          <span className="text-right text-2xl leading-[34px] font-semibold tracking-[-0.02em] text-primary tabular-nums [overflow-wrap:anywhere] md:text-[26px]">
+          <span className="text-right text-2xl leading-[34px] font-semibold tracking-[-0.02em] text-primary tabular-nums [overflow-wrap:anywhere]">
             {costEachLabel(template.cost_each)}
           </span>
         }

@@ -144,12 +144,20 @@ export function ExpenseListLoading({ label }: { label: string }) {
   );
 }
 
+/** A card from md up; on phones rows sit straight on the page, lined up with its padding. */
 export const expenseListClass =
-  "overflow-hidden rounded-[16px] border bg-card [&>li+li]:border-t";
+  "md:overflow-hidden md:rounded-[16px] md:border md:bg-card [&>li+li]:border-t";
+
+/** One row's two sizes: 15px for the name and amount, 13px for everything else. */
+export const rowNameClass = "line-clamp-2 text-[15px] leading-5 font-medium";
+export const rowAmountClass =
+  "text-[15px] leading-5 font-semibold tabular-nums";
+export const rowDetailClass = "text-[13px] leading-5 text-muted-foreground";
+export const rowStatusClass = "text-[13px] leading-5 font-medium tabular-nums";
 
 /** Covers the row so the whole row opens its details; other controls sit above it. */
 export const rowButtonClass =
-  "absolute inset-0 cursor-pointer outline-none hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset max-md:scroll-mt-[calc(var(--app-top)+12px)] max-md:scroll-mb-[calc(var(--app-bottom)+12px)]";
+  "absolute -inset-x-2 inset-y-0 cursor-pointer rounded-xl md:inset-x-0 md:rounded-none outline-none hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset max-md:scroll-mt-[calc(var(--app-top)+12px)] max-md:scroll-mb-[calc(var(--app-bottom)+12px)]";
 
 /** "Nov" over "13" beside a row from md up. */
 export function RowDate({ date }: { date: string }) {
@@ -157,7 +165,7 @@ export function RowDate({ date }: { date: string }) {
   return (
     <time
       dateTime={date}
-      className="hidden w-9 text-center text-[13px] leading-5 text-muted-foreground [grid-area:date] md:block"
+      className="hidden w-9 text-[13px] leading-5 text-muted-foreground md:block"
     >
       {month}
       <br />

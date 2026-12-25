@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { PlaceCandidate } from "@/lib/places";
-import { MapPinIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { fieldRequired } from "@/components/shared/field-required";
 
 export function DestinationSearch({
@@ -37,7 +37,6 @@ export function DestinationSearch({
 }) {
   const chosen = destination && !changing && (
     <div className="flex items-center gap-4">
-      <MapPinIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1 space-y-1 text-sm [overflow-wrap:anywhere]">
         <div className="text-lg font-medium">{destination.name}</div>
         <p className="text-muted-foreground">
@@ -96,7 +95,7 @@ export function DestinationSearch({
             <Button
               type="button"
               variant="outline"
-              className="relative min-h-12 rounded-l-none rounded-r-lg focus-visible:z-10"
+              className="relative min-h-12 rounded-l-none rounded-r-lg focus-visible:z-10 md:min-h-11"
               disabled={searchPending}
               onClick={() => void search()}
             >
@@ -140,10 +139,6 @@ export function DestinationSearch({
                       className="h-auto min-h-11 w-full justify-start rounded-none px-3 py-2.5 text-left whitespace-normal hover:bg-secondary"
                       onClick={() => void choose(candidate)}
                     >
-                      <MapPinIcon
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-primary"
-                      />
                       <span className="min-w-0 flex-1 break-words">
                         <strong className="block font-medium">
                           {candidate.name}
