@@ -119,7 +119,7 @@ export function ClosingBanner({
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <h2
           id="template-when"
-          className="text-[25px] leading-8 font-semibold tracking-[-0.025em] md:text-[34px] md:leading-[44px]"
+          className="text-[25px] leading-8 font-semibold tracking-[-0.025em] md:text-[22px] md:leading-[30px]"
         >
           When do you want to go?
         </h2>

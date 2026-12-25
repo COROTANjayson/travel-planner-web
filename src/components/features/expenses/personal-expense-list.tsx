@@ -5,8 +5,12 @@ import { CategoryBadge } from "@/components/features/itinerary/category-badge";
 import {
   activityPlace,
   expenseListClass,
-  RowDate,
+  rowAmountClass,
   rowButtonClass,
+  RowDate,
+  rowDetailClass,
+  rowNameClass,
+  rowStatusClass,
 } from "@/components/features/expenses/expense-list-parts";
 import { monthDay } from "@/lib/activity-time";
 import type { PersonalRow } from "@/lib/expense-views";
@@ -17,7 +21,7 @@ type Money = (amount: string | bigint, currency: string) => string;
 
 export const loanStatus = (left: bigint, currency: string, money: Money) =>
   left > 0n
-    ? `${money(left, currency)} left`
+    ? `${money(left, currency)} to get back`
     : left < 0n
       ? "Credit for review"
       : "Paid back";
@@ -40,13 +44,16 @@ export function PersonalExpenseList({
       {rows.map((row) => {
         const { record } = row;
         const { month, day } = monthDay(row.date);
-        const place = activityPlace(record, activities);
-        const loan = row.kind === "loan";
-        const open = loan && row.left !== 0n;
+        const open = row.kind === "loan" && row.left !== 0n;
+        const detail =
+          row.kind === "loan"
+            ? `Lent to ${name(row.record.to_user_id)}`
+            : (record.activity_id || record.activity_name) &&
+              activityPlace(record, activities);
         return (
           <li
             key={`${row.kind}-${record.id}`}
-            className="relative grid grid-cols-[40px_minmax(0,1fr)_fit-content(45%)] items-center gap-x-3 px-3.5 py-3 [grid-template-areas:'icon_text_money'] [overflow-wrap:anywhere] md:grid-cols-[36px_40px_minmax(0,1fr)_fit-content(40%)_16px] md:p-4 md:[grid-template-areas:'date_icon_text_money_action']"
+            className="relative grid grid-cols-[40px_minmax(0,1fr)_fit-content(45%)] items-center gap-x-3 py-3.5 [overflow-wrap:anywhere] md:px-4 md:grid-cols-[36px_40px_minmax(0,1fr)_fit-content(40%)_16px]"
           >
             <button
               type="button"
@@ -60,48 +67,38 @@ export function PersonalExpenseList({
             <CategoryBadge
               category={categoryOf(record, activities)}
               iconOnly
-              className="pointer-events-none size-10! [grid-area:icon]"
+              className="pointer-events-none size-10!"
             />
-            <span className="pointer-events-none grid gap-0.5 [grid-area:text]">
-              <span className="text-[15px] leading-5 font-semibold md:text-base md:leading-[22px]">
-                {record.description}
-              </span>
-              <span className="text-[13px] leading-5 text-muted-foreground">
+            <span className="pointer-events-none grid min-w-0 gap-0.5">
+              <span className={rowNameClass}>{record.description}</span>
+              <span className={`max-md:truncate ${rowDetailClass}`}>
                 <span className="md:hidden">
-                  {month} {day} ·{" "}
+                  {month} {day}
+                  {detail && " · "}
                 </span>
-                {row.kind === "loan" ? (
-                  `Lent to ${name(row.record.to_user_id)}`
-                ) : row.kind === "shared" ? (
-                  `${place} · Shared expense`
-                ) : (
-                  <>
-                    {place}
-                    <span className="max-md:hidden"> · Only you</span>
-                  </>
-                )}
+                {detail}
               </span>
             </span>
-            <span className="pointer-events-none grid gap-0.5 text-right tabular-nums [grid-area:money]">
-              <span className="text-[15px] leading-5 font-semibold md:text-base md:leading-[22px]">
+            <span className="pointer-events-none grid min-w-0 gap-0.5 text-right">
+              <span className={rowAmountClass}>
                 {money(
                   row.kind === "shared" ? row.share : record.amount_minor,
                   record.currency,
                 )}
               </span>
               <span
-                className={`text-xs leading-5 font-semibold ${open ? "text-primary" : "text-muted-foreground"}`}
+                className={`${rowStatusClass} ${open ? "text-primary" : "text-muted-foreground"}`}
               >
                 {row.kind === "loan"
                   ? loanStatus(row.left, record.currency, money)
                   : row.kind === "shared"
                     ? "Your share"
-                    : "Personal"}
+                    : "Only you"}
               </span>
             </span>
             <CaretRightIcon
               aria-hidden="true"
-              className="pointer-events-none hidden size-4 text-muted-foreground [grid-area:action] md:block"
+              className="pointer-events-none hidden size-4 text-muted-foreground md:block"
             />
           </li>
         );

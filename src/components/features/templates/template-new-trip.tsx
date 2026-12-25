@@ -10,10 +10,8 @@ import { toast } from "sonner";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  CompassIcon,
   SunIcon,
   UserIcon,
-  UsersIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { ApiError } from "@/lib/api";
@@ -50,14 +48,12 @@ const dayCount = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 /** The New trip card: heading, fields, then the action bar. */
 export function NewTripCard({
   top,
-  icon,
   title,
   lead,
   children,
   headingRef,
 }: {
   top: ReactNode;
-  icon: ReactNode;
   title: string;
   lead: string;
   children: ReactNode;
@@ -70,9 +66,6 @@ export function NewTripCard({
         <span className="font-semibold">New trip</span>
       </div>
       <div className="space-y-3">
-        <span className="grid size-12 place-items-center rounded-full bg-secondary text-primary">
-          {icon}
-        </span>
         <h1
           ref={headingRef}
           tabIndex={-1}
@@ -268,7 +261,6 @@ function Steps({
             <XIcon aria-hidden="true" />
           </Button>
         }
-        icon={<CompassIcon className="size-[22px]" aria-hidden="true" />}
         title="When are you going?"
         lead="Pick your first day. We’ll fit the whole plan to your dates."
       >
@@ -353,7 +345,6 @@ function Steps({
           <ArrowLeftIcon aria-hidden="true" />
         </Button>
       }
-      icon={<UsersIcon className="size-[22px]" aria-hidden="true" />}
       title="Who’s coming?"
       lead="Optional. You can also invite people later."
     >

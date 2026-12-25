@@ -25,7 +25,7 @@ import type { ActivityLedger } from "@/lib/expenses";
 import type { Activity } from "@/lib/itinerary";
 import { categoryOf } from "@/lib/expense-views";
 
-/** What you owe or are owed on one expense, one line per person or business. */
+/** What you pay or get back on one expense, one line per person or business. */
 function balances(
   cost: Context["cost"],
   ledger: ActivityLedger,
@@ -36,10 +36,10 @@ function balances(
   const mine = memberPaymentState(cost, ledger, me);
   const lines: string[] = [];
   if (mine.business > 0n)
-    lines.push(`You owe ${money(mine.business)} to the business`);
+    lines.push(`You pay ${money(mine.business)} to the business`);
   for (const d of mine.debts)
     if (BigInt(d.amount_minor) > 0n)
-      lines.push(`You owe ${money(d.amount_minor)} to ${name(d.to_user_id)}`);
+      lines.push(`You pay ${money(d.amount_minor)} to ${name(d.to_user_id)}`);
   for (const d of ledger.debts)
     if (
       d.to_user_id === me &&
@@ -49,9 +49,9 @@ function balances(
     ) {
       const left = BigInt(d.amount_minor);
       if (left > 0n)
-        lines.push(`${name(d.from_user_id)} owes you ${money(left)}`);
+        lines.push(`You get back ${money(left)} from ${name(d.from_user_id)}`);
       if (left < 0n)
-        lines.push(`You owe ${money(-left)} back to ${name(d.from_user_id)}`);
+        lines.push(`You pay ${money(-left)} back to ${name(d.from_user_id)}`);
     }
   if (mine.credit > 0n)
     lines.push(`You have ${money(mine.credit)} credit to review`);

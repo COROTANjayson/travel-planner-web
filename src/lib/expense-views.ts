@@ -13,8 +13,8 @@ import type { PersonalExpense } from "./personal-expenses";
 export const groupFilters = {
   all: "All",
   payment: "Needs payment",
-  owe: "You owe",
-  owed: "Owed to you",
+  owe: "You pay",
+  owed: "You get back",
   settled: "Settled",
 } as const;
 export type GroupFilter = keyof typeof groupFilters;
