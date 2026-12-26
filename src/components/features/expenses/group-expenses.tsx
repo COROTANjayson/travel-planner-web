@@ -7,12 +7,13 @@ import { DeleteExpenseDialog } from "@/components/features/expenses/dialogs/dele
 import { ExpenseEditorDialog } from "@/components/features/expenses/dialogs/expense-editor-dialog";
 import { ExpenseCostEditor } from "@/components/features/expenses/drawers/cost-editor/expense-cost-editor";
 import { GroupExpenseDetails } from "@/components/features/expenses/drawers/group-expense-details";
+import { MemberBalanceDetails } from "@/components/features/expenses/drawers/member-balance-details";
 import type { Screen } from "@/components/features/expenses/drawers/payment-workspace/expense-payment-workspace";
 import {
   activityPlace,
   ExpenseEmpty,
   ExpenseFilters,
-  filterChipClass,
+  balancesChipClass,
 } from "@/components/features/expenses/expense-list-parts";
 import {
   ExpensesHeading,
@@ -20,7 +21,6 @@ import {
 } from "@/components/features/expenses/mode-switch";
 import { GroupExpenseList } from "@/components/features/expenses/group-expense-list";
 import { BalancesList } from "@/components/features/expenses/balances-list";
-import { SummaryPanel } from "@/components/features/expenses/summary-panel";
 import { useAddPill } from "@/components/features/expenses/add-pill";
 import type {
   Context,
@@ -88,12 +88,17 @@ export function GroupExpenses({
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [revision, setRevision] = useState(0);
   const [balances, setBalances] = useState(false);
+  const [balance, setBalance] = useState<{
+    user: number;
+    currency: string;
+  } | null>(null);
   const [localError, setLocalError] = useState<Error | null>(null);
   const key = useRef("");
   const trigger = useRef<HTMLElement | null>(null);
   // A deleted row can still be in the page while its dialog closes.
   const removed = useRef(0);
   const selectedFilter = useRef<HTMLButtonElement | null>(null);
+  const seeBalances = useRef<HTMLButtonElement | null>(null);
   const people = tripPeople(ledger.people, participants);
   const name = (id: number) =>
     expenseName(people.find((p) => p.user_id === id));
@@ -187,7 +192,7 @@ export function GroupExpenses({
     setOpen(null);
     setDeleting(null);
   }
-  const add = (className?: string, outline = false) =>
+  const add = (label: string, className?: string, outline = false) =>
     isEditor && (
       <Button
         variant={outline ? "outline" : "default"}
@@ -195,7 +200,7 @@ export function GroupExpenses({
         onClick={() => edit()}
       >
         <PlusIcon aria-hidden="true" />
-        Add group expense
+        {label}
       </Button>
     );
   return (
@@ -204,50 +209,61 @@ export function GroupExpenses({
         headingRef={headingRef}
         mode="group"
         onModeChange={onModeChange}
-      >
-        {add()}
-      </ExpensesHeading>
+        label="Group totals"
+        groups={
+          all.length
+            ? groupTotals(ledger, me).map((t) => ({
+                currency: t.currency,
+                cells: [
+                  [
+                    "Balance",
+                    money(t.balance, t.currency),
+                    undefined,
+                    t.balance > 0n
+                      ? `${money(t.vendors, t.currency)} to vendors · ${money(t.members, t.currency)} to members`
+                      : "",
+                  ],
+                  ["Total expenses", money(t.total, t.currency)],
+                  ["Total paid", money(t.paid, t.currency)],
+                  ["Your share", money(t.share, t.currency)],
+                ],
+              }))
+            : []
+        }
+      />
       {errors}
-      {all.length > 0 && (
-        <SummaryPanel
-          label="Group totals"
-          groups={groupTotals(ledger, me).map((t) => ({
-            currency: t.currency,
-            cells: [
-              ["Group total", money(t.total, t.currency)],
-              ["Your share", money(t.share, t.currency)],
-              ["You owe", money(t.owe, t.currency), "owe"],
-              ["Owed to you", money(t.owed, t.currency), "owed"],
-            ],
-          }))}
-        />
-      )}
-      {all.length > 0 && (
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <ExpenseFilters
-              options={groupFilters}
-              value={filter}
-              onChange={(next) => {
-                setBalances(false);
-                setFilter(next);
-              }}
-              selectedRef={selectedFilter}
-              inactive={balances}
-              counts={counts}
-            />
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            aria-pressed={balances}
-            className={`shrink-0 ${filterChipClass}`}
-            onClick={() => setBalances((on) => !on)}
-          >
-            See balances
-          </Button>
-        </div>
-      )}
+      <div
+        className={`flex flex-wrap items-center gap-2 ${all.length ? "" : isEditor ? "max-md:hidden" : "hidden"}`}
+      >
+        {all.length > 0 && (
+          <>
+            <div className="min-w-0 max-md:flex-1">
+              <ExpenseFilters
+                options={groupFilters}
+                value={filter}
+                onChange={(next) => {
+                  setBalances(false);
+                  setFilter(next);
+                }}
+                selectedRef={selectedFilter}
+                inactive={balances}
+                counts={counts}
+              />
+            </div>
+            <Button
+              ref={seeBalances}
+              type="button"
+              variant="ghost"
+              aria-pressed={balances}
+              className={balancesChipClass}
+              onClick={() => setBalances((on) => !on)}
+            >
+              See balances
+            </Button>
+          </>
+        )}
+        {add("Add payment", "ml-auto max-md:hidden")}
+      </div>
       <p role="status" className="sr-only">
         {all.length > 0 &&
           `${rows.length} of ${all.length} group expenses shown`}
@@ -262,6 +278,7 @@ export function GroupExpenses({
           name={name}
           money={money}
           me={me}
+          onOpen={(user, currency) => setBalance({ user, currency })}
         />
       ) : rows.length ? (
         <GroupExpenseList
@@ -296,7 +313,7 @@ export function GroupExpenses({
         <ExpenseEmpty
           title="No group expenses yet"
           detail="Add costs the group shares, like tours, rooms and transfers."
-          action={add(undefined, true)}
+          action={add("Add group expense", undefined, true)}
         />
       )}
       {isEditor && (
@@ -305,6 +322,25 @@ export function GroupExpenses({
             {pill.content}
           </Button>
         </div>
+      )}
+      {balance && (
+        <MemberBalanceDetails
+          {...context}
+          user={balance.user}
+          currency={balance.currency}
+          ledger={ledger}
+          currencies={currencies}
+          name={name}
+          money={money}
+          isEditor={isEditor}
+          onBack={() => setBalance(null)}
+          // The row leaves the list once that balance is settled.
+          finalFocus={() =>
+            document.querySelector<HTMLElement>(
+              `[data-balance-row="${balance.user}-${balance.currency}"]`,
+            ) ?? seeBalances.current
+          }
+        />
       )}
       {opened && (
         <GroupExpenseDetails

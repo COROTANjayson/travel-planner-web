@@ -89,7 +89,7 @@ async function addTask(page, t) {
 }
 
 async function addExpense(page, e) {
-  await page.getByRole("button", { name: "Add group expense" }).first().click();
+  await page.getByRole("button", { name: "Add payment" }).first().click();
   const d = page.getByRole("dialog", { name: "Add group expense" });
   await d.getByRole("combobox", { name: /Activity/ }).fill(e.activity);
   await page

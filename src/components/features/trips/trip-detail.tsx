@@ -222,8 +222,29 @@ export function TripDetail({
       )}
       <header className="planning-header flex flex-col gap-3 [&>nav]:order-first [&>nav]:w-full [&>nav]:items-center max-lg:has-[.trip-summary]:gap-6 md:mb-3 lg:has-[.trip-summary]:mb-0">
         <div className="min-w-0 flex-1">
-          {view ? (
-            <div className="trip-summary-compact [display:grid] [gap:0.25rem] [overflow-wrap:anywhere] [&_h1]:[font-size:1.25rem] [&_h1]:[line-height:1.25] [&_h1]:[font-weight:600] [&_h1]:[letter-spacing:-0.025em] [&_p]:[font-size:0.8125rem] [&_p]:[color:var(--muted-foreground)]">
+          {expenseView ? (
+            <div className="grid gap-1 [overflow-wrap:anywhere]">
+              {/* Screen readers get this from the page's own "Expenses" heading. */}
+              <p
+                aria-hidden="true"
+                className="text-2xl leading-8 font-semibold tracking-[-0.02em] max-md:hidden"
+              >
+                Expenses
+              </p>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] text-muted-foreground md:text-sm">
+                <h1 className="text-xl leading-6 font-semibold tracking-[-0.025em] text-foreground max-md:basis-full md:text-sm md:font-medium md:tracking-normal">
+                  {trip.data.name}
+                </h1>
+                <span aria-hidden="true" className="max-md:hidden">
+                  ·
+                </span>
+                <p>
+                  {formatTripDates(trip.data.start_date, trip.data.end_date)}
+                </p>
+              </div>
+            </div>
+          ) : view ? (
+            <div className="trip-summary-compact [display:flex] [flex-wrap:wrap] [align-items:baseline] [gap:0.25rem_0.75rem] [overflow-wrap:anywhere] [&_h1]:[font-size:1.25rem] [&_h1]:[line-height:1.25] [&_h1]:[font-weight:600] [&_h1]:[letter-spacing:-0.025em] [&_p]:[font-size:0.8125rem] [&_p]:[color:var(--muted-foreground)]">
               <h1>{trip.data.name}</h1>
               <p>{formatTripDates(trip.data.start_date, trip.data.end_date)}</p>
             </div>

@@ -8,11 +8,12 @@ import { ExpenseEditorDialog } from "@/components/features/expenses/dialogs/expe
 import { MarkAsPaidDialog } from "@/components/features/expenses/dialogs/mark-as-paid-dialog";
 import { PersonalExpenseDialog } from "@/components/features/expenses/dialogs/personal-expense-dialog";
 import { LoanDetails } from "@/components/features/expenses/drawers/loan-details";
+import { PersonBalanceDetails } from "@/components/features/expenses/drawers/person-balance-details";
 import { PersonalExpenseDetails } from "@/components/features/expenses/drawers/personal-expense-details";
 import {
   ExpenseEmpty,
   ExpenseFilters,
-  filterChipClass,
+  balancesChipClass,
 } from "@/components/features/expenses/expense-list-parts";
 import {
   ExpensesHeading,
@@ -20,7 +21,6 @@ import {
 } from "@/components/features/expenses/mode-switch";
 import { PersonalExpenseList } from "@/components/features/expenses/personal-expense-list";
 import { BalancesList } from "@/components/features/expenses/balances-list";
-import { SummaryPanel } from "@/components/features/expenses/summary-panel";
 import { useAddPill } from "@/components/features/expenses/add-pill";
 import type {
   Context,
@@ -28,6 +28,7 @@ import type {
 } from "@/components/features/expenses/use-finance";
 import { OptionsMenu } from "@/components/shared/options-menu";
 import { Button } from "@/components/ui/button";
+import { personalTotals } from "@/lib/activity-expenses";
 import { ApiError } from "@/lib/api";
 import {
   counterpartBalances,
@@ -112,6 +113,10 @@ export function PersonalExpenses({
   const [debt, setDebt] = useState<Debt | null>(null);
   const [revision, setRevision] = useState(0);
   const [balances, setBalances] = useState(false);
+  const [balance, setBalance] = useState<{
+    user: number;
+    currency: string;
+  } | null>(null);
   const [localError, setLocalError] = useState<Error | null>(null);
   const key = useRef("");
   const receiptKey = useRef("");
@@ -120,6 +125,7 @@ export function PersonalExpenses({
   // A deleted row can still be in the page while its dialog closes.
   const removed = useRef("");
   const selectedFilter = useRef<HTMLButtonElement | null>(null);
+  const seeBalances = useRef<HTMLButtonElement | null>(null);
   const addPill = useRef<HTMLButtonElement | null>(null);
   const people = tripPeople(ledger.people, participants);
   const name = (id: number) =>
@@ -213,13 +219,16 @@ export function PersonalExpenses({
     setOpenKey("");
     setRemoving(null);
   }
-  function receive(loan: Loan) {
-    const found = ledger.debts.find((d) => d.loan_id === loan.id);
-    if (!canLend || !found || found.to_user_id !== me) return;
+  function receiveDebt(found: Debt) {
+    if (!canLend || found.to_user_id !== me) return;
     trigger.current = document.activeElement as HTMLElement;
     loans.reset();
     receiptKey.current = crypto.randomUUID();
     setDebt(found);
+  }
+  function receive(loan: Loan) {
+    const found = ledger.debts.find((d) => d.loan_id === loan.id);
+    if (found) receiveDebt(found);
   }
   const canRemove = (loan: Loan) =>
     canLend &&
@@ -230,8 +239,61 @@ export function PersonalExpenses({
         headingRef={headingRef}
         mode="personal"
         onModeChange={onModeChange}
+        label="Personal totals"
+        groups={personalSummary(all).map((t) => ({
+          currency: t.currency,
+          cells: [
+            ["Total expenses", money(t.spent, t.currency)],
+            // Both need the shared ledger, so they go when it couldn't load.
+            ...(loaded
+              ? ([
+                  ["Owed to you", money(t.lent, t.currency), "owed"],
+                  [
+                    "To pay",
+                    money(
+                      personalTotals(ledger, me, t.currency).remaining,
+                      t.currency,
+                    ),
+                    "owe",
+                  ],
+                ] as [string, string, "owe" | "owed"][])
+              : []),
+          ],
+        }))}
+      />
+      {errors}
+      <div
+        className={`flex flex-wrap items-center gap-2 ${all.length ? "" : "max-md:hidden"}`}
       >
-        <div className="flex flex-wrap gap-2">
+        {all.length > 0 && (
+          <>
+            <div className="min-w-0 max-md:flex-1">
+              <ExpenseFilters
+                options={personalFilters}
+                value={filter}
+                onChange={(next) => {
+                  setBalances(false);
+                  setFilter(next);
+                }}
+                selectedRef={selectedFilter}
+                inactive={balances && !!loaded}
+              />
+            </div>
+            {loaded && (
+              <Button
+                ref={seeBalances}
+                type="button"
+                variant="ghost"
+                aria-pressed={balances}
+                className={balancesChipClass}
+                onClick={() => setBalances((on) => !on)}
+              >
+                See balances
+              </Button>
+            )}
+          </>
+        )}
+        <div className="ml-auto flex flex-wrap gap-2 max-md:hidden">
           {canLend && (
             <Button variant="outline" onClick={() => lend()}>
               <UserIcon aria-hidden="true" />
@@ -243,62 +305,7 @@ export function PersonalExpenses({
             Add expense
           </Button>
         </div>
-      </ExpensesHeading>
-      {errors}
-      {all.length > 0 && (
-        <SummaryPanel
-          label="Personal totals"
-          groups={personalSummary(all).map((t) => ({
-            currency: t.currency,
-            cells: [
-              ...(expenses || loaded
-                ? [
-                    ["Your spending", money(t.spent, t.currency)] as [
-                      string,
-                      string,
-                    ],
-                  ]
-                : []),
-              ...(loaded
-                ? [
-                    ["Owed to you", money(t.lent, t.currency), "owed"] as [
-                      string,
-                      string,
-                      "owed",
-                    ],
-                  ]
-                : []),
-            ],
-          }))}
-        />
-      )}
-      {all.length > 0 && (
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <ExpenseFilters
-              options={personalFilters}
-              value={filter}
-              onChange={(next) => {
-                setBalances(false);
-                setFilter(next);
-              }}
-              selectedRef={selectedFilter}
-              inactive={balances && !!loaded}
-            />
-          </div>
-          {loaded && (
-            <Button
-              type="button"
-              variant="ghost"
-              aria-pressed={balances}
-              className={`shrink-0 ${filterChipClass}`}
-              onClick={() => setBalances((on) => !on)}
-            >
-              See balances
-            </Button>
-          )}
-        </div>
-      )}
+      </div>
       <p role="status" className="sr-only">
         {all.length > 0 &&
           `${rows.length} of ${all.length} personal records shown`}
@@ -310,6 +317,7 @@ export function PersonalExpenses({
           name={name}
           money={money}
           me={me}
+          onOpen={(user, currency) => setBalance({ user, currency })}
         />
       ) : rows.length ? (
         <PersonalExpenseList
@@ -414,6 +422,25 @@ export function PersonalExpenses({
           finalFocus={() => focusBack(openKey)}
         />
       )}
+      {balance && loaded && (
+        <PersonBalanceDetails
+          other={balance.user}
+          currency={balance.currency}
+          ledger={ledger}
+          me={me}
+          name={name}
+          money={money}
+          canReceive={canLend}
+          onReceive={receiveDebt}
+          onBack={() => setBalance(null)}
+          // The row leaves the list once that balance is settled.
+          finalFocus={() =>
+            document.querySelector<HTMLElement>(
+              `[data-balance-row="${balance.user}-${balance.currency}"]`,
+            ) ?? seeBalances.current
+          }
+        />
+      )}
       {editing && (
         <PersonalExpenseDialog
           key={editing.record?.id ?? "new"}
@@ -492,7 +519,7 @@ export function PersonalExpenses({
                 )
           }
           receiptKey={receiptKey}
-          backLabel="Back to loan"
+          backLabel={balance ? "Back to balances" : "Back to loan"}
         />
       )}
       {removing && (

@@ -45,20 +45,27 @@ export type ExpenseDetailSlots = {
 };
 /** The modal open over the list: a member's payments or the booking payment. */
 export type Screen = number | "reservation" | null;
-export function ExpensePaymentWorkspace(
-  props: Context & { details?: ExpenseDetailSlots },
-) {
-  const { trip, cost, current, currency, details } = props;
+/** One expense's payments, shared by every view that opens its payment modals. */
+export function usePaymentStatus(tripID: number, costID: number) {
   const read = useApi();
-  const query = useQuery({
-    queryKey: ["trip", trip.id, "expense-status", cost.id],
+  return useQuery({
+    queryKey: ["trip", tripID, "expense-status", costID],
     queryFn: ({ signal }) =>
       read<PaymentStatus>(
-        `/api/v1/trips/${trip.id}/expenses/${cost.id}/payment-status`,
+        `/api/v1/trips/${tripID}/expenses/${costID}/payment-status`,
         { signal },
       ),
     retry: false,
   });
+}
+/** Follows the recorded payments, so an undo or change starts a modal fresh. */
+export const recordedKey = (data: PaymentStatus) =>
+  `${data.payments.map((p) => `${p.id}.${p.version}`).join()}:${data.receipts.map((s) => `${s.id}.${s.version}`).join()}`;
+export function ExpensePaymentWorkspace(
+  props: Context & { details?: ExpenseDetailSlots },
+) {
+  const { trip, cost, current, currency, details } = props;
+  const query = usePaymentStatus(trip.id, cost.id);
   const [screen, setScreen] = useState<Screen>(details?.initialScreen ?? null);
   // The modals sit over this drawer, so they return focus inside it.
   const [opener, setOpener] = useState<HTMLElement | null>(null);
@@ -72,17 +79,13 @@ export function ExpensePaymentWorkspace(
   const money = (value: string) => expenseMoney(value, currency);
   const name = (id: number) =>
     expenseName(data?.people.find((p) => p.user_id === id));
-  // Tapping a member opens their payment modal over this drawer. Its key
-  // follows the recorded payments, so an undo or change starts it fresh.
-  const recordedKey = data
-    ? `${data.payments.map((p) => `${p.id}.${p.version}`).join()}:${data.receipts.map((s) => `${s.id}.${s.version}`).join()}`
-    : "";
+  // Tapping a member opens their payment modal over this drawer.
   const form =
     screen &&
     data &&
     (screen !== "reservation" ? (
       <MemberPaymentModal
-        key={`${screen}:${recordedKey}`}
+        key={`${screen}:${recordedKey(data)}`}
         {...props}
         finalFocus={backToDrawer}
         status={data}

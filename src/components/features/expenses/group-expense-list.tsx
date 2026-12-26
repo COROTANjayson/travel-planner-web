@@ -9,16 +9,14 @@ import {
 import { CategoryBadge } from "@/components/features/itinerary/category-badge";
 import {
   activityPlace,
-  expenseListClass,
+  ExpenseDateList,
   rowAmountClass,
   rowButtonClass,
-  RowDate,
   rowDetailClass,
   rowNameClass,
   rowStatusClass,
 } from "@/components/features/expenses/expense-list-parts";
 import { OptionsMenu } from "@/components/shared/options-menu";
-import { monthDay } from "@/lib/activity-time";
 import type { GroupRow } from "@/lib/expense-views";
 import type { Expense } from "@/lib/expenses";
 import type { Activity } from "@/lib/itinerary";
@@ -28,35 +26,6 @@ type Money = (amount: string | bigint, currency: string) => string;
 
 export const peopleCount = (n: number) =>
   `${n} ${n === 1 ? "person" : "people"}`;
-
-/** Your own state on the expense first, then the group's. */
-export function rowStatus(row: GroupRow, money: Money) {
-  const code = row.expense.currency;
-  if (row.owe > 0n)
-    return { label: "You owe", amount: money(row.owe, code), tone: "owe" };
-  if (row.owed > 0n)
-    return {
-      label: row.owed > row.credit ? "Owed to you" : "Credit for review",
-      amount: money(row.owed, code),
-      tone: "owed",
-    };
-  if (row.needsPayment) return { label: "Needs payment", tone: "payment" };
-  return { label: row.settled ? "Settled" : "Credit for review", tone: "done" };
-}
-
-/** Counts money, like the bar beside it. */
-export function progressText(row: GroupRow, money: Money) {
-  if (row.settled) return "All paid";
-  if (row.noPayer) return "No payer yet";
-  return `${money(row.paid, row.expense.currency)} paid${row.covered ? " back" : ""}`;
-}
-
-const tones: Record<string, string> = {
-  owe: "text-destructive",
-  owed: "text-primary",
-  payment: "text-[#625333]",
-  done: "text-muted-foreground",
-};
 
 export function GroupExpenseList({
   rows,
@@ -82,16 +51,20 @@ export function GroupExpenseList({
   onDelete: (expense: Expense) => void;
 }) {
   return (
-    <ol className={expenseListClass} aria-label="Group expenses">
-      {rows.map((row) => {
+    <ExpenseDateList
+      label="Group expenses"
+      rows={rows}
+      date={(row) => row.expense.incurred_on}
+    >
+      {(row) => {
         const e = row.expense;
-        const { month, day } = monthDay(e.incurred_on);
-        const status = rowStatus(row, money);
+        // What the group still has to pay on it, as the Balance above counts it.
+        const left = row.needsPayment ? row.total - row.paid : 0n;
         const estimate = e.estimate && "Estimate";
         const place =
           (e.activity_id || e.activity_name) && activityPlace(e, activities);
-        // Phones keep to the date and place; the details view has the rest.
-        const short = [`${month} ${day}`, estimate, place];
+        // Phones keep to the place; the details view has the rest.
+        const short = [estimate, place];
         const full = [
           estimate,
           place,
@@ -107,7 +80,7 @@ export function GroupExpenseList({
         return (
           <li
             key={e.id}
-            className="relative grid grid-cols-[40px_minmax(0,1fr)_fit-content(45%)] items-center gap-x-3 py-3.5 [overflow-wrap:anywhere] md:pr-2 md:pl-4 md:grid-cols-[36px_40px_minmax(0,1fr)_120px_152px_44px]"
+            className="relative grid grid-cols-[40px_minmax(0,1fr)_fit-content(45%)] items-center gap-x-3 py-3.5 [overflow-wrap:anywhere] md:grid-cols-[40px_minmax(0,1fr)_fit-content(40%)_44px]"
           >
             <button
               type="button"
@@ -117,7 +90,6 @@ export function GroupExpenseList({
               aria-label={`View ${e.description}`}
               onClick={() => onOpen(e)}
             />
-            <RowDate date={e.incurred_on} />
             <CategoryBadge
               category={categoryOf(e, activities)}
               iconOnly
@@ -132,31 +104,16 @@ export function GroupExpenseList({
                 {full.filter(Boolean).join(" · ")}
               </span>
             </span>
-            <span className="pointer-events-none grid min-w-0 gap-1.5 text-xs leading-4 text-muted-foreground tabular-nums max-md:hidden">
-              <span
-                aria-hidden="true"
-                className="h-1 overflow-hidden rounded-full bg-muted"
-              >
-                <span
-                  className="block h-full rounded-full bg-primary"
-                  style={{
-                    width: `${Number((row.paid * 100n) / row.total)}%`,
-                    minWidth: row.paid > 0n ? 2 : 0,
-                  }}
-                />
-              </span>
-              {progressText(row, money)}
-            </span>
             <span className="pointer-events-none grid min-w-0 gap-0.5 text-right">
               <span className={rowAmountClass}>
-                {money(row.total, e.currency)}
+                {money(left > 0n ? left : row.total, e.currency)}
               </span>
-              <span
-                data-tone={status.tone}
-                className={`${rowStatusClass} ${tones[status.tone]}`}
-              >
-                {status.label}
-                {status.amount && ` ${status.amount}`}
+              <span className={`${rowStatusClass} text-muted-foreground`}>
+                {left > 0n
+                  ? `Total ${money(row.total, e.currency)}`
+                  : row.settled
+                    ? "Settled"
+                    : "Credit for review"}
               </span>
             </span>
             {/* Mobile opens the details view, which holds the same actions. */}
@@ -191,7 +148,7 @@ export function GroupExpenseList({
             </span>
           </li>
         );
-      })}
-    </ol>
+      }}
+    </ExpenseDateList>
   );
 }

@@ -4,15 +4,13 @@ import { CaretRightIcon } from "@phosphor-icons/react";
 import { CategoryBadge } from "@/components/features/itinerary/category-badge";
 import {
   activityPlace,
-  expenseListClass,
+  ExpenseDateList,
   rowAmountClass,
   rowButtonClass,
-  RowDate,
   rowDetailClass,
   rowNameClass,
   rowStatusClass,
 } from "@/components/features/expenses/expense-list-parts";
-import { monthDay } from "@/lib/activity-time";
 import type { PersonalRow } from "@/lib/expense-views";
 import type { Activity } from "@/lib/itinerary";
 import { categoryOf } from "@/lib/expense-views";
@@ -37,13 +35,13 @@ export function PersonalExpenseList({
   onOpen: (row: PersonalRow) => void;
 }) {
   return (
-    <ol className={expenseListClass} aria-label="Personal expenses">
-      {rows.map((row) => {
+    <ExpenseDateList
+      label="Personal expenses"
+      rows={rows}
+      date={(row) => row.date}
+    >
+      {(row) => {
         const { record } = row;
-        const { month, day } = monthDay(row.date);
-        const open =
-          (row.kind === "loan" && row.left !== 0n) ||
-          (row.kind === "shared" && row.owed > 0n);
         const detail =
           row.kind === "loan"
             ? `Lent to ${name(row.record.to_user_id)}`
@@ -52,7 +50,7 @@ export function PersonalExpenseList({
         return (
           <li
             key={`${row.kind}-${record.id}`}
-            className="relative grid grid-cols-[40px_minmax(0,1fr)_fit-content(45%)] items-center gap-x-3 py-3.5 [overflow-wrap:anywhere] md:px-4 md:grid-cols-[36px_40px_minmax(0,1fr)_fit-content(40%)_16px]"
+            className="relative grid grid-cols-[40px_minmax(0,1fr)_fit-content(45%)] items-center gap-x-3 py-3.5 [overflow-wrap:anywhere] md:grid-cols-[40px_minmax(0,1fr)_fit-content(40%)_44px]"
           >
             <button
               type="button"
@@ -62,7 +60,6 @@ export function PersonalExpenseList({
               aria-label={`View ${record.description}`}
               onClick={() => onOpen(row)}
             />
-            <RowDate date={row.date} />
             <CategoryBadge
               category={categoryOf(record, activities)}
               iconOnly
@@ -71,10 +68,6 @@ export function PersonalExpenseList({
             <span className="pointer-events-none grid min-w-0 gap-0.5">
               <span className={rowNameClass}>{record.description}</span>
               <span className={`max-md:truncate ${rowDetailClass}`}>
-                <span className="md:hidden">
-                  {month} {day}
-                  {detail && " · "}
-                </span>
                 {detail}
               </span>
             </span>
@@ -91,9 +84,7 @@ export function PersonalExpenseList({
                   record.currency,
                 )}
               </span>
-              <span
-                className={`${rowStatusClass} ${open ? "text-primary" : "text-muted-foreground"}`}
-              >
+              <span className={`${rowStatusClass} text-muted-foreground`}>
                 {/* While someone owes you, the amount above is what they still owe. */}
                 {row.kind === "loan"
                   ? loanStatus(row.left)
@@ -104,13 +95,13 @@ export function PersonalExpenseList({
                     : "Only you"}
               </span>
             </span>
-            <CaretRightIcon
-              aria-hidden="true"
-              className="pointer-events-none hidden size-4 text-muted-foreground md:block"
-            />
+            {/* The same trailing cell as a Group row's menu, so amounts line up across modes. */}
+            <span className="pointer-events-none grid size-11 place-items-center text-muted-foreground max-md:hidden">
+              <CaretRightIcon aria-hidden="true" className="size-4" />
+            </span>
           </li>
         );
-      })}
-    </ol>
+      }}
+    </ExpenseDateList>
   );
 }

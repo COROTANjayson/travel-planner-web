@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import type { ComponentProps, RefObject } from "react";
 import { UserIcon, UsersIcon } from "@phosphor-icons/react";
+import { SummaryPanel } from "@/components/features/expenses/summary-panel";
 import { Button } from "@/components/ui/button";
 
 export type ExpenseMode = "group" | "personal";
@@ -10,15 +11,18 @@ export type ExpenseMode = "group" | "personal";
 export function ModeSwitch({
   mode,
   onChange,
+  onDark = false,
 }: {
   mode: ExpenseMode;
   onChange: (mode: ExpenseMode) => void;
+  /** Inside the dark totals card: the selected side turns white instead of teal. */
+  onDark?: boolean;
 }) {
   return (
     <div
       role="group"
       aria-label="Expenses view"
-      className="flex gap-1 rounded-full bg-muted p-1 max-md:w-full"
+      className={`flex w-fit gap-1 rounded-full p-0.5 md:p-1 ${onDark ? "bg-white/10" : "bg-muted"}`}
     >
       {(["group", "personal"] as const).map((value) => {
         const Icon = value === "group" ? UsersIcon : UserIcon;
@@ -28,7 +32,11 @@ export function ModeSwitch({
             type="button"
             variant="ghost"
             aria-pressed={mode === value}
-            className="min-h-11 gap-2 px-5 font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground max-md:flex-1 [&_svg]:size-[18px]!"
+            className={`min-h-9 gap-2 px-3 font-semibold max-md:text-[13px] max-md:[&_svg]:hidden md:px-4 [&_svg]:size-[18px]! ${
+              onDark
+                ? "text-(--ocean-text) hover:bg-white/10 hover:text-white focus-visible:ring-white/70 aria-pressed:bg-white aria-pressed:text-(--ocean) aria-pressed:hover:bg-white aria-pressed:hover:text-(--ocean)"
+                : "text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+            }`}
             onClick={() => onChange(value)}
           >
             <Icon aria-hidden="true" />
@@ -40,30 +48,42 @@ export function ModeSwitch({
   );
 }
 
-/** The page heading and mode switch, with the mode's own actions beside them. */
+/** The page heading (for focus and screen readers) and the totals card holding the mode switch. */
 export function ExpensesHeading({
   headingRef,
   mode,
   onModeChange,
-  children,
+  label,
+  groups = [],
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   mode: ExpenseMode;
   onModeChange: (mode: ExpenseMode) => void;
-  children?: ReactNode;
+  label?: string;
+  /** Nothing to total yet (loading, or no expenses) leaves the switch on its own. */
+  groups?: ComponentProps<typeof SummaryPanel>["groups"];
 }) {
+  const inPanel = !!label && groups.length > 0;
+  const toggle = (
+    <ModeSwitch mode={mode} onChange={onModeChange} onDark={inPanel} />
+  );
   return (
-    <div className="flex flex-wrap items-center gap-4">
+    <>
       <h2
         id="trip-expenses-heading"
         ref={headingRef}
         tabIndex={-1}
-        className="text-[22px] leading-7 font-semibold tracking-[-0.01em] outline-none max-md:sr-only"
+        className="sr-only"
       >
         Expenses
       </h2>
-      <ModeSwitch mode={mode} onChange={onModeChange} />
-      {children && <div className="max-md:hidden md:ml-auto">{children}</div>}
-    </div>
+      {inPanel ? (
+        <SummaryPanel label={label} groups={groups}>
+          {toggle}
+        </SummaryPanel>
+      ) : (
+        <div className="flex">{toggle}</div>
+      )}
+    </>
   );
 }

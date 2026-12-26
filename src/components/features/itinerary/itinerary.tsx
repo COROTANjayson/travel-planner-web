@@ -530,8 +530,15 @@ export function Itinerary({
       return [
         section,
         editedActivity && (
-          <div key={section}>
-            <div className="flex justify-end">
+          <div key={section} className="relative">
+            {/* Sits on the form's own heading row, like the edit icon does. */}
+            <div
+              className={
+                section === "details"
+                  ? "flex justify-end"
+                  : "absolute -top-2 right-0 z-10"
+              }
+            >
               {sectionEditButton(section, "Undo changes")}
             </div>
             <ActivityForm
