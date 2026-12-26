@@ -95,19 +95,21 @@ export function MoneyHistory({
             </span>
             <span className="grid justify-items-end gap-0.5 text-right tabular-nums">
               <span className={rowTitle}>
-                {money(loan.amount_minor, loan.currency)}
+                {money(
+                  loanLeft(data, loan) > 0n
+                    ? loanLeft(data, loan)
+                    : loan.amount_minor,
+                  loan.currency,
+                )}
               </span>
               <span className="text-xs leading-5 font-semibold text-muted-foreground">
-                {loanStatus(loanLeft(data, loan), loan.currency, money)}
+                {loanStatus(loanLeft(data, loan))}
               </span>
             </span>
           </li>
         ))}
       </Section>
-      <Section
-        title="Reimbursements you get back"
-        empty="No reimbursements to get back."
-      >
+      <Section title="Owed to you" empty="No one owes you right now.">
         {owed.map((d) => (
           <li key={`${d.payment_id}-${d.from_user_id}`} className={rowClass}>
             <span className="grid min-w-0 gap-0.5">

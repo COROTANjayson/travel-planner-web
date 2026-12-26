@@ -333,7 +333,7 @@ export function PaymentsPreview({ mobile }: { mobile: boolean }) {
             <p
               className={`font-semibold ${mobile ? "text-[15px] leading-5" : "text-base leading-[22px]"}`}
             >
-              Paid to the business
+              Booking paid
             </p>
             <p
               className={`mt-0.5 text-muted-foreground ${mobile ? "text-xs leading-4" : "text-[13px] leading-5"}`}

@@ -119,7 +119,7 @@ export function ExpenseEditorDialog({
               ? "Add money I lent"
               : "Record money lent"
             : editing?.type === "payment"
-              ? "Record business payment"
+              ? "Record booking payment"
               : editing?.receipt
                 ? "Correct receipt"
                 : editing?.debt?.loan_id

@@ -145,7 +145,7 @@ export function plannedCoverInvalid(
   total: string,
   decimals: number,
 ) {
-  if (!text.trim()) throw new Error("Enter a reservation amount.");
+  if (!text.trim()) throw new Error("Enter a booking amount.");
   const planned = BigInt(parseMoney(text, decimals));
   return planned <= 0n || planned > BigInt(total);
 }

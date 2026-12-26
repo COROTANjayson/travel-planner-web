@@ -23,7 +23,7 @@ export function CovererStep({
   setCoverAmount: (amount: string) => void;
   currency: Currency;
   people: ExpensePerson[];
-  /** A new expense records the reservation as paid when it is saved. */
+  /** A new expense records the booking as paid when it is saved. */
   recordsPayment?: boolean;
 }) {
   return (
@@ -44,11 +44,11 @@ export function CovererStep({
       {coverer ? (
         <ExpenseAmountPanel
           inputID={`${formID}-advance`}
-          label="Reservation amount"
+          label="Booking amount"
           currency={currency.code}
           footer={
             recordsPayment
-              ? "Recorded as paid to the business when you save"
+              ? "Recorded as paid when you save"
               : "A plan, not a payment"
           }
         >
@@ -63,8 +63,8 @@ export function CovererStep({
       ) : (
         <p className="text-sm text-muted-foreground">
           {recordsPayment
-            ? "Choose who pays the reservation. Saving records it as paid to the business, and everyone else then owes that person their share."
-            : "This reservation is part of the expense total. It stays a plan until the payment is confirmed."}
+            ? "Choose who pays the booking. Saving records it as paid, and everyone else then owes that person their share."
+            : "This booking is part of the expense total. It stays a plan until the payment is confirmed."}
         </p>
       )}
     </>

@@ -13,13 +13,19 @@ import {
 } from "@/components/ui/select";
 import { monthDay } from "@/lib/activity-time";
 
+/** A filter chip, filled while selected (aria-pressed), matching the Group/Personal switch. */
+export const filterChipClass = `group ${prepChipClass} sm:min-h-11 aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground`;
+
 export function ExpenseFilters<F extends string>({
   options,
   value,
   onChange,
   selectedRef,
   counts,
+  inactive = false,
 }: {
+  /** Another view (Balances) replaces the list, so no filter shows as selected. */
+  inactive?: boolean;
   options: Record<F, string>;
   /** Optional per-filter counts shown as a badge on each choice. */
   counts?: Partial<Record<F, number>>;
@@ -87,9 +93,8 @@ export function ExpenseFilters<F extends string>({
             ref={option === value ? desktop : undefined}
             type="button"
             variant="ghost"
-            // Filled when selected, matching the Group/Personal switch above.
-            className={`group ${prepChipClass} sm:min-h-11 aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground`}
-            aria-pressed={option === value}
+            className={filterChipClass}
+            aria-pressed={!inactive && option === value}
             onClick={() => onChange(option)}
           >
             {options[option]}
@@ -175,20 +180,32 @@ export function RowDate({ date }: { date: string }) {
 }
 
 /** Two labelled amounts in a drawer; a very large one takes its own line. */
-export function DetailTotals({ items }: { items: [string, string][] }) {
+export function DetailTotals({
+  items,
+  footer,
+}: {
+  items: [string, string][];
+  /** A one-line note under the totals, such as the booking status. */
+  footer?: ReactNode;
+}) {
   return (
-    <dl className="flex flex-wrap gap-4 rounded-[16px] bg-secondary p-4">
-      {items.map(([label, value]) => (
-        <div key={label} className="max-w-full flex-[1_1_calc(50%-0.5rem)]">
-          <dt className="text-sm leading-[22px] text-muted-foreground">
-            {label}
-          </dt>
-          <dd className="mt-1 text-[22px] leading-[30px] font-semibold tabular-nums [overflow-wrap:break-word]">
-            {value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="rounded-[16px] bg-secondary p-4">
+      <dl className="flex flex-wrap gap-4">
+        {items.map(([label, value]) => (
+          <div key={label} className="max-w-full flex-[1_1_calc(50%-0.5rem)]">
+            <dt className="text-sm leading-[22px] text-muted-foreground">
+              {label}
+            </dt>
+            <dd className="mt-1 text-[22px] leading-[30px] font-semibold tabular-nums [overflow-wrap:break-word]">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {footer && (
+        <div className="mt-4 border-t border-foreground/10 pt-3">{footer}</div>
+      )}
+    </div>
   );
 }
 

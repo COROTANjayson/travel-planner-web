@@ -254,26 +254,25 @@ export function PersonalExpenseDialog({
           )}
           {failure && (
             <div ref={feedback} tabIndex={-1} className="space-y-3">
-              <TripError error={failure} />
-              {onReload &&
-                failure instanceof ApiError &&
-                failure.status === 409 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={async () => {
-                      try {
-                        await onReload();
-                        setFailure(null);
-                        setReloaded(true);
-                      } catch (cause) {
-                        setFailure(cause as Error);
+              <TripError
+                error={failure}
+                retryLabel="Reload latest expense"
+                retry={
+                  onReload &&
+                  failure instanceof ApiError &&
+                  failure.status === 409
+                    ? async () => {
+                        try {
+                          await onReload();
+                          setFailure(null);
+                          setReloaded(true);
+                        } catch (cause) {
+                          setFailure(cause as Error);
+                        }
                       }
-                    }}
-                  >
-                    Reload latest expense
-                  </Button>
-                )}
+                    : undefined
+                }
+              />
             </div>
           )}
         </fieldset>

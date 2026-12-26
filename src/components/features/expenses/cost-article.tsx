@@ -106,7 +106,7 @@ export function CostArticle({
               }
               status={
                 paid === 0n && !!cost.planned_coverer_user_id
-                  ? `${name(cost.planned_coverer_user_id)} will cover the ${money(cost.planned_cover_amount_minor ?? "0", cost.currency)} reservation`
+                  ? `${name(cost.planned_coverer_user_id)} will cover the ${money(cost.planned_cover_amount_minor ?? "0", cost.currency)} booking`
                   : paid > 0n
                     ? `${money(paid, cost.currency)} paid`
                     : unpaid
@@ -148,7 +148,7 @@ export function CostArticle({
             <p className="activity-cost-status [font-size:14px] [line-height:24px] [color:var(--primary)] [margin-top:10px]">
               {name(cost.planned_coverer_user_id)} will cover the{" "}
               {money(cost.planned_cover_amount_minor ?? "0", cost.currency)}{" "}
-              reservation
+              booking
             </p>
           ) : (
             <p className="activity-cost-meta [font-size:14px] [line-height:24px] [color:var(--muted-foreground)] [margin-top:6px]">
@@ -189,7 +189,7 @@ export function CostArticle({
               <div key={p.id}>
                 <p>
                   {name(p.payer_user_id)} paid{" "}
-                  {money(p.amount_minor, p.currency)} to business ·{" "}
+                  {money(p.amount_minor, p.currency)} for the booking ·{" "}
                   {paidOnLabel(p.paid_on)}
                 </p>
                 {isEditor && (

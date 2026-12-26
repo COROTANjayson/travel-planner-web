@@ -18,7 +18,7 @@ export function TripSummary({ trip }: { trip: Trip }) {
   return (
     <div
       className={cn(
-        "trip-summary @container relative isolate overflow-hidden rounded-2xl",
+        "trip-summary @container relative isolate overflow-hidden rounded-2xl max-md:-mx-5 max-md:rounded-t-none",
         tone.card,
       )}
     >
@@ -28,22 +28,22 @@ export function TripSummary({ trip }: { trip: Trip }) {
         className="absolute right-0 bottom-0 -z-10 h-auto w-[130.5%] max-w-[29.1875rem] @min-[60rem]:w-[42.75rem] @min-[60rem]:max-w-none"
       />
       {/* The scene sits below the text on narrow cards and beside it on wide ones. */}
-      <div className="flex flex-col gap-2.5 px-4 pt-4 pb-[6.5rem] md:px-8 md:pt-6 @min-[60rem]:min-h-49 @min-[60rem]:max-w-[39rem] @min-[60rem]:gap-3 @min-[60rem]:py-7">
+      <div className="flex flex-col gap-2.5 px-5 pt-[calc(env(safe-area-inset-top,0px)+3.75rem)] pb-[6.5rem] md:px-8 md:pt-6 @min-[60rem]:min-h-49 @min-[60rem]:max-w-[39rem] @min-[60rem]:gap-3 @min-[60rem]:py-7">
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
           <TripBadge phase={phase} label={label} />
-          <p className="flex min-w-0 items-start gap-2 text-sm leading-5">
+          <p className="flex min-w-0 items-start gap-2 text-[0.8125rem] leading-5 md:text-sm">
             <MapPinIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {trip.destination}
             </span>
           </p>
         </div>
-        <h1 className="text-[1.75rem] leading-[2.1875rem] font-semibold tracking-[-0.03em] [overflow-wrap:anywhere] @min-[60rem]:text-[2.125rem] @min-[60rem]:leading-[2.625rem]">
+        <h1 className="text-2xl leading-[1.875rem] font-semibold md:text-[1.75rem] md:leading-[2.1875rem] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] @min-[60rem]:text-[2.125rem] @min-[60rem]:leading-[2.625rem]">
           {trip.name}
         </h1>
         <div
           className={cn(
-            "flex flex-col gap-x-5.5 gap-y-1.5 text-[0.8125rem] leading-5 @min-[60rem]:flex-row @min-[60rem]:flex-wrap @min-[60rem]:text-sm",
+            "flex flex-wrap gap-x-4 gap-y-1 text-xs leading-5 md:flex-col md:gap-x-5.5 md:gap-y-1.5 md:text-[0.8125rem] @min-[60rem]:flex-row @min-[60rem]:flex-wrap @min-[60rem]:text-sm",
             tone.meta,
           )}
         >

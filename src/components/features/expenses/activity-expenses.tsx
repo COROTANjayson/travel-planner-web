@@ -154,7 +154,7 @@ export function ActivityExpenses(
       if (!isEditor)
         throw new ApiError(
           403,
-          "Only a planner/editor can confirm business payments.",
+          "Only a planner/editor can confirm booking payments.",
         );
       saved = await api.saveTransaction(
         "expense_payments",
@@ -548,9 +548,6 @@ export function ActivityExpenses(
                 open={open}
                 showHistory={showHistory}
               />
-            )}
-            {current?.role === "viewer" && (
-              <p className="text-sm text-muted-foreground">Read-only access</p>
             )}
           </>
         )}

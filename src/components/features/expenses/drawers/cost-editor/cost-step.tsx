@@ -256,7 +256,7 @@ export function CostStep({
           label="Who’s paying"
           value={
             coverer
-              ? `${expenseName(people.find((p) => p.user_id === coverer))} · reservation ${plannedLabel}`
+              ? `${expenseName(people.find((p) => p.user_id === coverer))} · booking ${plannedLabel}`
               : "Decide later"
           }
           onClick={() => {

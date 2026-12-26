@@ -389,6 +389,13 @@ design.
   that folder. Use semantic theme classes, component variants, `cn()`, and
   Lucide icons; icon-only controls need accessible names. Every button variant
   is pill-shaped, so a Cancel beside a primary action has the same corners.
+- Size every button by its importance before adding it. Default size (48px)
+  is only for a screen's or feature's main action (Add expense, Save, Invite)
+  and dialog footers. Secondary actions inside cards, panels, rows and headers
+  ("See balances", View, Change) use `size="sm"` with a ghost or outline variant.
+  Use an `icon-*` button with an `aria-label` when an icon says it on its own
+  (edit, close, more). A small button still needs a 44px tap area, so extend it
+  with an invisible `after:` hit area, not a taller visual button.
 - Start mobile-first; avoid fixed text heights and page-level horizontal
   overflow. Long names and enlarged text must wrap. Ordinary content reflows
   at 320 CSS pixels; surrounding map controls must also fit.
@@ -616,7 +623,6 @@ there and delete it from here. The Figma Screens page shows these designs.
   Desktop keeps the chips. Choices keep 44px touch targets and filter changes
   retain the URL state. Editors get a sand notice with how many expenses need
   payment and how many have no payer or planned coverer; Show selects Needs payment.
-  Others see "You can view group expenses but can’t change them."
 - Group and Personal rows are a bordered card with dividers from 768px. Below that
   they sit directly on the page with no card, lined up with the page padding. A row uses two sizes: 15px for the name and amount, 13px
   for the rest. A Group row shows the category, title (two lines at most), total, and

@@ -38,11 +38,13 @@ export function TripError({
   title,
   error,
   retry,
+  retryLabel = "Try again",
   pending = false,
 }: {
   title?: string;
   error: unknown;
   retry?: () => void;
+  retryLabel?: string;
   pending?: boolean;
 }) {
   return (
@@ -60,7 +62,7 @@ export function TripError({
           disabled={pending}
           onClick={retry}
         >
-          Try again
+          {retryLabel}
         </Button>
       )}
     </Alert>

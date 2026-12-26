@@ -247,7 +247,7 @@ export function ActivityExpenseForm({
         )
         .reduce((n, p) => n + BigInt(p.amount_minor), 0n);
       if (BigInt(total) > BigInt(record.amount_minor) - paid)
-        throw new Error("Payment exceeds the remaining business amount.");
+        throw new Error("Payment is more than what is left on the booking.");
       const remaining = uncovered(record, {
         ...ledger,
         payments: ledger.payments.filter((p) => p.id !== editor.payment?.id),
