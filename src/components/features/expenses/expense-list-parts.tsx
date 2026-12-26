@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { prepChipClass } from "@/components/features/prep/prep-select";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +14,9 @@ import { monthDay } from "@/lib/activity-time";
 
 /** A filter chip, filled while selected (aria-pressed), matching the Group/Personal switch. */
 export const filterChipClass = `group ${prepChipClass} sm:min-h-11 aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground`;
+
+/** See balances swaps the list for another view, so it is outlined and set apart from the filters. */
+export const balancesChipClass = `shrink-0 ${filterChipClass} border-border! bg-card! text-foreground! hover:bg-muted! aria-pressed:border-primary! aria-pressed:bg-primary! aria-pressed:text-primary-foreground! md:ml-2`;
 
 export function ExpenseFilters<F extends string>({
   options,
@@ -58,13 +60,8 @@ export function ExpenseFilters<F extends string>({
           <SelectTrigger
             ref={mobile}
             aria-label={`Filter expenses: ${options[value]}`}
-            className="w-full gap-3 rounded-xl border-border bg-card px-3.5 text-sm"
+            className="w-auto max-w-full gap-2 rounded-full border-border bg-card px-4 text-sm"
           >
-            <FunnelSimpleIcon
-              aria-hidden="true"
-              className="text-muted-foreground"
-            />
-            <span className="text-muted-foreground">Show</span>
             <SelectValue className="font-semibold text-foreground">
               {options[value]}
             </SelectValue>
@@ -149,9 +146,8 @@ export function ExpenseListLoading({ label }: { label: string }) {
   );
 }
 
-/** A card from md up; on phones rows sit straight on the page, lined up with its padding. */
-export const expenseListClass =
-  "md:overflow-hidden md:rounded-[16px] md:border md:bg-card [&>li+li]:border-t";
+/** Rows sit straight on the page at every width, lined up with its padding. */
+export const expenseListClass = "[&>li+li]:border-t";
 
 /** One row's two sizes: 15px for the name and amount, 13px for everything else. */
 export const rowNameClass = "line-clamp-2 text-[15px] leading-5 font-medium";
@@ -162,20 +158,42 @@ export const rowStatusClass = "text-[13px] leading-5 font-medium tabular-nums";
 
 /** Covers the row so the whole row opens its details; other controls sit above it. */
 export const rowButtonClass =
-  "absolute -inset-x-2 inset-y-0 cursor-pointer rounded-xl md:inset-x-0 md:rounded-none outline-none hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset max-md:scroll-mt-[calc(var(--app-top)+12px)] max-md:scroll-mb-[calc(var(--app-bottom)+12px)]";
+  "absolute -inset-x-2 inset-y-0 cursor-pointer rounded-xl outline-none hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset max-md:scroll-mt-[calc(var(--app-top)+12px)] max-md:scroll-mb-[calc(var(--app-bottom)+12px)]";
 
-/** "Nov" over "13" beside a row from md up. */
-export function RowDate({ date }: { date: string }) {
-  const { month, day } = monthDay(date);
+/** Rows under one "Nov 13" band per date; `rows` arrive sorted by date. */
+export function ExpenseDateList<R>({
+  label,
+  rows,
+  date,
+  children,
+}: {
+  label: string;
+  rows: R[];
+  date: (row: R) => string;
+  children: (row: R) => ReactNode;
+}) {
+  const days: [string, R[]][] = [];
+  for (const row of rows) {
+    const last = days.at(-1);
+    if (last?.[0] === date(row)) last[1].push(row);
+    else days.push([date(row), [row]]);
+  }
   return (
-    <time
-      dateTime={date}
-      className="hidden w-9 text-[13px] leading-5 text-muted-foreground md:block"
-    >
-      {month}
-      <br />
-      {day}
-    </time>
+    <ol className="grid gap-2" aria-label={label}>
+      {days.map(([on, items]) => {
+        const { month, day } = monthDay(on);
+        return (
+          <li key={on}>
+            <h3 className="pt-1 text-[13px] leading-5 font-medium text-muted-foreground">
+              <time dateTime={on}>
+                {month} {day}
+              </time>
+            </h3>
+            <ol className={expenseListClass}>{items.map(children)}</ol>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

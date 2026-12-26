@@ -3,7 +3,7 @@ import {
   personalTotals,
   uncovered,
 } from "./activity-expenses";
-import type { ActivityLedger, Expense, Loan } from "./expenses";
+import type { ActivityLedger, Debt, Expense, Loan } from "./expenses";
 import type { PersonalExpense } from "./personal-expenses";
 
 // The trip Expenses page: Group (the shared ledger's expenses) and Personal
@@ -11,11 +11,9 @@ import type { PersonalExpense } from "./personal-expenses";
 // Amounts stay per currency throughout.
 
 export const groupFilters = {
-  all: "All",
   payment: "Needs payment",
-  owe: "You owe",
-  owed: "Owed to you",
   settled: "Settled",
+  all: "All",
 } as const;
 export type GroupFilter = keyof typeof groupFilters;
 
@@ -138,8 +136,6 @@ export const groupRows = (ledger: ActivityLedger, me: number) =>
 export const matchesGroup = (filter: GroupFilter, row: GroupRow) =>
   filter === "all" ||
   (filter === "payment" && row.needsPayment) ||
-  (filter === "owe" && row.owe > 0n) ||
-  (filter === "owed" && row.owed > 0n) ||
   (filter === "settled" && row.settled);
 
 export function groupTotals(ledger: ActivityLedger, me: number) {
@@ -147,13 +143,31 @@ export function groupTotals(ledger: ActivityLedger, me: number) {
   return [...new Set(shared.expenses.map((e) => e.currency))].map(
     (currency) => {
       const mine = personalTotals(shared, me, currency);
+      const costs = shared.expenses.filter((e) => e.currency === currency);
+      const total = sum(costs.map((e) => BigInt(e.amount_minor)));
+      // Everyone's pending money, not only yours: a share stays pending until
+      // its member pays, even once someone has covered the business for them.
+      const vendors = sum(
+        costs.flatMap((e) =>
+          uncovered(e, shared).map((s) => pos(BigInt(s.amount_minor))),
+        ),
+      );
+      const members = sum(
+        shared.debts
+          .filter(
+            (d) => d.currency === currency && d.from_user_id !== d.to_user_id,
+          )
+          .map((d) => pos(BigInt(d.amount_minor))),
+      );
       return {
         currency,
-        total: sum(
-          shared.expenses
-            .filter((e) => e.currency === currency)
-            .map((e) => BigInt(e.amount_minor)),
-        ),
+        total,
+        /** Still owed to businesses. */
+        vendors,
+        /** Still owed to members who paid for others. */
+        members,
+        balance: vendors + members,
+        paid: pos(total - vendors - members),
         share: mine.cost,
         owe: mine.remaining,
         owed: mine.owed,
@@ -280,6 +294,95 @@ export function memberBalances(
     nets.set(currency, people);
   }
   return balanceGroups(nets);
+}
+
+/** One amount behind a balance, always positive; its side says who owes. */
+export interface BalanceLine {
+  key: string;
+  title: string;
+  amount: bigint;
+  /** credit: over-paid or over-repaid money to review, never actionable. */
+  kind: "business" | "payback" | "credit";
+  /** Missing only for a payback whose expense is no longer live. */
+  expense?: Expense;
+  debt?: Debt;
+}
+
+/** The lines behind one member's `memberBalances` net: sum(back) − sum(pay) equals it. */
+export function memberBalanceLines(
+  ledger: ActivityLedger,
+  user: number,
+  currency: string,
+) {
+  const shared = expensesOnly(ledger);
+  const pay: BalanceLine[] = [];
+  const back: BalanceLine[] = [];
+  for (const expense of shared.expenses) {
+    if (expense.currency !== currency) continue;
+    const left = BigInt(
+      uncovered(expense, shared).find((s) => s.user_id === user)
+        ?.amount_minor ?? "0",
+    );
+    if (left === 0n) continue;
+    (left > 0n ? pay : back).push({
+      key: `business-${expense.id}`,
+      title: expense.description,
+      amount: left > 0n ? left : -left,
+      kind: left > 0n ? "business" : "credit",
+      expense,
+    });
+  }
+  for (const debt of shared.debts) {
+    if (debt.currency !== currency || debt.from_user_id === debt.to_user_id)
+      continue;
+    if (debt.from_user_id !== user && debt.to_user_id !== user) continue;
+    const value = BigInt(debt.amount_minor);
+    if (value === 0n) continue;
+    const id = shared.payments.find(
+      (p) => p.id === debt.payment_id,
+    )?.expense_id;
+    const expense = shared.expenses.find((e) => e.id === id);
+    // Positive debts flow from → to; a negative one was over-repaid and flows back.
+    const owes = (debt.from_user_id === user) === value > 0n;
+    (owes ? pay : back).push({
+      key: `debt-${debt.payment_id}-${debt.from_user_id}-${debt.to_user_id}`,
+      title: expense?.description ?? debt.description,
+      amount: value > 0n ? value : -value,
+      kind: value > 0n ? "payback" : "credit",
+      expense,
+      debt,
+    });
+  }
+  return { pay, back };
+}
+
+/** The debts behind one `counterpartBalances` net: sum(owesYou) − sum(youOwe) equals it. */
+export function counterpartLines(
+  ledger: ActivityLedger,
+  me: number,
+  other: number,
+  currency: string,
+) {
+  const owesYou: BalanceLine[] = [];
+  const youOwe: BalanceLine[] = [];
+  for (const debt of ledger.debts) {
+    if (debt.currency !== currency) continue;
+    const pair =
+      (debt.from_user_id === other && debt.to_user_id === me) ||
+      (debt.from_user_id === me && debt.to_user_id === other);
+    if (!pair || me === other) continue;
+    const value = BigInt(debt.amount_minor);
+    if (value === 0n) continue;
+    const toMe = (debt.to_user_id === me) === value > 0n;
+    (toMe ? owesYou : youOwe).push({
+      key: `${debt.loan_id ? "loan" : "payment"}-${debt.loan_id ?? debt.payment_id}-${debt.from_user_id}-${debt.to_user_id}`,
+      title: debt.description || (debt.loan_id ? "Loan" : "Payback"),
+      amount: value > 0n ? value : -value,
+      kind: value > 0n ? "payback" : "credit",
+      debt,
+    });
+  }
+  return { owesYou, youOwe };
 }
 
 /** What each other person and you owe each other, loans and group debts netted. */

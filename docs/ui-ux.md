@@ -608,28 +608,33 @@ there and delete it from here. The Figma Screens page shows these designs.
   submission keys across retries, and focus when dialogs close. Review paid-cost
   balance changes before saving; retain payments and show resulting credits.
 - The `/trips/{id}/expenses` page has two modes, switched by a full-pill Group /
-  Personal control beside the Expenses heading (full width on mobile, where the
-  heading is the mobile bar title). Group is the default. Mode and filter live in
+  Personal control: a pill inside the totals panel (top right from 768px; a small text-only pill at the panel's bottom right below that, on the same line as View breakdown; on its own while there is nothing to total). On mobile the panel shows only the headline figure and a **View breakdown** link, which opens a bottom sheet (the panel's label as its title) with the headline, its breakdown line and the smaller figures as label-left, amount-right rows. From 768px the page header reads
+  "Expenses" as its title with the trip name and dates as one small line under it; on mobile the
+  bar carries "Expenses" and the header keeps the trip name and dates. The page's own Expenses heading is for screen readers and focus only. The panel leads with one large
+  figure per currency; the mode's add actions sit on the filter row, right-aligned,
+  from 768px. Group is the default. Mode and filter live in
   the URL (`?mode=personal&filter=...`), so details, Prep links, browser Back and
   reload keep the same list; changing mode resets the filter.
 - Group lists every live expense, newest first, including single-person, unassigned
-  and removed-activity costs and ones you have no share in. A white bordered panel shows
-  Group total, Your share, You pay and You get back per currency, independent of the
-  filter. Use "You pay" and "You get back" everywhere instead of owe/owed. These cover expenses only: loans and unallocated receipts never reach
-  them. Filter chips are All, Needs payment (anyone still owes the business or a
-  person), You pay, You get back (including credits to review), and Settled (nothing
-  remaining and no credit). Below 768px, Group and Personal filters use one
+  and removed-activity costs and ones you have no share in. A dark green (`--ocean`) panel with white figures shows
+  Balance (everything the group still has to pay, with one line under it splitting it into
+  "to vendors" and "to members"; a share stays pending until its member pays, even once
+  someone covered the business), then, under a hairline, Total expenses, Total paid and Your share per currency (even columns from 768px; label-left, amount-right rows below). Inside the panel the switch is a translucent pill whose selected side is white.
+  independent of the filter. Use "You pay" and "You get back" everywhere instead of owe/owed. These cover expenses only: loans and unallocated receipts never reach
+  them. Filter chips are Needs payment (anyone still owes the business or a
+  person), Settled and All, in that order (All stays the default); the desktop add button reads Add payment. Settled means nothing
+  remaining and no credit. Below 768px, Group and Personal filters use one
   full-width dropdown showing the selected filter, instead of wrapping chips.
   Desktop keeps the chips. Choices keep 44px touch targets and filter changes
   retain the URL state. Editors get a sand notice with how many expenses need
   payment and how many have no payer or planned coverer; Show selects Needs payment.
-- Group and Personal rows are a bordered card with dividers from 768px. Below that
-  they sit directly on the page with no card, lined up with the page padding. A row uses two sizes: 15px for the name and amount, 13px
+- Group and Personal rows sit directly on the page with dividers and no card at every width, lined up with the page padding. A row uses two sizes: 15px for the name and amount, 13px
   for the rest. A Group row shows the category, title (two lines at most), total, and
-  your own status before the group's. From 768px it adds the cost date, Prep context,
+  your own status before the group's. Rows are grouped under a band per cost date
+  ("Nov 13" as a plain muted label). From 768px a row adds Prep context,
   payer, people and a payment progress column. Progress adds up settled share amounts,
-  and "paid back" means the business is fully paid. Below 768px a row is two lines: the
-  date leads the detail line and progress is left to the details view. A cost without an
+  and "paid back" means the business is fully paid. Below 768px a row is two lines
+  and progress is left to the details view. A cost without an
   activity says nothing in its place.
   The whole row opens details; editors also get a ⋯ menu (popover, or a sheet on
   phones) with Record a payment, Edit expense and Delete. Other roles see a chevron.
@@ -644,8 +649,8 @@ there and delete it from here. The Figma Screens page shows these designs.
 - Personal shows your share of group expenses, private expenses (visible only to
   their creator), and money you lent. Group costs with no share for you stay out
   of this list. Shared rows show your share as their amount and open the Group
-  details. A matching white panel shows Your spending (private amounts plus group shares)
-  and Lent, still to get back per currency; lending is never spending. Filters
+  details. The same panel leads with Total expenses (private amounts plus group shares),
+  then Owed to you and To pay (everything you still owe, loans included) per currency; lending is never spending. Filters
   are All, Expenses and Lent. Desktop
   has Money I lent and Add expense; mobile has a floating Add pill that opens both
   choices as a sheet. In both modes the pill folds to its icon while scrolling down and
@@ -655,6 +660,17 @@ there and delete it from here. The Figma Screens page shows these designs.
   keeps its last activity title, marked "(removed)", once that link is gone. Loan
   details offer Record repayment and, before any repayment, Remove. Money lent
   always needs an activity.
+- See balances replaces either list with one row per person and currency; each
+  row opens a right-hand balance drawer (tall sheet on mobile) for that person
+  and currency. Group lists the member's To pay (unpaid business parts and
+  paybacks) and To get back, one line per expense. Owners/editors get **Mark
+  paid** on business parts, and the person repaid gets **Received** on a payback.
+  Both open the member payment modal over the drawer. Personal lists Owes you
+  and You owe (loans and group paybacks), with **Received** only on money owed
+  to you; other lines say who confirms. Credits to review stay read-only, there
+  is no settle-all, and a balance paid to zero keeps the drawer open on "All
+  settled". Closing it returns focus to the row, or to See balances once the row
+  is gone.
 - Balances and history, under either list, opens a drawer with money you borrowed,
   reimbursements you get back, repayment history with receipt corrections and
   reversals, and unallocated or reversed receipts. Viewers read it only.

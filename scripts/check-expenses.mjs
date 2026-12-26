@@ -679,9 +679,6 @@ const idsFor = (filter, me) =>
 assert.equal(idsFor("all", 3), "10,11,12,13,14,15,16");
 assert.equal(idsFor("payment", 3), "10,11,15");
 assert.equal(idsFor("settled", 3), "12,14");
-assert.equal(idsFor("owe", 3), "10");
-assert.equal(idsFor("owed", 1), "10,13");
-assert.equal(idsFor("owe", 2), "11,15");
 for (const fixture of [groupLedger, data, cash, loanLedgerShape])
   for (const me of [1, 2, 3, 4, 5, 99]) {
     const rows = views.groupRows(fixture, me);
@@ -692,6 +689,11 @@ for (const fixture of [groupLedger, data, cash, loanLedgerShape])
     );
     for (const t of totals) {
       const own = rows.filter((r) => r.expense.currency === t.currency);
+      assert.equal(t.balance, t.vendors + t.members);
+      assert.ok(
+        t.balance + t.paid >= t.total,
+        "Pending plus paid covers the total",
+      );
       for (const key of ["total", "share", "owe", "owed"])
         assert.equal(
           t[key],
@@ -801,6 +803,58 @@ assert.equal(
   "PHP:3=-500|4=-200|2=2000,JPY:3=70",
   "Loans and group debts with one person net together, signs from my side, others' debts ignored",
 );
+// The balance panels list the amounts behind each row; they must add up to it.
+const sumLines = (lines) => lines.reduce((n, l) => n + l.amount, 0n);
+for (const fixture of [groupLedger, data, cash, loanLedgerShape]) {
+  const groups = views.memberBalances(fixture, [1, 2, 3, 4, 5]);
+  for (const { currency } of groups)
+    for (const user of [1, 2, 3, 4, 5]) {
+      const net =
+        groups
+          .find((g) => g.currency === currency)
+          .rows.find((r) => r.user_id === user)?.net ?? 0n;
+      const { pay, back } = views.memberBalanceLines(fixture, user, currency);
+      assert.equal(
+        sumLines(back) - sumLines(pay),
+        net,
+        `Member ${user}'s ${currency} panel adds up to their balance`,
+      );
+      assert.ok(
+        [...pay, ...back].every((l) => l.amount > 0n && !l.debt?.loan_id),
+        "Group panel lines are positive and never loans",
+      );
+    }
+}
+for (const { currency, rows } of views.counterpartBalances(between, 1))
+  for (const row of rows) {
+    const { owesYou, youOwe } = views.counterpartLines(
+      between,
+      1,
+      row.user_id,
+      currency,
+    );
+    assert.equal(
+      sumLines(owesYou) - sumLines(youOwe),
+      row.net,
+      `Personal panel with ${row.user_id} in ${currency} adds up to the balance`,
+    );
+  }
+{
+  const { owesYou, youOwe } = views.counterpartLines(between, 1, 2, "PHP");
+  assert.equal(
+    `${owesYou.map((l) => l.key)} / ${youOwe.map((l) => l.key)}`,
+    "payment-1-2-1 / loan-1-1-2",
+    "A group payback they owe you and a loan you owe them sit on their own sides",
+  );
+  assert.equal(
+    views
+      .counterpartLines(between, 1, 4, "PHP")
+      .youOwe.map((l) => l.kind)
+      .join(),
+    "credit",
+    "An over-repaid loan is a credit to review, not a payback",
+  );
+}
 const privateExpense = (id, extra = {}) => ({
   id,
   trip_id: 7,
@@ -1514,22 +1568,37 @@ viewData = groupLedger;
 let html = htmlOf();
 assert.ok(enabled.every(Boolean));
 assert.match(html, /Group totals/, "Group is the default");
-assert.match(html, /Group total<\/dt>/);
+assert.match(html, /Total expenses<\/dt>/);
 assert.match(html, /Your share<\/dt>/);
-assert.match(html, /You owe<\/dt><dd[^>]*>₱40</);
-assert.match(html, /Owed to you<\/dt><dd[^>]*>₱50</); // Covered without a share (₱40) plus ₱10 over-repaid.
+assert.match(
+  html,
+  /Balance<\/dt><dd[^>]*>₱[\d,.]+<span[^>]*>₱[\d,.]+ to vendors · ₱[\d,.]+ to members</,
+);
+assert.match(html, /Total paid<\/dt>/);
+assert.doesNotMatch(
+  html,
+  />You owe<span|>Owed to you<span/,
+  "Only three filters",
+);
 assert.match(html, />JPY<\/p>/, "Each currency has its own totals");
 assert.match(html, /JPY 500/);
 assert.equal((html.match(/data-expense-row="group-/g) ?? []).length, 7);
-assert.match(html, /₱260 paid back/);
-assert.match(html, />No payer yet</);
+assert.match(
+  html,
+  />Total ₱[\d,.]+</,
+  "An unpaid row shows what is left over its total",
+);
+assert.match(html, />Settled</);
+assert.doesNotMatch(
+  html,
+  /paid back|No payer yet|All paid/,
+  "Rows carry no progress column",
+);
 assert.equal(
   (html.match(/\bEstimate\b/g) ?? []).length,
   2,
   "Only copied costs are marked, on phones and wider",
 );
-assert.match(html, />₱100 paid</);
-assert.match(html, />All paid</);
 assert.match(html, /Estimate · 2 people</, "No activity leaves no filler");
 assert.doesNotMatch(html, /No activity/);
 assert.doesNotMatch(
@@ -1540,7 +1609,7 @@ assert.doesNotMatch(
 assert.doesNotMatch(html, /can’t change them/);
 assert.doesNotMatch(html, /Add group expense|still need payment/);
 html = htmlOf({ current: { user_id: 3, role: "editor" } });
-assert.match(html, /Add group expense/);
+assert.match(html, /Add payment/);
 assert.match(
   html,
   /Needs payment<span[^>]*>3<\/span>/,
@@ -1551,17 +1620,18 @@ assert.doesNotMatch(html, /can’t change them/);
 query = "filter=settled";
 html = htmlOf();
 assert.equal((html.match(/data-expense-row="group-/g) ?? []).length, 2);
-assert.match(html, /Group total<\/dt>/, "Totals do not follow the filter");
+assert.match(html, /Total expenses<\/dt>/, "Totals do not follow the filter");
 query = "filter=nonsense";
 assert.equal((htmlOf().match(/data-expense-row="group-/g) ?? []).length, 7);
 query = "filter=owed";
-assert.match(
-  htmlOf({ current: { user_id: 5, role: "member" } }),
-  /Nothing matches this filter/,
+assert.equal(
+  (htmlOf().match(/data-expense-row="group-/g) ?? []).length,
+  7,
+  "A removed filter shows everything",
 );
 query = "mode=personal";
 html = htmlOf({ current: { user_id: 1, role: "member" } });
-assert.match(html, /Your spending<\/dt><dd[^>]*>₱960</);
+assert.match(html, /Total expenses<\/dt><dd[^>]*>₱960</);
 assert.match(html, /Owed to you<\/dt><dd[^>]*>₱390</); // ₱250 in loans + ₱140 owed back on group costs.
 assert.match(html, /Private 1/);
 assert.match(html, /data-expense-row="shared-10"/);
@@ -1569,7 +1639,7 @@ assert.match(html, />Your share</);
 assert.match(html, /Old tour \(removed\)/);
 assert.match(html, />₱250<\/span><span[^>]*>Borrowed</);
 assert.match(html, /Money I lent/);
-assert.doesNotMatch(html, /Group total/);
+assert.doesNotMatch(html, /Total paid/);
 nodes(show({ current: { user_id: 1, role: "member" } }))
   .find((node) => node.props["data-expense-row"] === "shared-10")
   .props.onClick();
@@ -1607,7 +1677,7 @@ failing = { "personal-expenses": new ApiError(503, "Private offline") };
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Private offline/);
 assert.match(html, />₱250<\/span><span[^>]*>Borrowed</);
-assert.match(html, /Your spending/);
+assert.match(html, /Total expenses/);
 query = "";
 html = htmlOf();
 assert.match(html, /Cost 10/);
@@ -1628,7 +1698,7 @@ assert.match(html, /Loading expenses/);
 viewData = { ...data, expenses: [], payments: [], debts: [] };
 html = htmlOf();
 assert.match(html, /No group expenses yet/);
-assert.doesNotMatch(html, /Group total<|Filter expenses/);
+assert.doesNotMatch(html, /Total paid<|Filter expenses/);
 query = "mode=personal";
 personalData = [];
 assert.match(htmlOf(), /No personal expenses yet/);
@@ -1720,8 +1790,8 @@ let listed = groupTree();
 assert.equal(listed.filter((n) => n.type === RowMenu).length, 7);
 assert.match(
   renderToStaticMarkup(render(groupModule.GroupExpenses, groupProps)),
-  /Nov 9 · /,
-  "The group row shows its cost date ahead of its activity on mobile",
+  /<h3[^>]*><time dateTime="\d{4}-11-09">Nov 9<\/time><\/h3>/,
+  "Group rows sit under a band for their cost date",
 );
 listed.find((n) => n.props["data-expense-row"] === "group-10").props.onClick();
 let drawerNode = groupTree().find((n) => n.type === GroupDetails);
@@ -1766,9 +1836,7 @@ groupTree()
   .find((n) => n.type === EditorDialog)
   .props.close();
 groupTree()
-  .find((n) =>
-    React.Children.toArray(n.props.children).includes("Add group expense"),
-  )
+  .find((n) => React.Children.toArray(n.props.children).includes("Add payment"))
   .props.onClick();
 costEditor = groupTree().find((n) => n.type === CostEditor);
 assert.equal(costEditor.props.activities.length, 1);
@@ -4180,7 +4248,7 @@ assert.match(
 assert.match(html, /JPY 25,000/, "Currencies stay separate");
 assert.match(
   html,
-  /Your spending<\/dt><dd[^>]*>₱0</,
+  /Total expenses<\/dt><dd[^>]*>₱0</,
   "Loans aren't expenses, so they never count as spending",
 );
 assert.doesNotMatch(html, /Mark as paid/);
