@@ -356,6 +356,7 @@ const { PrepTaskRow } = load("src/components/features/prep/prep-task-row.tsx", {
   "@/lib/prep": { ...realPrep, usePrepApi: () => rowApi },
   "@/lib/memberships": {
     participantName: (p) => p.display_name.trim() || p.email || "Traveler",
+    memberLabel: (p) => p.display_name.trim() || p.email || "Traveler",
     participantInitials: (p) => p.display_name.slice(0, 2).toUpperCase(),
   },
   "@/components/ui/button": {
@@ -643,7 +644,7 @@ console.log("Prep rows for each role and task state passed.");
     ),
     "@/lib/activity-time": time,
     "@/lib/memberships": {
-      participantName: (p) => p.display_name,
+      memberLabel: (p) => p.display_name,
     },
   };
   const { AddFromPrepDialog } = load(
@@ -818,6 +819,7 @@ const uiMocks = {
   "@/lib/prep": realPrep,
   "@/lib/memberships": {
     participantName: (p) => p.display_name.trim() || p.email || "Traveler",
+    memberLabel: (p) => p.display_name.trim() || p.email || "Traveler",
   },
   "@/components/shared/trip-dialog": { TripDialog: tripDialog },
   "@/components/shared/trip-states": {

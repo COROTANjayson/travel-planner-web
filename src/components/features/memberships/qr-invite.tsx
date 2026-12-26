@@ -3,9 +3,9 @@
 import { useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ClockIcon,
   CopyIcon,
   DownloadSimpleIcon,
+  QrCodeIcon,
   ShareNetworkIcon,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -20,7 +20,6 @@ import { ApiError } from "@/lib/api";
 import { joinUrl, type JoinLink } from "@/lib/memberships";
 import { qrPng, qrSvg } from "@/lib/qr";
 import { formatTripDates } from "@/lib/trips";
-import { cn } from "cn";
 
 const expiryDate = new Intl.DateTimeFormat("en", {
   month: "short",
@@ -112,6 +111,7 @@ function Ready({
 }) {
   const url = joinUrl(link.token, window.location.origin);
   const [note, setNote] = useState<string>();
+  const [showQr, setShowQr] = useState(false);
   const dates =
     startDate && endDate ? formatTripDates(startDate, endDate) : undefined;
   const people =
@@ -153,103 +153,114 @@ function Ready({
   }
 
   return (
-    <div className="space-y-4">
-      <p className="text-[0.8125rem] leading-5 text-muted-foreground">
-        Anyone with this code joins as{" "}
-        <span className="font-semibold text-foreground capitalize">
-          {link.role}
-        </span>{" "}
-        after they sign in or create an account.
-      </p>
-      <div className="grid gap-4 md:grid-cols-[11.5rem_minmax(0,1fr)] md:items-center md:gap-6">
-        <figure className="relative mx-auto w-61 shrink-0 overflow-hidden rounded-[20px] border bg-card shadow-[0_8px_24px_rgba(18,60,64,0.08)] md:mx-0 md:w-full">
-          <figcaption className="bg-[var(--ocean)] px-4 py-3 text-white">
-            <p
-              className="line-clamp-2 leading-[22px] font-semibold text-balance"
-              title={tripName}
-            >
-              {tripName ?? "Your trip"}
-            </p>
-            {(dates || people) && (
-              <p className="mt-0.5 text-xs leading-[18px] text-[var(--ocean-text)]">
-                {[dates, people].filter(Boolean).join(" · ")}
-              </p>
-            )}
-          </figcaption>
-          <div
-            aria-hidden="true"
-            className="relative mx-3.5 border-t-2 border-dashed border-[var(--trip-divider,#c9dbd0)]"
-          >
-            <span className="absolute -top-[11px] -left-[25px] size-5 rounded-full border bg-background" />
-            <span className="absolute -top-[11px] -right-[25px] size-5 rounded-full border bg-background" />
-          </div>
-          <div
-            role="img"
-            aria-label={`QR code that opens the join page for ${tripName ?? "this trip"}`}
-            className="mx-auto my-3.5 size-41 md:my-3 md:size-36 [&>svg]:size-full"
-            dangerouslySetInnerHTML={{ __html: qrSvg(url) }}
-          />
-        </figure>
-        <div className="flex min-w-0 flex-col gap-3">
-          <div className="flex min-h-12 items-center gap-2 rounded-xl border bg-muted/60 py-1 pr-1 pl-3.5">
-            <input
-              readOnly
-              aria-label="Join link"
-              // The protocol only costs width; Copy and Share use the full URL.
-              value={url.replace(/^https?:\/\//, "")}
-              onFocus={(event) => event.currentTarget.select()}
-              className="min-w-0 flex-1 truncate bg-transparent text-sm outline-none"
-            />
-            <Button
-              variant="outline"
-              className="min-h-10 shrink-0 bg-card px-3 text-[0.8125rem] font-semibold"
-              onClick={() => void copy()}
-            >
-              <CopyIcon aria-hidden="true" />
-              Copy
-            </Button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {canShare && (
-              <Button
-                className="h-11 font-semibold"
-                onClick={() => void share()}
-              >
-                <ShareNetworkIcon aria-hidden="true" />
-                Share
-              </Button>
-            )}
-            <Button
-              variant={canShare ? "outline" : "default"}
-              className={cn("h-11 font-semibold", !canShare && "col-span-2")}
-              onClick={() => void save()}
-            >
-              <DownloadSimpleIcon aria-hidden="true" />
-              Save image
-            </Button>
-          </div>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] leading-5 text-muted-foreground">
-            <ClockIcon aria-hidden="true" className="size-4" />
-            Works until {expiryDate.format(new Date(link.expires_at))} ·
-            <button
-              type="button"
-              className="min-h-6 font-semibold text-primary underline underline-offset-[3px] disabled:opacity-50"
-              disabled={api.pending}
-              onClick={() => {
-                api.reset();
-                setResetting(true);
-              }}
-            >
-              Reset code
-            </button>
-          </p>
-          {note && (
-            <p role="status" className="text-[0.8125rem] leading-5">
-              {note}
-            </p>
-          )}
-        </div>
+    <div className="space-y-2">
+      <div className="flex min-h-12 items-center gap-2 rounded-xl border bg-muted/50 py-1 pr-1 pl-3.5">
+        <input
+          readOnly
+          aria-label="Join link"
+          // The protocol only costs width; Copy and Share use the full URL.
+          value={url.replace(/^https?:\/\//, "")}
+          onFocus={(event) => event.currentTarget.select()}
+          className="min-w-0 flex-1 truncate bg-transparent text-sm text-muted-foreground outline-none"
+        />
+        <Button
+          variant="outline"
+          className="min-h-10 shrink-0 bg-card px-3 text-[0.8125rem] font-semibold"
+          onClick={() => void copy()}
+        >
+          <CopyIcon aria-hidden="true" />
+          Copy
+        </Button>
       </div>
+      {/* Secondary actions stay quiet so Invite is the one filled button. */}
+      <div className="-ml-3 flex flex-wrap items-center">
+        {canShare && (
+          <Button
+            variant="ghost"
+            className={
+              "min-h-11 gap-2 px-3 text-sm font-medium text-muted-foreground hover:text-foreground [&_svg]:size-[18px]!"
+            }
+            onClick={() => void share()}
+          >
+            <ShareNetworkIcon aria-hidden="true" />
+            Share
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          className={
+            "min-h-11 gap-2 px-3 text-sm font-medium text-muted-foreground hover:text-foreground [&_svg]:size-[18px]!"
+          }
+          aria-expanded={showQr}
+          aria-controls="join-qr"
+          onClick={() => setShowQr(!showQr)}
+        >
+          <QrCodeIcon aria-hidden="true" />
+          {showQr ? "Hide QR code" : "QR code"}
+        </Button>
+      </div>
+      {showQr && (
+        <div id="join-qr" className="flex flex-col items-center gap-1 pb-2">
+          <figure className="relative w-61 overflow-hidden rounded-[20px] border bg-card shadow-[0_8px_24px_rgba(18,60,64,0.08)]">
+            <figcaption className="bg-[var(--ocean)] px-4 py-3 text-white">
+              <p
+                className="line-clamp-2 leading-[22px] font-semibold text-balance"
+                title={tripName}
+              >
+                {tripName ?? "Your trip"}
+              </p>
+              {(dates || people) && (
+                <p className="mt-0.5 text-xs leading-[18px] text-[var(--ocean-text)]">
+                  {[dates, people].filter(Boolean).join(" · ")}
+                </p>
+              )}
+            </figcaption>
+            <div
+              aria-hidden="true"
+              className="relative mx-3.5 border-t-2 border-dashed border-[var(--trip-divider,#c9dbd0)]"
+            >
+              <span className="absolute -top-[11px] -left-[25px] size-5 rounded-full border bg-background" />
+              <span className="absolute -top-[11px] -right-[25px] size-5 rounded-full border bg-background" />
+            </div>
+            <div
+              role="img"
+              aria-label={`QR code that opens the join page for ${tripName ?? "this trip"}`}
+              className="mx-auto my-3.5 size-41 [&>svg]:size-full"
+              dangerouslySetInnerHTML={{ __html: qrSvg(url) }}
+            />
+          </figure>
+          <Button
+            variant="ghost"
+            className={
+              "min-h-11 gap-2 px-3 text-sm font-medium text-muted-foreground hover:text-foreground [&_svg]:size-[18px]!"
+            }
+            onClick={() => void save()}
+          >
+            <DownloadSimpleIcon aria-hidden="true" />
+            Save image
+          </Button>
+        </div>
+      )}
+      <p className="text-[0.8125rem] leading-5 text-muted-foreground">
+        Anyone with it joins as <span className="capitalize">{link.role}</span>.
+        Works until {expiryDate.format(new Date(link.expires_at))}.{" "}
+        <button
+          type="button"
+          className="inline-flex min-h-6 items-center font-medium text-foreground underline decoration-border underline-offset-[3px] hover:decoration-current disabled:opacity-50"
+          disabled={api.pending}
+          onClick={() => {
+            api.reset();
+            setResetting(true);
+          }}
+        >
+          Reset code
+        </button>
+      </p>
+      {note && (
+        <p role="status" className="text-[0.8125rem] leading-5">
+          {note}
+        </p>
+      )}
       {api.error && <InvitationError error={api.error} />}
       {resetting && (
         <Confirmation

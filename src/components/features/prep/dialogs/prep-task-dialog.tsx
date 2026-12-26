@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { dateLabel, localDate, moveDate } from "@/lib/activity-time";
 import { useApi } from "@/lib/api";
 import { allActivities, allActivitiesKey } from "@/lib/itinerary";
-import { participantName, type Participant } from "@/lib/memberships";
+import { memberLabel, type Participant } from "@/lib/memberships";
 import {
   isTaskDone,
   prepTitleError,
@@ -188,7 +188,7 @@ export function PrepTaskDialog({
     task?.kind === "everyone"
       ? "Everyone · each person ticks their own"
       : task?.assignee
-        ? `${task.assignee.user_id === me ? "You" : participantName(task.assignee)} · one person does it`
+        ? `${task.assignee.user_id === me ? "You" : memberLabel(task.assignee)} · one person does it`
         : "Up for grabs · one person does it";
 
   return (
@@ -301,7 +301,7 @@ export function PrepTaskDialog({
                       { value: "0", label: "Choose a person" },
                       ...[...others, ...formerAssignee].map((person) => ({
                         value: String(person.user_id),
-                        label: participantName(person),
+                        label: memberLabel(person),
                       })),
                     ]}
                     value={String(assignee)}

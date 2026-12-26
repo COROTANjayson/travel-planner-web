@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { participantName, type Participant } from "@/lib/memberships";
+import { memberLabel, type Participant } from "@/lib/memberships";
 
 export type PrepOption = { value: string; label: string };
 
@@ -21,7 +21,7 @@ export const assigneeOptions = (people: Participant[]): PrepOption[] => [
   { value: "0", label: "Anyone can claim it" },
   ...people.map((person) => ({
     value: String(person.user_id),
-    label: participantName(person),
+    label: memberLabel(person),
   })),
 ];
 

@@ -3,7 +3,7 @@
 import { InviteForm } from "@/components/features/memberships/invite-form";
 import { QrInvite } from "@/components/features/memberships/qr-invite";
 
-/** Owner-only: invite by email, or share the trip's join code. */
+/** Owner-only Invite tab: email, then the join link. */
 export function InviteSection({
   id,
   trip,
@@ -16,16 +16,15 @@ export function InviteSection({
   onFailure: (error: Error) => void | Promise<void>;
 }) {
   return (
-    <section
-      className="space-y-6 border-b pb-6 md:pb-7"
-      aria-label="Invite someone"
-    >
-      <div className="space-y-3">
-        <h3 className="leading-[22px] font-semibold">Invite by email</h3>
-        <InviteForm id={id} onFailure={onFailure} />
-      </div>
-      <div className="space-y-2">
-        <h3 className="leading-[22px] font-semibold">Share a join code</h3>
+    <div className="space-y-8">
+      <InviteForm id={id} onFailure={onFailure} />
+      <section className="space-y-2.5" aria-labelledby="invite-link-heading">
+        <h3
+          id="invite-link-heading"
+          className="text-[0.9375rem] leading-[22px] font-semibold"
+        >
+          Share a link
+        </h3>
         <QrInvite
           id={id}
           tripName={trip?.name}
@@ -34,7 +33,7 @@ export function InviteSection({
           travelers={travelers}
           onFailure={onFailure}
         />
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

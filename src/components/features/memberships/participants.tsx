@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   type Participant,
   participantInitials,
+  memberLabel,
   participantName,
   permissions,
   useMembershipsApi,
@@ -88,7 +89,7 @@ export function Participants({
             </div>
             {allowed.manage && person.role !== "owner" ? (
               <MemberRoleMenu
-                name={participantName(person)}
+                name={memberLabel(person)}
                 role={person.role}
                 disabled={api.pending}
                 onChange={(role) => {
@@ -145,10 +146,10 @@ export function Participants({
             }
             description={
               confirm.action === "transfer"
-                ? `Make ${participantName(confirm.person)} the owner? You will become an editor.`
+                ? `Make ${memberLabel(confirm.person)} the owner? You will become an editor.`
                 : confirm.action === "leave"
                   ? "You will lose access to this trip. Your financial records and balances remain available to the remaining travelers."
-                  : `Remove ${participantName(confirm.person)} from this trip? They will lose access. Their financial records and balances remain available to the remaining travelers.`
+                  : `Remove ${memberLabel(confirm.person)} from this trip? They will lose access. Their financial records and balances remain available to the remaining travelers.`
             }
             onCancel={() => setConfirm(null)}
             onConfirm={() => void submit()}

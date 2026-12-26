@@ -21,7 +21,7 @@ import {
 } from "@/components/shared/trip-dialog-variants";
 import { localDate, timeLabel } from "@/lib/activity-time";
 import type { Activity, useItineraryApi } from "@/lib/itinerary";
-import { participantName, type Participant } from "@/lib/memberships";
+import { memberLabel, type Participant } from "@/lib/memberships";
 import type { Trip } from "@/lib/trips";
 
 export function ActivityDetailsDrawer({
@@ -175,7 +175,7 @@ export function ActivityDetailsDrawer({
           <div className="flex items-center justify-between gap-3">
             <p className="min-w-0 flex-1 break-words text-xs text-muted-foreground">
               {participants
-                ? `Created by ${viewedCreator ? participantName(viewedCreator) : "Former participant"}`
+                ? `Created by ${viewedCreator ? memberLabel(viewedCreator) : "Former participant"}`
                 : "Creator unavailable"}
             </p>
             {canEdit && (

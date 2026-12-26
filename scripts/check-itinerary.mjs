@@ -334,7 +334,7 @@ assert.equal(
   "Ongoing and upcoming trips precede past trips",
 );
 const tripListHtml = () => renderToStaticMarkup(tripPage.default());
-assert.match(tripListHtml(), /No trips yet/);
+assert.match(tripListHtml(), /Where to first\?/);
 assert.doesNotMatch(
   tripListHtml(),
   /aria-label="Trip pages"/,
@@ -1238,6 +1238,11 @@ const { TripRangeFields } = load(
   {
     ...primitiveMocks,
     "@/components/ui/calendar": { Calendar: () => null },
+    "@/components/ui/popover": {
+      Popover: wrap("div"),
+      PopoverTrigger: wrap("div"),
+      PopoverContent: wrap("div"),
+    },
     "@/lib/trips": trips,
     react: {
       useRef: () => ({ current: null }),
@@ -1264,22 +1269,33 @@ const rangeControl = (predicate) => {
     }),
   ).find((node) => predicate(node.props)).props;
 };
-const openRange = (field) =>
-  rangeControl((props) => props.id === `trip-range-${field}`).onClick({
+const openRange = () =>
+  rangeControl(
+    (props) => props.render?.props.id === "trip-range",
+  ).render.props.onClick({
     currentTarget: { focus() {} },
   });
-const pickDay = (day) =>
+const chooseEnd = (field) =>
+  rangeControl(
+    (props) =>
+      "aria-pressed" in props && props.children[0].props.children === field,
+  ).onClick();
+const pickDay = (day, month = 10, year = 2026) =>
   rangeControl((props) => props.mode === "range").onDayClick(
-    new Date(2026, 10, day),
+    new Date(year, month, day),
   );
 const done = () => rangeControl((props) => props.children === "Done");
-openRange("start");
+const shownMonth = () =>
+  rangeControl((props) => props.mode === "range").month.getTime();
+openRange();
+assert.equal(shownMonth(), new Date(2026, 10, 12).getTime(), "Opens on Start");
 pickDay(13);
 assert.equal(done().disabled, false);
 done().onClick();
 assert.equal(dates.start, "2026-11-13");
 assert.equal(dates.end, "2026-11-17", "Editing Start preserves End");
-openRange("end");
+openRange();
+chooseEnd("End");
 pickDay(10);
 assert.equal(done().disabled, true, "Done blocks a reversed range");
 pickDay(13);
@@ -1287,8 +1303,15 @@ assert.equal(done().disabled, false, "A same-day range is valid");
 done().onClick();
 assert.equal(dates.start, "2026-11-13");
 assert.equal(dates.end, "2026-11-13");
+openRange();
+pickDay(20);
+assert.equal(done().disabled, true, "A Start past End clears End");
+pickDay(22);
+done().onClick();
+assert.equal(dates.start, "2026-11-20");
+assert.equal(dates.end, "2026-11-22");
 dates = { start: "", end: "" };
-openRange("start");
+openRange();
 pickDay(12);
 assert.equal(done().disabled, true, "A new range needs an explicit End");
 pickDay(12);
@@ -1297,29 +1320,23 @@ done().onClick();
 assert.equal(dates.start, "2026-11-12");
 assert.equal(dates.end, "2026-11-12");
 dates = { start: "2026-11-30", end: "2027-01-02" };
-openRange("end");
+openRange();
+chooseEnd("End");
 assert.equal(
-  rangeControl((props) => props.mode === "range").defaultMonth.getTime(),
-  new Date(2027, 0, 2).getTime(),
-  "End opens its own month, even after a year boundary",
-);
-done().onClick();
-dates = { start: "2026-11-30", end: "" };
-openRange("end");
-assert.equal(
-  rangeControl((props) => props.mode === "range").defaultMonth.getTime(),
-  new Date(2026, 10, 30).getTime(),
-  "An empty End opens in the Start month",
+  shownMonth(),
+  new Date(2026, 11, 2).getTime(),
+  "End shows its month as the second of two, even after a year boundary",
 );
 done().onClick();
 // A fixed length: Start sets the last day, End sets the first.
 rangeLength = 5;
 dates = { start: "2026-11-02", end: "2026-11-06" };
-openRange("start");
+openRange();
 pickDay(10);
 done().onClick();
 assert.deepEqual({ ...dates }, { start: "2026-11-10", end: "2026-11-14" });
-openRange("end");
+openRange();
+chooseEnd("End");
 pickDay(20);
 done().onClick();
 assert.deepEqual(

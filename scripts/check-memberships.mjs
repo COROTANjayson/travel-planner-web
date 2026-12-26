@@ -65,6 +65,16 @@ assert.equal(
   membership.participantName({ ...owner, display_name: " ", email: null }),
   "Traveler",
 );
+// On trip screens two unnamed people must not both read "Traveler".
+assert.equal(membership.memberLabel(owner), "Alex");
+assert.equal(
+  membership.memberLabel({ ...owner, display_name: " " }),
+  "Traveler (alex@example.com)",
+);
+assert.equal(
+  membership.memberLabel({ ...owner, display_name: " ", email: null }),
+  "Traveler",
+);
 for (const [display_name, email, initials] of [
   ["Ana Maria Reyes", null, "AR"],
   ["  cher  ", null, "C"],
@@ -134,8 +144,17 @@ const wrap = (tag) =>
     return React.createElement(tag, null, children);
   };
 let invitationQuery;
+let membersQuery = {};
+let companionQuery = {};
 const membershipMocks = {
-  "@tanstack/react-query": { useQuery: () => invitationQuery },
+  "@tanstack/react-query": {
+    useQuery: ({ queryKey }) =>
+      queryKey[0] === "travel-companions"
+        ? companionQuery
+        : queryKey[2] === "members"
+          ? membersQuery
+          : (invitationQuery ?? {}),
+  },
   "@/lib/memberships": {
     ...membership,
     useMembershipsApi: () => ({ pending: false }),
@@ -240,6 +259,63 @@ assert.match(
   /No email is sent/,
   "The invite form never implies email delivery",
 );
+// Several emails at once: any separator, order kept, repeats dropped.
+assert.deepEqual(
+  [...components.parseEmails(" a@x.com, b@x.com;\nA@X.com  c@x.com,, ")],
+  ["a@x.com", "b@x.com", "c@x.com"],
+);
+// A batch stops at the first failure and reports how many went out.
+assert.equal(
+  await components.inviteEach(
+    ["a@x.com", "b@x.com", "c@x.com"],
+    async (email) => {
+      if (email === "b@x.com") throw new Error("409");
+    },
+  ),
+  1,
+  "Only the first invite counts as sent; b and c stay in the box",
+);
+assert.equal(await components.inviteEach(["a@x.com"], async () => {}), 1);
+// Past travel companions show under the email box, minus anyone already in or invited.
+companionQuery = {
+  data: [
+    { user_id: 1, display_name: "Alex", email: "alex@example.com" },
+    { user_id: 4, display_name: "Maria Cruz", email: "maria@example.com" },
+    { user_id: 5, display_name: "Sam", email: "SAM@example.com" },
+  ],
+};
+membersQuery = { data: [owner] };
+invitationQuery = {
+  data: [
+    {
+      ...invitation,
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    },
+  ],
+};
+const picker = renderToStaticMarkup(
+  React.createElement(components.InviteForm, { id: 7, onFailure: () => {} }),
+);
+assert.match(picker, /People you’ve travelled with/);
+assert.match(picker, /Maria Cruz/);
+assert.match(picker, /maria@example\.com/);
+assert.doesNotMatch(picker, /alex@example\.com/, "Members are not suggested");
+assert.doesNotMatch(
+  picker,
+  /SAM@example\.com/i,
+  "Pending invitees are not suggested",
+);
+companionQuery = { data: [] };
+assert.doesNotMatch(
+  renderToStaticMarkup(
+    React.createElement(components.InviteForm, { id: 7, onFailure: () => {} }),
+  ),
+  /People you’ve travelled with/,
+  "No companions, no list",
+);
+companionQuery = {};
+membersQuery = {};
+invitationQuery = undefined;
 
 const api = membership.useMembershipsApi(7);
 responses = [
@@ -629,7 +705,7 @@ assert.match(meFailed, /Your account couldn&#x27;t load\. Try again/);
 assert.match(meFailed, /participants/);
 const meLoaded = peopleHtml({ isSuccess: true, data: { id: 1 } }, true);
 assert.doesNotMatch(meLoaded, /couldn/);
-assert.match(meLoaded, /invite.*participants.*pending/);
+assert.match(meLoaded, /participants.*pending.*invite.*qr/);
 // A failed refetch keeps the last known user, so no error replaces the tools.
 assert.doesNotMatch(
   peopleHtml({ isError: true, error: new Error("x"), data: { id: 1 } }, true),

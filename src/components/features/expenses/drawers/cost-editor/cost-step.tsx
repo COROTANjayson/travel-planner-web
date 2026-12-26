@@ -118,7 +118,13 @@ export function CostStep({
   setStep: (step: "coverer") => void;
 }) {
   const count = `${selected.length} ${selected.length === 1 ? "person" : "people"}`;
-  const even = shares.every((s) => s.amount_minor === shares[0]?.amount_minor);
+  // An even split of an amount that doesn't divide exactly differs by one minor unit (₱22,400 / 3).
+  const minors = shares.map((s) => BigInt(s.amount_minor));
+  const even =
+    !minors.length ||
+    minors.reduce((a, b) => (a > b ? a : b)) -
+      minors.reduce((a, b) => (a < b ? a : b)) <=
+      1n;
   const share = !amount.trim()
     ? "Enter a price to see each share"
     : problem ||

@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { dateLabel } from "@/lib/activity-time";
 import {
   participantInitials,
-  participantName,
+  memberLabel,
   type Participant,
 } from "@/lib/memberships";
 import { isTaskDone, takesPart, usePrepApi, type PrepTask } from "@/lib/prep";
@@ -114,7 +114,7 @@ export function PrepTaskRow({
     await act(() => (next ? api.complete(task.id) : api.reopen(task.id)));
     setIntent(null);
   }
-  const assignee = task.assignee ? participantName(task.assignee) : "";
+  const assignee = task.assignee ? memberLabel(task.assignee) : "";
   const ready = task.ready_user_ids.length;
   const total = ready + task.waiting_user_ids.length;
 

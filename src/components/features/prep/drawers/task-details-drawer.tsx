@@ -25,7 +25,7 @@ import { memberPaymentState } from "@/lib/activity-expenses";
 import { dateLabel, localDate } from "@/lib/activity-time";
 import { ApiError } from "@/lib/api";
 import { tripPeople, type Expense, type ExpenseInput } from "@/lib/expenses";
-import { participantName, type Participant } from "@/lib/memberships";
+import { memberLabel, type Participant } from "@/lib/memberships";
 import { moneyIn } from "@/lib/money";
 import {
   isTaskDone,
@@ -97,7 +97,7 @@ export function TaskDetailsDrawer({
       const person = participants?.find((p) => p.user_id === id);
       return {
         id,
-        name: person ? participantName(person) : "Traveler",
+        name: person ? memberLabel(person) : "Traveler",
         done: ready.includes(id),
       };
     })
@@ -109,13 +109,13 @@ export function TaskDetailsDrawer({
   const who = done
     ? everyone
       ? "Everyone's done"
-      : `Done by ${mine ? "you" : task.assignee ? participantName(task.assignee) : "a former traveler"}`
+      : `Done by ${mine ? "you" : task.assignee ? memberLabel(task.assignee) : "a former traveler"}`
     : everyone
       ? `${ready.length} of ${checklist.length} done`
       : mine
         ? "You're on it"
         : task.assignee
-          ? `${participantName(task.assignee)} is on it`
+          ? `${memberLabel(task.assignee)} is on it`
           : "Up for grabs";
   const WhoIcon = done ? CheckCircleIcon : everyone ? UsersIcon : UserIcon;
   const action = !active
