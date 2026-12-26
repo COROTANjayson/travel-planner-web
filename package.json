@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "test": "node scripts/check-auth.mjs && node scripts/check-memberships.mjs && node scripts/check-itinerary.mjs && node scripts/check-ui-contrast.mjs && node scripts/check-prep.mjs && node scripts/check-expenses.mjs && node scripts/check-templates.mjs && node scripts/check-browser.mjs",
     "typecheck": "next typegen && tsc --noEmit",
+    "e2e": "node scripts/e2e/run-all.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test"
   },
   "dependencies": {

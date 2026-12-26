@@ -397,6 +397,7 @@ assert.deepEqual(plain(startCalls), [
 
 let step = 1;
 let mutation;
+let companions = {};
 const pushed = [];
 const toasts = [];
 const { NewTripFromTemplate, StartFromTemplate } = load(
@@ -417,6 +418,10 @@ const { NewTripFromTemplate, StartFromTemplate } = load(
     },
     "@tanstack/react-query": {
       ...uiMocks["@tanstack/react-query"],
+      useQuery: (options) =>
+        options.queryKey[0] === "travel-companions"
+          ? companions
+          : uiMocks["@tanstack/react-query"].useQuery(options),
       useMutation: (options) => {
         mutation = options;
         return { mutate() {}, isPending: false, isSuccess: false, error: null };
@@ -442,7 +447,7 @@ const newTrip = (t, start = "2027-01-15") => {
 const stepOne = newTrip(template);
 assert.match(text(stepOne), /When are you going\?/);
 assert.match(text(stepOne), /Kyoto winter 3 days in Kyoto · By Mika Change/);
-assert.match(text(stepOne), /Start\s*Jan 15, 2027 End\s*Jan 17, 2027/);
+assert.match(text(stepOne), /Dates\s*Jan 15 – 17, 2027\s*3 days/);
 assert.match(text(stepOne), /3 days in Kyoto Trip name/);
 assert.match(stepOne, /value="Kyoto winter"/);
 assert.match(text(stepOne), /Step 1 of 2/);
@@ -458,6 +463,21 @@ assert.match(
   /Bring the estimated costs About JPY 23,000 each\. You can edit them later\./,
 );
 assert.match(text(stepTwo), /Step 2 of 2 .* Back Create trip/);
+assert.doesNotMatch(text(stepTwo), /People you’ve travelled with/);
+// Past travel companions are offered, never yourself.
+companions = {
+  data: [
+    { user_id: 8, display_name: "Me", email: "ME@example.com" },
+    { user_id: 9, display_name: "Maria Cruz", email: "maria@example.com" },
+  ],
+};
+const withCompanions = text(newTrip(template));
+assert.match(
+  withCompanions,
+  /People you’ve travelled with MC Maria Cruz maria@example\.com/,
+);
+assert.doesNotMatch(withCompanions, /ME@example\.com/);
+companions = {};
 assert.doesNotMatch(
   newTrip({
     ...template,

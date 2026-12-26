@@ -187,7 +187,8 @@ the trip ID from the inbox summary. Decline by ID, refresh the inbox, and remain
 there. Unavailable invitations use the same safe message and refresh the list.
 Block duplicate submissions and retain retry controls for recoverable failures.
 
-Owners invite by email and role without copying tokens. Creation/revocation
+Owners invite one or more emails at once (one `POST` each, in order; everyone
+joins as Member and roles change later) without copying tokens. Creation/revocation
 refreshes the owner's pending list, loading every page with `status=pending`.
 Closed history cannot hide pending invitations. Owners can
 invite again after a decline. Invitations expire after seven days. No email notification is sent.
@@ -279,6 +280,18 @@ size, drawer bounds, keyboard focus, reduced motion and high contrast. It needs
 the browser from `npx playwright install chromium`, which `npm ci` does not
 download; CI installs it in its own step. `npm run check` builds before testing
 so the two share one build.
+
+`npm run e2e` is a separate live end-to-end run, not part of `npm run check`.
+It signs in to the running app with the Auth0 test accounts in `account.md`
+(next to this repository; `E2E_ACCOUNTS` overrides it), builds a sample
+5-day Siargao trip with two invited people, prep tasks and expenses, then
+checks invitations, roles, prep, expense totals, repayments, personal expenses,
+templates, the "People you’ve travelled with" list and mobile People. Every
+phase skips sample data that already exists, so it can be re-run; each run
+removes and re-invites the sample member once. It needs the API running
+(`E2E_API=http://127.0.0.1:8081` reroutes `/api` to another API) and the
+bundled Chromium. Screenshots and snapshots go to the Git-ignored
+`.scratch/e2e/`. Run one phase with `node scripts/e2e/phase<N>-*.mjs`.
 
 The remaining browser checks stay manual. For shared dialog motion, run the
 exported function in `scripts/check-dialog-browser.mjs` with a Playwright Page

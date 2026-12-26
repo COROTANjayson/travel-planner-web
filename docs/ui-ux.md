@@ -367,12 +367,15 @@ design.
 - Viewers get read-only rows and details with a one-line note. A task that
   changed underneath someone shows a notice above the list, refreshes it, and
   keeps the page in place.
-- The People dialog shows the owner's invite tools in one view (non-owners see
-  none): the email row, then the trip's join code as a QR ticket with Copy,
-  Share and Save image. The code always joins people as Member and is made
-  automatically the first time it is needed. Then "On this trip" with its count,
-  then "Waiting to join" with its count, omitting that section when there are
-  none. On phones it is a bottom sheet and the email row stacks. The
+- The People dialog gives owners two tabs, Members and Invite, so a long member
+  list never buries the invite tools; non-owners see only the member list.
+  Members is "On this trip" with its count, then "Waiting to join" as its own
+  section (omitted when empty). Invite has the email box (several
+  comma-separated addresses at once, always as Member) with up to three past
+  companions, then the join link with Copy and quiet Share / QR code actions
+  (Save image sits under the revealed QR ticket). Invite is the tab's only filled button.
+  The code always joins people as Member and is made automatically the first
+  time it is needed. On phones it is a bottom sheet and the email row stacks. The
   scanned `/join/<code>` page has signed-out, signed-in, unverified-email,
   already-a-member and dead-code states. Explain role
   capabilities inside the role dropdown rather than on every row. The same dropdown

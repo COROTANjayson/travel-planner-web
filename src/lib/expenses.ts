@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ApiError, useApi } from "@/lib/api";
-import type { TripRole } from "@/lib/memberships";
+import { memberLabel, type TripRole } from "@/lib/memberships";
 
 export interface Currency {
   code: string;
@@ -144,7 +144,7 @@ export type LedgerKind =
   "expenses" | "settlements" | "expense_payments" | "expense_loans";
 export const expensePageSize = 50;
 export const expenseName = (person?: ExpensePerson) =>
-  person?.display_name.trim() || "Traveler";
+  person ? memberLabel(person) : "Traveler";
 /** The ledger's people plus current participants, one entry per user. */
 export const tripPeople = <P extends { user_id: number }>(
   ledgerPeople: ExpensePerson[] = [],

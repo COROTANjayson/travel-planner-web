@@ -35,6 +35,7 @@ import { FormField } from "@/components/shared/form-field";
 import { LengthHint } from "@/components/shared/length-hint";
 import { TripError, TripLoading } from "@/components/shared/trip-states";
 import { TripRangeFields } from "@/components/features/trips/trip-range-fields";
+import { CompanionPicker } from "@/components/features/memberships/companion-picker";
 import {
   TemplateScene,
   authorName,
@@ -410,6 +411,15 @@ function Steps({
               is sent; they’ll find the invite in the app.
             </p>
           </div>
+          <CompanionPicker
+            query={email}
+            exclude={[...emails, me]}
+            onPick={(picked) => {
+              setEmails([...emails, picked.toLowerCase()]);
+              setEmail("");
+              setEmailError(null);
+            }}
+          />
           {emails.length > 0 && (
             <ul aria-label="People to invite" className="space-y-1">
               {emails.map((address) => (

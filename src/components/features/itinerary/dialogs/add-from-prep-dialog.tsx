@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dateLabel, localDate } from "@/lib/activity-time";
-import { participantName, type Participant } from "@/lib/memberships";
+import { memberLabel, type Participant } from "@/lib/memberships";
 import type { PrepActivity, PrepTask, usePrepApi } from "@/lib/prep";
 import type { Trip } from "@/lib/trips";
 import { plural } from "@/lib/utils";
@@ -51,7 +51,7 @@ export function AddFromPrepDialog({
         : task.assignee
           ? task.assignee.user_id === current?.user_id
             ? "You're on it"
-            : `${participantName(task.assignee)} is on it`
+            : `${memberLabel(task.assignee)} is on it`
           : "Up for grabs";
     const cost = expenses(task);
     return [who, cost.count && plural(cost.count, "expense"), cost.amount]

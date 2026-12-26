@@ -2599,6 +2599,12 @@ find(costTree(), "expense-date").props.onChange({
   target: { value: "2026-12-18" },
 });
 assert.match(renderToStaticMarkup(costTree()), /₱800 each · 5 people/);
+// An even split that leaves a centavo over is still "each", not "custom split".
+find(costTree(), "expense-price").props.onChange({
+  target: { value: "4000.01" },
+});
+assert.match(renderToStaticMarkup(costTree()), /₱800\.01 each · 5 people/);
+find(costTree(), "expense-price").props.onChange({ target: { value: "4000" } });
 assert.match(renderToStaticMarkup(costTree()), /Evenly among 5 people/);
 assert.match(renderToStaticMarkup(costTree()), /Decide later/);
 openCustom();

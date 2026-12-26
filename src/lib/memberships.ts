@@ -13,6 +13,12 @@ export interface Participant {
   display_name: string;
   role: TripRole;
 }
+/** Someone who shares, or shared, a trip with the signed-in user. */
+export interface Companion {
+  user_id: number;
+  email: string;
+  display_name: string;
+}
 export interface Invitation {
   id: number;
   trip_id: number;
@@ -81,6 +87,14 @@ export const acceptanceError =
 type NamedPerson = Pick<Participant, "display_name" | "email">;
 export const participantName = (person: NamedPerson) =>
   person.display_name.trim() || "Traveler";
+/**
+ * A name for trip screens, where members already see each other's emails:
+ * people without a name would all read "Traveler", so their email tells them apart.
+ * Never use it outside a trip (shared templates show no emails).
+ */
+export const memberLabel = (person: NamedPerson) =>
+  person.display_name.trim() ||
+  (person.email ? `Traveler (${person.email})` : "Traveler");
 export const participantInitials = (person: NamedPerson) => {
   const words = participantName(person).split(/\s+/);
   const first = Array.from(words[0])[0] ?? "";
@@ -252,13 +266,13 @@ export function useMembershipsApi(
         if (page.length < 100) return result;
       }
     },
-    create: (email: string, role: AssignableRole) =>
+    create: (email: string, role: AssignableRole, notify = true) =>
       mutate<Invitation>(
         `${base}/invitations`,
         "POST",
         { email: email.trim(), role },
         "invitations",
-        "Invitation created.",
+        notify ? "Invitation created." : undefined,
       ),
     revoke: (id: number) =>
       mutate<void>(
