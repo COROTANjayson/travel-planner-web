@@ -19,12 +19,9 @@ import { categoryOf } from "@/lib/expense-views";
 
 type Money = (amount: string | bigint, currency: string) => string;
 
-export const loanStatus = (left: bigint, currency: string, money: Money) =>
-  left > 0n
-    ? `${money(left, currency)} to get back`
-    : left < 0n
-      ? "Credit for review"
-      : "Paid back";
+/** Shown under the loan's amount; while it's open that amount is what's left. */
+export const loanStatus = (left: bigint) =>
+  left > 0n ? "Borrowed" : left < 0n ? "Credit for review" : "Paid back";
 
 export function PersonalExpenseList({
   rows,
@@ -44,7 +41,9 @@ export function PersonalExpenseList({
       {rows.map((row) => {
         const { record } = row;
         const { month, day } = monthDay(row.date);
-        const open = row.kind === "loan" && row.left !== 0n;
+        const open =
+          (row.kind === "loan" && row.left !== 0n) ||
+          (row.kind === "shared" && row.owed > 0n);
         const detail =
           row.kind === "loan"
             ? `Lent to ${name(row.record.to_user_id)}`
@@ -82,17 +81,26 @@ export function PersonalExpenseList({
             <span className="pointer-events-none grid min-w-0 gap-0.5 text-right">
               <span className={rowAmountClass}>
                 {money(
-                  row.kind === "shared" ? row.share : record.amount_minor,
+                  row.kind === "loan" && row.left > 0n
+                    ? row.left
+                    : row.kind !== "shared"
+                      ? record.amount_minor
+                      : row.owed > 0n
+                        ? row.owed
+                        : row.share,
                   record.currency,
                 )}
               </span>
               <span
                 className={`${rowStatusClass} ${open ? "text-primary" : "text-muted-foreground"}`}
               >
+                {/* While someone owes you, the amount above is what they still owe. */}
                 {row.kind === "loan"
-                  ? loanStatus(row.left, record.currency, money)
+                  ? loanStatus(row.left)
                   : row.kind === "shared"
-                    ? "Your share"
+                    ? row.owed > 0n
+                      ? "Owed to you"
+                      : "Your share"
                     : "Only you"}
               </span>
             </span>

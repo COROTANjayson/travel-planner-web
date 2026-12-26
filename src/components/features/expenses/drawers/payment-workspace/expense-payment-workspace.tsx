@@ -14,7 +14,11 @@ import type { Participant } from "@/lib/memberships";
 import type { Trip } from "@/lib/trips";
 import { ExpensePaymentForm } from "@/components/features/expenses/drawers/payment-workspace/expense-payment-form";
 import { MemberPaymentModal } from "@/components/features/expenses/drawers/payment-workspace/member-payment-modal";
-import { PaymentListScreen } from "@/components/features/expenses/drawers/payment-workspace/payment-list-screen";
+import {
+  BookingLine,
+  PaymentListScreen,
+} from "@/components/features/expenses/drawers/payment-workspace/payment-list-screen";
+import { rowTitle } from "@/components/features/expenses/card-row";
 import { TripDialog } from "@/components/shared/trip-dialog";
 import { TripError } from "@/components/shared/trip-states";
 
@@ -33,13 +37,13 @@ export type Context = {
 export type ExpenseDetailSlots = {
   badge: ReactNode;
   description: string;
-  intro: ReactNode;
+  /** `booking` is the booking status line, once payments load. */
+  intro: (booking?: ReactNode) => ReactNode;
   after: (status: PaymentStatus) => ReactNode;
-  /** `record` opens the business payment form while one can be recorded. */
-  footer: (record?: () => void) => ReactNode;
+  footer: ReactNode;
   initialScreen?: Screen;
 };
-/** The modal open over the list: a member's payments or Record reservation. */
+/** The modal open over the list: a member's payments or the booking payment. */
 export type Screen = number | "reservation" | null;
 export function ExpensePaymentWorkspace(
   props: Context & { details?: ExpenseDetailSlots },
@@ -116,14 +120,23 @@ export function ExpensePaymentWorkspace(
         }
         bodyClassName={details ? "space-y-4 md:space-y-5" : undefined}
         footerClassName={details ? "border-t pt-4 pb-4" : undefined}
-        footer={details?.footer(
-          canReserve ? () => openScreen("reservation") : undefined,
-        )}
+        footer={details?.footer}
         onOpenChange={(open) => {
           if (!open) props.onBack();
         }}
       >
-        {details?.intro}
+        {details?.intro(
+          data && (
+            <BookingLine
+              data={data}
+              cost={cost}
+              money={money}
+              onRecord={
+                canReserve ? () => openScreen("reservation") : undefined
+              }
+            />
+          ),
+        )}
         {query.isPending && <p role="status">Loading payments…</p>}
         {query.error && (
           <TripError error={query.error} retry={() => void query.refetch()} />
@@ -136,6 +149,8 @@ export function ExpensePaymentWorkspace(
             name={name}
             canReserve={canReserve}
             setScreen={openScreen}
+            heading={details && <h3 className={rowTitle}>Who’s in</h3>}
+            showBooking={!details}
             payable={
               details &&
               ((row) =>

@@ -80,8 +80,8 @@ export function PlannedCoverer({
               />
             </ExpenseAmountPanel>
             <p className="text-sm text-muted-foreground">
-              A reservation or deposit someone will cover. This stays a plan
-              until a planner/editor confirms the payment.
+              A booking or deposit someone will cover. This stays a plan until a
+              planner/editor confirms the payment.
             </p>
           </div>
         )}

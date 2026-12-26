@@ -43,7 +43,7 @@ assert.throws(() => money.parseMoney("1.1", 0));
 assert.throws(() => money.parseMoney("1.001", 2));
 assert.throws(
   () => money.plannedCoverInvalid(" ", "10000", 2),
-  /Enter a reservation amount/,
+  /Enter a booking amount/,
 );
 assert.equal(money.moneyInput("-1", 2), "-0.01");
 assert.equal(
@@ -232,7 +232,7 @@ await api.saveExpense(
 assert.equal(JSON.parse(calls[0][1].body).record_planned_payment, undefined);
 assert.ok(
   !calls.some(([path]) => path.endsWith?.("/expense_payments")),
-  "Editing keeps Record reservation for an existing expense",
+  "Editing keeps Record booking payment for an existing expense",
 );
 calls.length = 0;
 response = undefined;
@@ -710,6 +710,97 @@ assert.equal(
   activity.personalTotals(data, 3, "PHP").remaining + 10000n,
   "The shared money calculation itself is unchanged",
 );
+for (const fixture of [groupLedger, data, cash, loanLedgerShape]) {
+  const users = [1, 2, 3, 4, 5];
+  const balances = views.memberBalances(fixture, users);
+  for (const t of views.groupTotals(fixture, 3)) {
+    const own = balances.find((b) => b.currency === t.currency);
+    assert.equal(
+      own.rows.find((r) => r.user_id === 3)?.net ?? 0n,
+      t.owed - t.owe,
+      `Member balance in ${t.currency} matches the summary panel`,
+    );
+    assert.ok(
+      own.rows.every((r) => r.net !== 0n),
+      "Settled people are left out",
+    );
+  }
+}
+assert.deepEqual(
+  views.memberBalances(cash, [1, 2, 3]),
+  views.memberBalances(data, [1, 2, 3]),
+  "Loans never reach Group member balances",
+);
+const between = {
+  ...loanLedgerShape,
+  debts: [
+    {
+      payment_id: 1,
+      currency: "PHP",
+      from_user_id: 2,
+      to_user_id: 1,
+      amount_minor: "3000",
+      activity_name: "",
+      description: "",
+    },
+    {
+      loan_id: 1,
+      currency: "PHP",
+      from_user_id: 1,
+      to_user_id: 2,
+      amount_minor: "1000",
+      activity_name: "",
+      description: "",
+    },
+    {
+      loan_id: 2,
+      currency: "PHP",
+      from_user_id: 1,
+      to_user_id: 3,
+      amount_minor: "500",
+      activity_name: "",
+      description: "",
+    },
+    {
+      loan_id: 3,
+      currency: "PHP",
+      from_user_id: 4,
+      to_user_id: 1,
+      amount_minor: "-200",
+      activity_name: "",
+      description: "",
+    },
+    {
+      loan_id: 4,
+      currency: "PHP",
+      from_user_id: 3,
+      to_user_id: 4,
+      amount_minor: "999",
+      activity_name: "",
+      description: "",
+    },
+    {
+      loan_id: 5,
+      currency: "JPY",
+      from_user_id: 3,
+      to_user_id: 1,
+      amount_minor: "70",
+      activity_name: "",
+      description: "",
+    },
+  ],
+};
+assert.equal(
+  views
+    .counterpartBalances(between, 1)
+    .map(
+      (g) =>
+        `${g.currency}:${g.rows.map((r) => `${r.user_id}=${r.net}`).join("|")}`,
+    )
+    .join(),
+  "PHP:3=-500|4=-200|2=2000,JPY:3=70",
+  "Loans and group debts with one person net together, signs from my side, others' debts ignored",
+);
 const privateExpense = (id, extra = {}) => ({
   id,
   trip_id: 7,
@@ -735,7 +826,8 @@ const privateExpenses = [
 const ownRows = views.personalRows(privateExpenses, loanLedgerShape, 1);
 assert.equal(
   ownRows.map((r) => `${r.kind}-${r.record.id}`).join(),
-  "expense-2,expense-1,loan-2,loan-1,expense-3",
+  "expense-2,expense-1,loan-2,loan-1,expense-3,shared-1",
+  "A group expense others owe you back on appears without a share",
 );
 assert.equal(
   views.personalRows([], loanLedgerShape, 2).length,
@@ -743,7 +835,11 @@ assert.equal(
   "Money you borrowed is not money you lent",
 );
 assert.equal(views.borrowedLoans(loanLedgerShape, 2).length, 1);
-assert.equal(ownRows.filter((r) => views.matchesPersonal("lent", r)).length, 2);
+assert.equal(
+  ownRows.filter((r) => views.matchesPersonal("lent", r)).length,
+  3,
+  "Owed to you lists loans and group reimbursements",
+);
 assert.equal(
   ownRows.filter((r) => views.matchesPersonal("expenses", r)).length,
   3,
@@ -753,8 +849,8 @@ assert.equal(
     .personalSummary(ownRows)
     .map((t) => `${t.currency}:${t.spent}:${t.lent}`)
     .join(),
-  "JPY:900:0,PHP:36000:50000",
-  "Lending never counts as spending and currencies stay apart",
+  "JPY:900:0,PHP:36000:55000",
+  "Lending never counts as spending, owed-back group costs add in, currencies stay apart",
 );
 const overRepaid = views.personalRows(
   [],
@@ -1209,6 +1305,7 @@ const viewMocks = {
     PopoverTrigger: wrap("button"),
     PopoverContent: wrap("div"),
     PopoverTitle: wrap("span"),
+    PopoverDescription: wrap("p"),
   },
   react: formReact,
   "next/link": {
@@ -1419,8 +1516,8 @@ assert.ok(enabled.every(Boolean));
 assert.match(html, /Group totals/, "Group is the default");
 assert.match(html, /Group total<\/dt>/);
 assert.match(html, /Your share<\/dt>/);
-assert.match(html, /You pay<\/dt><dd[^>]*>₱40</);
-assert.match(html, /You get back<\/dt><dd[^>]*>₱50</); // Covered without a share (₱40) plus ₱10 over-repaid.
+assert.match(html, /You owe<\/dt><dd[^>]*>₱40</);
+assert.match(html, /Owed to you<\/dt><dd[^>]*>₱50</); // Covered without a share (₱40) plus ₱10 over-repaid.
 assert.match(html, />JPY<\/p>/, "Each currency has its own totals");
 assert.match(html, /JPY 500/);
 assert.equal((html.match(/data-expense-row="group-/g) ?? []).length, 7);
@@ -1440,7 +1537,7 @@ assert.doesNotMatch(
   /Private 1|Your personal spend|still to get back/,
   "Group never shows private records",
 );
-assert.match(html, /You can view group expenses but can’t change them/);
+assert.doesNotMatch(html, /can’t change them/);
 assert.doesNotMatch(html, /Add group expense|still need payment/);
 html = htmlOf({ current: { user_id: 3, role: "editor" } });
 assert.match(html, /Add group expense/);
@@ -1465,12 +1562,12 @@ assert.match(
 query = "mode=personal";
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Your spending<\/dt><dd[^>]*>₱960</);
-assert.match(html, /Lent, still to get back<\/dt><dd[^>]*>₱250</);
+assert.match(html, /Owed to you<\/dt><dd[^>]*>₱390</); // ₱250 in loans + ₱140 owed back on group costs.
 assert.match(html, /Private 1/);
 assert.match(html, /data-expense-row="shared-10"/);
 assert.match(html, />Your share</);
 assert.match(html, /Old tour \(removed\)/);
-assert.match(html, /₱250 to get back/);
+assert.match(html, />₱250<\/span><span[^>]*>Borrowed</);
 assert.match(html, /Money I lent/);
 assert.doesNotMatch(html, /Group total/);
 nodes(show({ current: { user_id: 1, role: "member" } }))
@@ -1505,11 +1602,11 @@ html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Private 1/);
 assert.match(html, /Ledger offline/);
 assert.match(html, /Try again/);
-assert.doesNotMatch(html, /still to get back|>Money I lent/);
+assert.doesNotMatch(html, /Owed to you<\/dt>|>Money I lent/);
 failing = { "personal-expenses": new ApiError(503, "Private offline") };
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Private offline/);
-assert.match(html, /₱250 to get back/);
+assert.match(html, />₱250<\/span><span[^>]*>Borrowed</);
 assert.match(html, /Your spending/);
 query = "";
 html = htmlOf();
@@ -1963,9 +2060,10 @@ let reloads = 0;
 const reloadable = { onReload: async () => void reloads++ };
 html = await submitPersonal(reloadable);
 assert.match(html, /Reload latest expense/);
+// Reloading is the error's own action, inside its alert.
 await nodes(personalFormTree(reloadable))
-  .find((n) => n.props.children === "Reload latest expense")
-  .props.onClick();
+  .find((n) => n.props.retryLabel === "Reload latest expense")
+  .props.retry();
 html = renderToStaticMarkup(personalFormTree(reloadable));
 assert.equal(reloads, 1);
 assert.match(html, /What you typed is kept/);
@@ -2196,13 +2294,13 @@ assert.match(html, /awaiting association/, "Legacy receipts stay reachable");
 assert.match(html, /Reversed receipt/);
 assert.doesNotMatch(html, /Associate existing receipt|Correct receipt/);
 html = historyHtml(1, "member");
-assert.match(html, /Reimbursements you get back/);
+assert.match(html, /Owed to you/);
 // Same term as the member payment modal's Received.
 assert.match(html, />Received</);
 assert.match(html, /Correct receipt/, "Recipients correct their own receipts");
 html = historyHtml(1, "viewer");
 assert.doesNotMatch(html, />Received<|Correct receipt/);
-assert.match(html, /Read-only access/);
+assert.doesNotMatch(html, /Read-only access/);
 assert.match(historyHtml(5, "editor"), /Associate existing receipt/);
 assert.doesNotMatch(historyHtml(5, "editor"), /Add expense|Add borrow/);
 viewData = data;
@@ -2485,6 +2583,34 @@ const submitCost = () =>
 states = [];
 refs = [];
 const costMarkup = renderToStaticMarkup(costTree());
+// A price below what's already paid is shown under the price, with no reload.
+for (const [message, reloadable] of [
+  ["recorded payments exceed the new expense total", false],
+  ["this record changed; reload the latest record before saving", true],
+  ["reverse other payments before changing who shares this cost", false],
+]) {
+  states = [];
+  refs = [];
+  const html = renderToStaticMarkup(
+    render(approved.ExpenseCostEditor, {
+      ...approvedProps,
+      initial: inn,
+      error: new ApiError(409, message),
+      onReload: async () => {},
+    }),
+  );
+  const underPrice = /Payments already recorded are more than this price/;
+  if (message.includes("exceed")) {
+    assert.match(html, underPrice);
+    assert.doesNotMatch(html, /recorded payments exceed/);
+  } else {
+    assert.doesNotMatch(html, underPrice);
+    assert.match(html, new RegExp(message.slice(0, 20)));
+  }
+  assert.equal(/Reload latest expense/.test(html), reloadable, message);
+}
+states = [];
+refs = [];
 assert.match(costMarkup, /Group price/);
 assert.doesNotMatch(costMarkup, /Group price ·/);
 // Figma: a centered dialog (bottom sheet on mobile), not the side drawer.
@@ -2585,7 +2711,7 @@ refs = [];
     assert.match(
       html,
       recordsPayment
-        ? /Recorded as paid to the business when you save/
+        ? /Recorded as paid when you save/
         : /A plan, not a payment/,
     );
   }
@@ -3330,10 +3456,7 @@ states = [];
 refs = [];
 memberView = memberModal({ current: { user_id: 4, role: "owner" } });
 assert.equal(rowAction(memberView(), "Mark received"), undefined);
-assert.match(
-  renderToStaticMarkup(memberView()),
-  /Reservation · Person 1 confirms/,
-);
+assert.match(renderToStaticMarkup(memberView()), /Booking · Person 1 confirms/);
 
 // A lost response keeps its key: retrying the same payment resolves it, and an
 // edited retry is refused instead of writing twice.
@@ -3416,6 +3539,22 @@ console.log("Member payments keep submission keys across retries.");
       .props.items.find((i) => i.label === label)
       .onClick();
 
+  // Close leaves the modal even mid-payment; only Cancel steps back.
+  states = [];
+  refs = [];
+  {
+    let closed = 0;
+    const view = () =>
+      render(paidElement.type, {
+        ...paidElement.props,
+        user: 1,
+        status: { ...paymentStatus, payments: [payment] },
+        onClose: () => closed++,
+      });
+    pick(view(), "to Inn", "Undo");
+    view().props.onOpenChange(false);
+    assert.equal(closed, 1);
+  }
   // Undo a business payment: confirm on the row, no reason needed.
   states = [];
   refs = [];
@@ -3570,7 +3709,8 @@ console.log(
     return nodes(t).find(
       (n) =>
         n.type === "button" &&
-        n.props["aria-label"] === `Record reservation for ${cost.description}`,
+        n.props["aria-label"] ===
+          `Record booking payment for ${cost.description}`,
     );
   };
   assert.ok(reservationCard({ ...inn, planned_coverer_user_id: undefined }));
@@ -3603,7 +3743,7 @@ tree = render(paymentModule.ExpensePaymentWorkspace, reservationWorkspace);
 nodes(tree)
   .find(
     (n) =>
-      n.props["aria-label"] === `Record reservation for ${inn.description}`,
+      n.props["aria-label"] === `Record booking payment for ${inn.description}`,
   )
   .props.onClick();
 const formElement = [
@@ -3894,7 +4034,7 @@ const combinedBorrower = renderToStaticMarkup(
   personal({ ledger: combinedLedger, current: { user_id: 2, role: "member" } }),
 );
 assert.match(combinedBorrower, /To pay: ₱1,250/);
-assert.match(combinedBorrower, /Pay to business/);
+assert.match(combinedBorrower, /Pay for booking/);
 assert.match(combinedBorrower, /Expense reimbursement/);
 assert.match(combinedBorrower, /Borrowed money/);
 states = [];
@@ -4031,10 +4171,10 @@ personalData = [];
 query = "mode=personal";
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Lent to Person 2/);
-assert.match(html, /₱250 to get back/);
+assert.match(html, />₱250<\/span><span[^>]*>Borrowed</);
 assert.match(
   html,
-  /Lent, still to get back<\/dt><dd[^>]*>₱600</,
+  /Owed to you<\/dt><dd[^>]*>₱600</,
   "Personal adds up money lent to others",
 );
 assert.match(html, /JPY 25,000/, "Currencies stay separate");
@@ -4454,7 +4594,7 @@ assert.deepEqual(
   summaryValues(tree),
   ["100000", "100000", "0"].map((n) => money.expenseMoney(n, currencies[0])),
 );
-assert.match(renderToStaticMarkup(tree), /Reservation|Expense reimbursement/);
+assert.match(renderToStaticMarkup(tree), /Booking|Expense reimbursement/);
 assert.equal(
   nodes(tree).some((n) => n.props["aria-label"] === "View Inn payments"),
   false,
@@ -4486,8 +4626,8 @@ assert.deepEqual(
   summaryValues(tree),
   ["100000", "40000", "60000"].map((n) => money.expenseMoney(n, currencies[0])),
 );
-assert.match(renderToStaticMarkup(tree), /You pay/);
-assert.match(renderToStaticMarkup(tree), /Pay to business/);
+assert.match(renderToStaticMarkup(tree), /You owe/);
+assert.match(renderToStaticMarkup(tree), /Pay for booking/);
 assert.match(renderToStaticMarkup(tree), /Expense reimbursement/);
 nodes(tree)
   .find((n) => n.props["aria-label"] === "View Inn payments")
@@ -4507,7 +4647,7 @@ refs = [];
 tree = personal({ showExpenses: true, activityID: "1", ledger: paidLedger });
 assert.equal(
   nodes(tree).filter(
-    (n) => n.type === "h4" && n.props.children === "You get back",
+    (n) => n.type === "h4" && n.props.children === "Owed to you",
   ).length,
   1,
 );

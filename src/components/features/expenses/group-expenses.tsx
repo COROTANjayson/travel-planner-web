@@ -12,12 +12,14 @@ import {
   activityPlace,
   ExpenseEmpty,
   ExpenseFilters,
+  filterChipClass,
 } from "@/components/features/expenses/expense-list-parts";
 import {
   ExpensesHeading,
   type ExpenseMode,
 } from "@/components/features/expenses/mode-switch";
 import { GroupExpenseList } from "@/components/features/expenses/group-expense-list";
+import { BalancesList } from "@/components/features/expenses/balances-list";
 import { SummaryPanel } from "@/components/features/expenses/summary-panel";
 import { useAddPill } from "@/components/features/expenses/add-pill";
 import type {
@@ -32,6 +34,7 @@ import {
   groupRows,
   groupTotals,
   matchesGroup,
+  memberBalances,
   type GroupFilter,
 } from "@/lib/expense-views";
 import {
@@ -84,6 +87,7 @@ export function GroupExpenses({
   const [legacy, setLegacy] = useState<ExpenseEditor | null>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [revision, setRevision] = useState(0);
+  const [balances, setBalances] = useState(false);
   const [localError, setLocalError] = useState<Error | null>(null);
   const key = useRef("");
   const trigger = useRef<HTMLElement | null>(null);
@@ -212,31 +216,54 @@ export function GroupExpenses({
             cells: [
               ["Group total", money(t.total, t.currency)],
               ["Your share", money(t.share, t.currency)],
-              ["You pay", money(t.owe, t.currency), "owe"],
-              ["You get back", money(t.owed, t.currency), "owed"],
+              ["You owe", money(t.owe, t.currency), "owe"],
+              ["Owed to you", money(t.owed, t.currency), "owed"],
             ],
           }))}
         />
       )}
-      {current && !isEditor && (
-        <p className="rounded-xl bg-muted px-3 py-2.5 text-xs leading-5 font-semibold text-muted-foreground md:px-4 md:py-3 md:text-[13px] md:leading-[21px]">
-          You can view group expenses but can’t change them.
-        </p>
-      )}
       {all.length > 0 && (
-        <ExpenseFilters
-          options={groupFilters}
-          value={filter}
-          onChange={setFilter}
-          selectedRef={selectedFilter}
-          counts={counts}
-        />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <ExpenseFilters
+              options={groupFilters}
+              value={filter}
+              onChange={(next) => {
+                setBalances(false);
+                setFilter(next);
+              }}
+              selectedRef={selectedFilter}
+              inactive={balances}
+              counts={counts}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            aria-pressed={balances}
+            className={`shrink-0 ${filterChipClass}`}
+            onClick={() => setBalances((on) => !on)}
+          >
+            See balances
+          </Button>
+        </div>
       )}
       <p role="status" className="sr-only">
         {all.length > 0 &&
           `${rows.length} of ${all.length} group expenses shown`}
       </p>
-      {rows.length ? (
+      {balances ? (
+        <BalancesList
+          wording="group"
+          groups={memberBalances(
+            ledger,
+            people.map((p) => p.user_id),
+          )}
+          name={name}
+          money={money}
+          me={me}
+        />
+      ) : rows.length ? (
         <GroupExpenseList
           rows={rows}
           activities={activities}
@@ -293,7 +320,6 @@ export function GroupExpenses({
           current={current}
           participants={participants}
           onFailure={onFailure}
-          ledger={ledger}
           activities={activities}
           name={name}
           money={money}

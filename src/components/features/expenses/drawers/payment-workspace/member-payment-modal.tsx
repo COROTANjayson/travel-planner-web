@@ -462,10 +462,9 @@ export function MemberPaymentModal(
       title={`${name(user)}’s payment`}
       description={`${cost.description} · share ${money(member.share_minor)}`}
       busy={api.pending}
+      // Close always leaves the modal; Cancel is the step back from a payment.
       onOpenChange={(open) => {
-        if (open) return;
-        if (active) cancel();
-        else onClose();
+        if (!open) onClose();
       }}
       footer={
         <div className="flex gap-3 sm:justify-end max-sm:[&>*]:flex-1 [&>[data-slot=button]]:justify-center!">
@@ -536,8 +535,8 @@ export function MemberPaymentModal(
                       {debt && (
                         <p className={rowDetail}>
                           {canPay(row)
-                            ? "Reservation"
-                            : `Reservation · ${name(debt.to_user_id)} confirms`}
+                            ? "Booking"
+                            : `Booking · ${name(debt.to_user_id)} confirms`}
                         </p>
                       )}
                     </div>

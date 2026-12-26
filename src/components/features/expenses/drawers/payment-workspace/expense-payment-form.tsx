@@ -27,7 +27,7 @@ import { expenseModalProps } from "@/components/shared/trip-dialog-variants";
 import { TripError } from "@/components/shared/trip-states";
 
 /**
- * Record reservation: a payment to the business by whoever paid first, which
+ * Booking payment: a payment to the business by whoever paid first, which
  * the API allocates own-share-first. Members' own payments and repayments are
  * recorded in their payment modal (member-payment-modal.tsx).
  */
@@ -129,8 +129,8 @@ export function ExpensePaymentForm(
       open
       finalFocus={props.finalFocus}
       {...expenseModalProps}
-      title="Record reservation"
-      description={`${cost.description} · already included in the ${money(cost.amount_minor)} price`}
+      title="Booking payment"
+      description={`${cost.description} · ${money(status.business_remaining_minor)} left`}
       busy={api.pending}
       onOpenChange={(open) => {
         if (!open) props.onClose();
@@ -157,7 +157,7 @@ export function ExpensePaymentForm(
               !!preview.error
             }
           >
-            {api.pending ? "Saving…" : "Confirm payment"}
+            {api.pending ? "Saving…" : "Save payment"}
           </Button>
         </div>
       }
@@ -223,11 +223,12 @@ export function ExpensePaymentForm(
           )}
           {preview.data && (
             <ExpenseSummary>
-              <h3 className="text-xl font-semibold">What this covers</h3>
-              <div className="flex items-start justify-between gap-4 [overflow-wrap:anywhere] [&>:last-child]:shrink-0 [&>:last-child]:tabular-nums">
-                <span>{name(payer)}’s own share</span>
-                <span>{money(preview.data.own_covered_minor)}</span>
-              </div>
+              {BigInt(preview.data.own_covered_minor) > 0n && (
+                <p>
+                  Covers {name(payer)}’s own share:{" "}
+                  {money(preview.data.own_covered_minor)}
+                </p>
+              )}
               {[
                 ...new Set(
                   preview.data.reimbursements.map((s) => s.amount_minor),
@@ -237,34 +238,23 @@ export function ExpensePaymentForm(
                   (s) => s.amount_minor === value,
                 );
                 return (
-                  <div
-                    className="space-y-1 [&_p:last-child]:font-bold [&_p:last-child]:text-primary"
-                    key={value}
-                  >
-                    <p>
-                      {new Intl.ListFormat(undefined, {
-                        style: "long",
-                        type: "conjunction",
-                      }).format(group.map((s) => name(s.user_id)))}
-                    </p>
-                    <p>
-                      {group.length > 1
-                        ? "Each owes"
-                        : `${name(group[0].user_id)} owes`}{" "}
-                      {name(payer)} {money(value)}
-                    </p>
-                  </div>
+                  <p className="font-bold text-primary" key={value}>
+                    {new Intl.ListFormat(undefined, {
+                      style: "long",
+                      type: "conjunction",
+                    }).format(group.map((s) => name(s.user_id)))}{" "}
+                    {group.length > 1 ? "each owe" : "owes"} {name(payer)}{" "}
+                    {money(value)}
+                  </p>
                 );
               })}
               <p>
-                Still payable to {cost.description}:{" "}
-                {money(preview.data.business_remaining_minor)}
+                {BigInt(preview.data.business_remaining_minor) > 0n
+                  ? `${money(preview.data.business_remaining_minor)} still left on the booking`
+                  : "Booking fully paid"}
               </p>
             </ExpenseSummary>
           )}
-          <p className="text-sm leading-6 text-muted-foreground">
-            The reservation is not another expense.
-          </p>
           <p
             className={
               allowed ? "sr-only" : "text-sm leading-7 text-muted-foreground"

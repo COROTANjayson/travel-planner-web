@@ -168,7 +168,10 @@ export function TripDetail({
     <div
       className={`trip-detail mx-auto flex w-full max-w-6xl flex-col ${view ? "gap-3" : "trip-itinerary gap-4 lg:gap-6"}`}
     >
-      <div className="mobile-trip-header fixed inset-x-0 top-0 z-40 flex min-h-[var(--app-top)] items-center gap-2 border-b bg-background pt-[env(safe-area-inset-top,0px)] pr-[max(0.75rem,env(safe-area-inset-right,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] md:hidden">
+      {/* The itinerary has no title bar on mobile: its controls float over the full-bleed hero. */}
+      <div
+        className={`${view ? "mobile-trip-header fixed min-h-[var(--app-top)] border-b bg-background pr-[max(0.75rem,env(safe-area-inset-right,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))]" : "trip-hero-controls absolute justify-between pr-[max(0.375rem,env(safe-area-inset-right,0px))] pl-[max(0.375rem,env(safe-area-inset-left,0px))]"} inset-x-0 top-0 z-40 flex items-center gap-2 pt-[env(safe-area-inset-top,0px)] md:hidden`}
+      >
         <Button
           variant="ghost"
           className="size-12 shrink-0"
@@ -181,9 +184,11 @@ export function TripDetail({
             className={view ? undefined : "size-5"}
           />
         </Button>
-        <p className="min-w-0 flex-1 truncate text-sm font-medium">
-          {expenseView ? "Expenses" : view ? `Trip ${view}` : trip.data.name}
-        </p>
+        {view && (
+          <p className="min-w-0 flex-1 truncate text-sm font-medium">
+            {expenseView ? "Expenses" : `Trip ${view}`}
+          </p>
+        )}
         <TripOptionsDialog
           tripID={id}
           tripName={trip.data.name}

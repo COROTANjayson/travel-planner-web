@@ -72,7 +72,7 @@ async function ownerMoney() {
     });
     await dump(page, "p7-flight");
     await d.getByRole("button", { name: "Back to expenses" }).click();
-    await step("payments: owner's 'You get back' drops by ₱5,600", async () => {
+    await step("payments: owner's 'Owed to you' drops by ₱5,600", async () => {
       const totals = await page
         .getByRole("region", { name: "Group totals" })
         .innerText();

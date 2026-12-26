@@ -64,7 +64,7 @@ export function ExpenseCostEditor({
   activities?: PickerActivity[];
   /** Pre-filled (and selected) name for a new expense, e.g. the activity's first. */
   defaultName?: string;
-  /** The caller records a reservation payment when saving this new expense. */
+  /** The caller records a booking payment when saving this new expense. */
   recordsPayment: boolean;
   /** Adding from a prep task: the task (and its activity, if any) is fixed. */
   prepTask?: { id: number; title: string };
@@ -303,7 +303,7 @@ export function ExpenseCostEditor({
       if (step === "coverer") {
         if (coverer && plannedCoverInvalid(coverAmount, total, meta.decimals))
           throw new Error(
-            "The planned reservation must be within the expense total.",
+            "The planned booking must be within the expense total.",
           );
         change();
         setStep("cost");
@@ -319,7 +319,7 @@ export function ExpenseCostEditor({
       }
       if (problem) throw new Error(problem);
       if (coverer && plannedCoverInvalid(coverAmount, total, meta.decimals))
-        throw new Error("Check the planned reservation amount.");
+        throw new Error("Check the planned booking amount.");
       input = {
         activity_id: activity.id,
         ...(prepTask && !initial ? { prep_task_id: prepTask.id } : {}),
@@ -380,6 +380,25 @@ export function ExpenseCostEditor({
     /* Keep an invalid draft editable. */
   }
   const failure = validation ?? error;
+  // The API refuses a price below what's already paid; say so under the price.
+  const overPaid =
+    failure instanceof ApiError &&
+    failure.status === 409 &&
+    /exceed the new expense total/i.test(failure.message);
+  // Only a record changed elsewhere is fixed by reloading it.
+  const stale =
+    failure instanceof ApiError &&
+    failure.status === 409 &&
+    /changed/i.test(failure.message);
+  // A save from Review lands back on the price, where the message shows.
+  const [shownOverPaid, setShownOverPaid] = useState(false);
+  if (overPaid !== shownOverPaid) {
+    setShownOverPaid(overPaid);
+    if (overPaid) setStep("cost");
+  }
+  useEffect(() => {
+    if (overPaid) priceRef.current?.focus();
+  }, [overPaid]);
   const title =
     step === "review"
       ? "Review expense changes"
@@ -506,8 +525,12 @@ export function ExpenseCostEditor({
               setCurrency={setCurrency}
               currencies={currencies}
               meta={meta}
-              problem={problem}
-              priceInvalid={!!priceProblem && !!amount.trim()}
+              problem={
+                overPaid
+                  ? "Payments already recorded are more than this price."
+                  : problem
+              }
+              priceInvalid={(!!priceProblem && !!amount.trim()) || overPaid}
               priceRef={priceRef}
               shares={shares}
               total={total}
@@ -599,26 +622,23 @@ export function ExpenseCostEditor({
               recordsPayment={recordsPayment && !initial}
             />
           )}
-          {failure && (
+          {failure && !overPaid && (
             <div ref={feedback} tabIndex={-1}>
-              <TripError error={failure} />
-              {onReload &&
-                failure instanceof ApiError &&
-                failure.status === 409 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={async () => {
-                      try {
-                        await onReload();
-                      } catch (cause) {
-                        setValidation(cause as Error);
+              <TripError
+                error={failure}
+                retryLabel="Reload latest expense"
+                retry={
+                  onReload && stale
+                    ? async () => {
+                        try {
+                          await onReload();
+                        } catch (cause) {
+                          setValidation(cause as Error);
+                        }
                       }
-                    }}
-                  >
-                    Reload latest expense
-                  </Button>
-                )}
+                    : undefined
+                }
+              />
             </div>
           )}
         </fieldset>

@@ -86,7 +86,7 @@ export function BalanceGroups({
                 >
                   {showExpenses ? (
                     <h4 className={rowTitle}>
-                      {payable ? "You pay" : "You get back"}
+                      {payable ? "You owe" : "Owed to you"}
                     </h4>
                   ) : (
                     <p className="font-semibold tabular-nums">
@@ -123,8 +123,8 @@ export function BalanceGroups({
                               title={expense.description}
                               detail={
                                 amount > 0n
-                                  ? "Pay to business"
-                                  : "Business credit for review"
+                                  ? "Pay for booking"
+                                  : "Booking credit for review"
                               }
                               value={money(amount)}
                             />
@@ -140,8 +140,8 @@ export function BalanceGroups({
                                   <>{expense.activity_name || "Activity"} · </>
                                 )}
                                 {amount > 0n
-                                  ? "Pay to business"
-                                  : "Business credit for review"}
+                                  ? "Pay for booking"
+                                  : "Booking credit for review"}
                               </p>
                               <p className="tabular-nums">{money(amount)}</p>
                             </div>

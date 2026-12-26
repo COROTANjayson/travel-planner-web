@@ -12,12 +12,14 @@ import { PersonalExpenseDetails } from "@/components/features/expenses/drawers/p
 import {
   ExpenseEmpty,
   ExpenseFilters,
+  filterChipClass,
 } from "@/components/features/expenses/expense-list-parts";
 import {
   ExpensesHeading,
   type ExpenseMode,
 } from "@/components/features/expenses/mode-switch";
 import { PersonalExpenseList } from "@/components/features/expenses/personal-expense-list";
+import { BalancesList } from "@/components/features/expenses/balances-list";
 import { SummaryPanel } from "@/components/features/expenses/summary-panel";
 import { useAddPill } from "@/components/features/expenses/add-pill";
 import type {
@@ -28,6 +30,7 @@ import { OptionsMenu } from "@/components/shared/options-menu";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import {
+  counterpartBalances,
   matchesPersonal,
   personalFilters,
   personalRows,
@@ -108,6 +111,7 @@ export function PersonalExpenses({
   const [lending, setLending] = useState<ExpenseEditor | null>(null);
   const [debt, setDebt] = useState<Debt | null>(null);
   const [revision, setRevision] = useState(0);
+  const [balances, setBalances] = useState(false);
   const [localError, setLocalError] = useState<Error | null>(null);
   const key = useRef("");
   const receiptKey = useRef("");
@@ -257,11 +261,11 @@ export function PersonalExpenses({
                 : []),
               ...(loaded
                 ? [
-                    [
-                      "Lent, still to get back",
-                      money(t.lent, t.currency),
+                    ["Owed to you", money(t.lent, t.currency), "owed"] as [
+                      string,
+                      string,
                       "owed",
-                    ] as [string, string, "owed"],
+                    ],
                   ]
                 : []),
             ],
@@ -269,18 +273,45 @@ export function PersonalExpenses({
         />
       )}
       {all.length > 0 && (
-        <ExpenseFilters
-          options={personalFilters}
-          value={filter}
-          onChange={setFilter}
-          selectedRef={selectedFilter}
-        />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <ExpenseFilters
+              options={personalFilters}
+              value={filter}
+              onChange={(next) => {
+                setBalances(false);
+                setFilter(next);
+              }}
+              selectedRef={selectedFilter}
+              inactive={balances && !!loaded}
+            />
+          </div>
+          {loaded && (
+            <Button
+              type="button"
+              variant="ghost"
+              aria-pressed={balances}
+              className={`shrink-0 ${filterChipClass}`}
+              onClick={() => setBalances((on) => !on)}
+            >
+              See balances
+            </Button>
+          )}
+        </div>
       )}
       <p role="status" className="sr-only">
         {all.length > 0 &&
           `${rows.length} of ${all.length} personal records shown`}
       </p>
-      {rows.length ? (
+      {balances && loaded ? (
+        <BalancesList
+          wording="personal"
+          groups={counterpartBalances(ledger, me)}
+          name={name}
+          money={money}
+          me={me}
+        />
+      ) : rows.length ? (
         <PersonalExpenseList
           rows={rows}
           activities={activities}
@@ -297,7 +328,7 @@ export function PersonalExpenses({
           title="Nothing matches this filter"
           detail={
             filter === "lent"
-              ? "You haven’t recorded any money lent."
+              ? "No one owes you right now."
               : "You haven’t added any personal expenses."
           }
           action={

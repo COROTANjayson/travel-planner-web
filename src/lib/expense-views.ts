@@ -13,8 +13,8 @@ import type { PersonalExpense } from "./personal-expenses";
 export const groupFilters = {
   all: "All",
   payment: "Needs payment",
-  owe: "You pay",
-  owed: "You get back",
+  owe: "You owe",
+  owed: "Owed to you",
   settled: "Settled",
 } as const;
 export type GroupFilter = keyof typeof groupFilters;
@@ -22,7 +22,7 @@ export type GroupFilter = keyof typeof groupFilters;
 export const personalFilters = {
   all: "All",
   expenses: "Expenses",
-  lent: "Lent",
+  lent: "Owed to you",
 } as const;
 export type PersonalFilter = keyof typeof personalFilters;
 
@@ -164,7 +164,14 @@ export function groupTotals(ledger: ActivityLedger, me: number) {
 
 export type PersonalRow =
   | { kind: "expense"; date: string; record: PersonalExpense }
-  | { kind: "shared"; date: string; record: Expense; share: bigint }
+  | {
+      kind: "shared";
+      date: string;
+      record: Expense;
+      share: bigint;
+      /** Reimbursements others still owe you on this expense. */
+      owed: bigint;
+    }
   | { kind: "loan"; date: string; record: Loan; left: bigint };
 
 /** What is still to come back on a loan; negative means it was over-repaid. */
@@ -180,14 +187,15 @@ export function personalRows(
   me: number,
 ): PersonalRow[] {
   return [
-    ...groupRows(ledger, me)
-      .filter((row) => row.share > 0n)
+    ...groupRows(expensesOnly(ledger), me)
       .map((row) => ({
         kind: "shared" as const,
         date: row.expense.incurred_on,
         record: row.expense,
         share: row.share,
-      })),
+        owed: row.owed - row.credit,
+      }))
+      .filter((row) => row.share > 0n || row.owed > 0n),
     ...expenses.map((record) => ({
       kind: "expense" as const,
       date: record.incurred_on,
@@ -204,8 +212,12 @@ export function personalRows(
   ].sort((a, b) => b.date.localeCompare(a.date) || b.record.id - a.record.id);
 }
 
+/** Owed to you: loans still out plus group reimbursements others owe you. */
 export const matchesPersonal = (filter: PersonalFilter, row: PersonalRow) =>
-  filter === "all" || (filter === "lent") === (row.kind === "loan");
+  filter === "all" ||
+  (filter === "lent"
+    ? row.kind === "loan" || (row.kind === "shared" && row.owed > 0n)
+    : row.kind === "expense" || (row.kind === "shared" && row.share > 0n));
 
 export function personalSummary(rows: PersonalRow[]) {
   return [...new Set(rows.map((r) => r.record.currency))].map((currency) => {
@@ -219,7 +231,11 @@ export function personalSummary(rows: PersonalRow[]) {
             r.kind === "shared" ? r.share : BigInt(r.record.amount_minor),
           ),
       ),
-      lent: sum(own.map((r) => (r.kind === "loan" ? pos(r.left) : 0n))),
+      lent: sum(
+        own.map((r) =>
+          r.kind === "loan" ? pos(r.left) : r.kind === "shared" ? r.owed : 0n,
+        ),
+      ),
     };
   });
 }
@@ -227,3 +243,59 @@ export function personalSummary(rows: PersonalRow[]) {
 /** Money you still owe on loans, kept apart from Group's expense figures. */
 export const borrowedLoans = (ledger: ActivityLedger, me: number) =>
   ledger.loans.filter((l) => l.to_user_id === me);
+
+export interface Balance {
+  user_id: number;
+  /** Positive: they are owed. Negative: they owe. */
+  net: bigint;
+}
+export interface BalanceGroup {
+  currency: string;
+  rows: Balance[];
+}
+
+// Most owing first, then most owed; settled people are left out.
+const balanceGroups = (nets: Map<string, Map<number, bigint>>) =>
+  [...nets].map(([currency, people]) => ({
+    currency,
+    rows: [...people]
+      .filter(([, net]) => net !== 0n)
+      .map(([user_id, net]) => ({ user_id, net }))
+      .sort((a, b) => (a.net < b.net ? -1 : a.net > b.net ? 1 : 0)),
+  }));
+
+/** Each member's net on group expenses, unpaid vendor part included, loans left out. */
+export function memberBalances(
+  ledger: ActivityLedger,
+  users: number[],
+): BalanceGroup[] {
+  const shared = expensesOnly(ledger);
+  const nets = new Map<string, Map<number, bigint>>();
+  for (const currency of new Set(shared.expenses.map((e) => e.currency))) {
+    const people = new Map<number, bigint>();
+    for (const user of new Set(users)) {
+      const t = personalTotals(shared, user, currency);
+      people.set(user, t.owed - t.remaining);
+    }
+    nets.set(currency, people);
+  }
+  return balanceGroups(nets);
+}
+
+/** What each other person and you owe each other, loans and group debts netted. */
+export function counterpartBalances(
+  ledger: ActivityLedger,
+  me: number,
+): BalanceGroup[] {
+  const nets = new Map<string, Map<number, bigint>>();
+  for (const d of ledger.debts) {
+    if (d.from_user_id === d.to_user_id) continue;
+    if (d.from_user_id !== me && d.to_user_id !== me) continue;
+    const other = d.from_user_id === me ? d.to_user_id : d.from_user_id;
+    const value = BigInt(d.amount_minor) * (d.to_user_id === me ? 1n : -1n);
+    const people = nets.get(d.currency) ?? new Map<number, bigint>();
+    people.set(other, (people.get(other) ?? 0n) + value);
+    nets.set(d.currency, people);
+  }
+  return balanceGroups(nets);
+}

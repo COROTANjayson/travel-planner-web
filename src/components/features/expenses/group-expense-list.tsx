@@ -33,10 +33,10 @@ export const peopleCount = (n: number) =>
 export function rowStatus(row: GroupRow, money: Money) {
   const code = row.expense.currency;
   if (row.owe > 0n)
-    return { label: "You pay", amount: money(row.owe, code), tone: "owe" };
+    return { label: "You owe", amount: money(row.owe, code), tone: "owe" };
   if (row.owed > 0n)
     return {
-      label: row.owed > row.credit ? "You get back" : "Credit for review",
+      label: row.owed > row.credit ? "Owed to you" : "Credit for review",
       amount: money(row.owed, code),
       tone: "owed",
     };
