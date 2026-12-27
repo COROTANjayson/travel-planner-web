@@ -78,6 +78,7 @@ export function LoanDetails({
             )}
             {receivable && (
               <Button
+                size="lg"
                 className="ml-auto justify-center!"
                 disabled={pending}
                 onClick={onReceive}
@@ -101,11 +102,11 @@ export function LoanDetails({
       <section aria-label="Repayments" className="space-y-3">
         <h3 className={rowTitle}>Repayments</h3>
         {repayments.length ? (
-          <ul className="divide-y overflow-hidden rounded-[16px] border bg-card">
+          <ul className="divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card">
             {repayments.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center justify-between gap-3 px-3.5 py-3 [overflow-wrap:anywhere] sm:p-4"
+                className="flex items-center justify-between gap-3 py-3 [overflow-wrap:anywhere] sm:p-4"
               >
                 <span className="grid min-w-0 gap-0.5">
                   <span className={rowTitle}>

@@ -160,7 +160,8 @@ export function InviteForm({
           />
         </div>
         <Button
-          className="h-12 px-5 font-semibold"
+          size="lg"
+          className="px-5 font-semibold"
           type="submit"
           disabled={busy}
         >

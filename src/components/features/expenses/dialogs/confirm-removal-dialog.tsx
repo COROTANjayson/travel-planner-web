@@ -53,7 +53,7 @@ export function ConfirmRemovalDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="space-y-2 px-6 pb-5 [overflow-wrap:anywhere]">
+        <div className="space-y-2 px-4 pb-5 md:px-6 [overflow-wrap:anywhere]">
           <p className="font-semibold">{summary}</p>
           {error && <TripError error={error} />}
         </div>
@@ -68,7 +68,7 @@ export function ConfirmRemovalDialog({
           <Button
             variant="destructive"
             disabled={pending}
-            className="min-h-11"
+            size="lg"
             onClick={async () => {
               if (pending || busy.current) return;
               busy.current = true;

@@ -99,6 +99,8 @@ export function PrepTaskRow({
       ? me !== undefined && task.ready_user_ids.includes(me)
       : finished);
   const tickable = active && (everyone || mine);
+  // The 44px wrapper is the checkbox's label so the whole square is tappable.
+  const Wrapper = tickable ? "label" : "span";
 
   async function act(operation: () => Promise<unknown>) {
     onAction(task.id);
@@ -154,9 +156,11 @@ export function PrepTaskRow({
     <li
       id={`prep-task-${task.id}`}
       tabIndex={-1}
-      className="flex min-h-16 items-center gap-2 py-1.5 pr-1 pl-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:gap-3"
+      className="flex min-h-16 items-center gap-2 py-1.5 pr-1 sm:pl-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:gap-3"
     >
-      <span className="flex size-11 shrink-0 items-center justify-center">
+      <Wrapper
+        className={`flex size-11 shrink-0 items-center justify-center max-sm:-ml-3${tickable ? " cursor-pointer" : ""}`}
+      >
         {tickable ? (
           <input
             type="checkbox"
@@ -189,7 +193,7 @@ export function PrepTaskRow({
             className="size-5 rounded-full border-[1.5px] border-dashed border-input"
           />
         )}
-      </span>
+      </Wrapper>
       <div className="relative min-w-0 flex-1 py-1.5">
         <button
           type="button"
@@ -226,8 +230,7 @@ export function PrepTaskRow({
         <Button
           variant="outline"
           size="sm"
-          // Drawn at Figma's 28px; the invisible ::before keeps a 44px tap target.
-          className="relative z-10 shrink-0 before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
+          className="z-10"
           disabled={api.pending}
           aria-label={`${claimable ? "Claim" : "Drop"} ${task.title}`}
           onClick={() =>

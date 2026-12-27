@@ -117,7 +117,7 @@ export function ActivitiesOutsideDialog({
         <fieldset disabled={pending} className="min-w-0">
           <ul
             aria-label="Activities that need a new spot"
-            className="mx-6 mb-4 max-h-[45dvh] divide-y overflow-y-auto rounded-xl border px-4"
+            className="mx-4 mb-4 max-h-[45dvh] divide-y overflow-y-auto rounded-xl border px-4 md:mx-6"
           >
             {rows.map(({ activity, draft, slot, fits, removed }, index) => (
               <li key={activity.id} className="space-y-3 py-4 text-sm">
@@ -244,7 +244,7 @@ export function ActivitiesOutsideDialog({
             <Button
               type="button"
               variant="link"
-              className="mx-6 mb-2 min-h-11 px-0"
+              className="mx-4 mb-2 min-h-11 px-0 md:mx-6"
               onClick={() =>
                 setDeleted(
                   moving.length
@@ -258,7 +258,10 @@ export function ActivitiesOutsideDialog({
           )}
         </fieldset>
         {removing > 0 && (
-          <p role="status" className="px-6 pb-4 text-sm text-muted-foreground">
+          <p
+            role="status"
+            className="px-4 pb-4 text-sm md:px-6 text-muted-foreground"
+          >
             {removing === 1
               ? "1 activity will be deleted."
               : `${removing} activities will be deleted.`}{" "}
@@ -266,12 +269,15 @@ export function ActivitiesOutsideDialog({
           </p>
         )}
         {changed && !pending && !error && (
-          <p role="alert" className="px-6 pb-4 text-sm text-destructive">
+          <p
+            role="alert"
+            className="px-4 pb-4 text-sm md:px-6 text-destructive"
+          >
             The activities changed. Check the list and save again.
           </p>
         )}
         {error && (
-          <div className="px-6 pb-4">
+          <div className="px-4 pb-4 md:px-6">
             <TripError error={error} />
           </div>
         )}

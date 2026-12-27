@@ -69,7 +69,7 @@ export function CostArticle({
       className={
         flow
           ? "p-0"
-          : "space-y-2 border-b border-border pt-[22px] pb-[13px] last:border-b-0 last:pb-[30px]"
+          : "space-y-2 border-b border-border pt-5 pb-3 last:border-b-0 last:pb-8"
       }
     >
       {flow && !managementOnly && (
@@ -88,7 +88,7 @@ export function CostArticle({
         >
           <Button
             variant="ghost"
-            className={`${cardRowClass} px-3 sm:px-3.5`}
+            className={`${cardRowClass} sm:px-3.5`}
             data-expense-open={cost.id}
             aria-label={`View ${cost.description} payments`}
             onClick={(event) => {
@@ -117,7 +117,7 @@ export function CostArticle({
       )}
       {!flow && !managementOnly && (
         <>
-          <div className="activity-cost-title [display:flex] [justify-content:space-between] [gap:16px] [align-items:start]">
+          <div className="activity-cost-title flex items-start justify-between gap-4">
             <h4
               aria-label={cost.description}
               className="min-w-0 text-[18px] leading-[26px] font-bold [overflow-wrap:anywhere]"
@@ -140,18 +140,18 @@ export function CostArticle({
                 : money(cost.amount_minor, cost.currency)}
             </span>
           </div>
-          <p className="activity-cost-meta [font-size:14px] [line-height:24px] [color:var(--muted-foreground)] [margin-top:8px]">
+          <p className="activity-cost-meta mt-2 text-sm leading-6 text-muted-foreground">
             {cost.shares.length} people ·{" "}
             {money(cost.amount_minor, cost.currency)} total
           </p>
           {paid === 0n && !!cost.planned_coverer_user_id ? (
-            <p className="activity-cost-status [font-size:14px] [line-height:24px] [color:var(--primary)] [margin-top:10px]">
+            <p className="activity-cost-status mt-2.5 text-sm leading-6 text-primary">
               {name(cost.planned_coverer_user_id)} will cover the{" "}
               {money(cost.planned_cover_amount_minor ?? "0", cost.currency)}{" "}
               booking
             </p>
           ) : (
-            <p className="activity-cost-meta [font-size:14px] [line-height:24px] [color:var(--muted-foreground)] [margin-top:6px]">
+            <p className="activity-cost-meta mt-1.5 text-sm leading-6 text-muted-foreground">
               {paid > 0n
                 ? `${money(paid, cost.currency)} paid to ${cost.description}`
                 : unpaid}
@@ -159,7 +159,7 @@ export function CostArticle({
           )}
           <Button
             variant="outline"
-            className="activity-view-payments mt-1.5 min-h-12 w-full justify-start rounded-[999px] bg-transparent px-4 py-3 text-sm font-bold"
+            className="activity-view-payments mt-1.5 w-full justify-start rounded-[999px] bg-transparent px-4 py-3 text-sm font-bold"
             onClick={(event) => {
               triggerRef.current = event.currentTarget;
               setPaymentCost(cost);

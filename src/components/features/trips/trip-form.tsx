@@ -430,21 +430,18 @@ export function TripForm({
           <div className="hidden md:block">{cancel}</div>
           <Button
             type="submit"
-            className="min-h-12 w-full md:w-auto"
+            size="lg"
+            className="w-full md:w-auto"
             disabled={pending || searchPending || changing || !!createHint}
           >
             {pending ? "Saving…" : submitLabel}
           </Button>
         </div>
       ) : (
-        <div className="sticky bottom-0 z-10 -mx-6 mt-auto flex flex-wrap items-center justify-end gap-3 border-t bg-background px-6 py-4">
+        <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-wrap items-center justify-end gap-3 border-t bg-background px-4 py-4 md:-mx-6 md:px-6">
           {beforeActions && <div className="mr-auto">{beforeActions}</div>}
           {cancel}
-          <Button
-            type="submit"
-            className="min-h-11"
-            disabled={pending || searchPending}
-          >
+          <Button type="submit" size="lg" disabled={pending || searchPending}>
             {pending ? "Saving…" : submitLabel}
           </Button>
         </div>

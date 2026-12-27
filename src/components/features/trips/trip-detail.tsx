@@ -174,7 +174,8 @@ export function TripDetail({
       >
         <Button
           variant="ghost"
-          className="size-12 shrink-0"
+          size="icon"
+          className="size-12"
           aria-label={backLabel}
           render={<Link href={backHref} />}
           nativeButton={false}

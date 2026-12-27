@@ -79,13 +79,13 @@ export function ConflictList({
           }}
         />
       )}
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y sm:rounded-xl sm:border sm:bg-card">
         {conflicts.map((conflict) => (
           <li key={conflict.activity_ids.join("-")} className="divide-y">
             {conflict.activity_ids.map((id) => {
               const activity = activityFor(id);
               return (
-                <div key={id} className="space-y-1 px-3.5 py-3 md:p-4">
+                <div key={id} className="space-y-1 py-3 sm:px-3.5 md:p-4">
                   <p className="text-[0.9375rem] leading-5 font-semibold break-words">
                     {title(id)}
                   </p>

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { AirplaneTiltIcon, PlusIcon } from "@phosphor-icons/react";
 import type { Status } from "@/components/features/trips/trip-filters";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 
 const label = "text-[0.6875rem] font-semibold tracking-[0.08em] uppercase";
 
@@ -79,7 +78,7 @@ export function TripsEmptyState({
         aria-labelledby="trips-empty-title"
         className="group @container overflow-hidden rounded-2xl bg-card"
       >
-        <div className="grid items-center gap-8 px-5 py-8 md:px-8 @min-[44rem]:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] @min-[44rem]:gap-12 @min-[44rem]:py-12 @min-[60rem]:px-12">
+        <div className="grid items-center gap-8 px-4 py-8 md:px-8 @min-[44rem]:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] @min-[44rem]:gap-12 @min-[44rem]:py-12 @min-[60rem]:px-12">
           <BlankTicket />
           <div className="flex flex-col items-start gap-3">
             <h2
@@ -92,6 +91,7 @@ export function TripsEmptyState({
               Your pass just needs a destination.
             </p>
             <Button
+              size="lg"
               className="mt-2 max-w-full whitespace-normal"
               render={<Link href="/trips/new" />}
               nativeButton={false}
@@ -106,7 +106,7 @@ export function TripsEmptyState({
   }
 
   return (
-    <Card className="border border-border px-6 py-12 shadow-none md:py-16">
+    <section className="py-12 md:py-16">
       <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-3 text-center">
         <h2 className="text-xl font-semibold">
           {search.trim()
@@ -124,6 +124,6 @@ export function TripsEmptyState({
           Show all trips
         </Button>
       </div>
-    </Card>
+    </section>
   );
 }

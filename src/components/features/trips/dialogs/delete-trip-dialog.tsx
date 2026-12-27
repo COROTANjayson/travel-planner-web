@@ -61,7 +61,7 @@ export function DeleteTripDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {remove.error && (
-          <div className="px-6 pb-4">
+          <div className="px-4 pb-4 md:px-6">
             <TripError error={remove.error} />
           </div>
         )}

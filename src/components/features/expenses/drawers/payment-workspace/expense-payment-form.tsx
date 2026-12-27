@@ -139,7 +139,7 @@ export function ExpensePaymentForm(
         <div className="flex gap-3 sm:justify-end max-sm:[&>*]:flex-1 [&>[data-slot=button]]:justify-center!">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             disabled={api.pending}
             onClick={props.onClose}
           >
@@ -147,6 +147,7 @@ export function ExpensePaymentForm(
           </Button>
           <Button
             type="submit"
+            size="lg"
             form={formID}
             disabled={
               !allowed ||
@@ -171,7 +172,10 @@ export function ExpensePaymentForm(
           void submit();
         }}
       >
-        <fieldset disabled={api.pending} className="min-w-0 space-y-5">
+        <fieldset
+          disabled={api.pending}
+          className="min-w-0 space-y-4 md:space-y-5"
+        >
           <ExpenseSelect
             id={`${formID}-payer`}
             label="Who paid?"

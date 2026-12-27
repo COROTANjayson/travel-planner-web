@@ -114,7 +114,7 @@ export function ClosingBanner({
   return (
     <section
       aria-labelledby="template-when"
-      className="space-y-7 rounded-3xl bg-[var(--ocean)] px-[18px] py-8 text-white md:space-y-8 md:px-11 md:py-10"
+      className="space-y-7 rounded-3xl bg-[var(--ocean)] px-5 py-8 text-white max-md:-mx-5 max-md:rounded-none md:space-y-8 md:px-11 md:py-10"
     >
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <h2
@@ -180,7 +180,8 @@ export function ClosingBanner({
           <span className="font-semibold text-white">{longDay(home)}</span>
         </p>
         <Button
-          className="h-14 rounded-full bg-[var(--aqua)] px-[26px] text-base font-semibold text-[var(--ocean)] hover:bg-[#d5efe8] max-md:hidden"
+          size="lg"
+          className="rounded-full bg-[var(--aqua)] px-6 text-base font-semibold text-[var(--ocean)] hover:bg-[#d5efe8] max-md:hidden"
           render={<Link href={startFromTemplateHref(templateID, leave)} />}
           nativeButton={false}
         >

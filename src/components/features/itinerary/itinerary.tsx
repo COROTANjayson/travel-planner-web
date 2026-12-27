@@ -488,7 +488,8 @@ export function Itinerary({
       <Button
         type="button"
         variant="ghost"
-        className="-mr-[15px] size-11 min-h-11 shrink-0 text-muted-foreground hover:text-primary focus-visible:text-primary"
+        size="icon"
+        className="-mr-[15px] text-muted-foreground hover:text-primary focus-visible:text-primary"
         aria-label={
           openSections.includes(section)
             ? `Undo changes to ${section === "details" ? "activity details" : section === "checklist" ? "to do" : section}`
@@ -629,7 +630,7 @@ export function Itinerary({
       {!!api.error && <TripError error={api.error} />}
       <div className="flex justify-end gap-3">
         <Button
-          variant="outline"
+          variant="ghost"
           disabled={api.pending}
           onClick={() => {
             discardClosesDrawer.current = false;
@@ -638,7 +639,11 @@ export function Itinerary({
         >
           Cancel
         </Button>
-        <Button disabled={api.pending || !canEdit} onClick={saveEdits}>
+        <Button
+          size="lg"
+          disabled={api.pending || !canEdit}
+          onClick={saveEdits}
+        >
           {api.pending ? "Saving…" : "Save changes"}
         </Button>
       </div>
@@ -659,6 +664,7 @@ export function Itinerary({
           <AlertDialogFooter>
             <AlertDialogCancel>Keep editing</AlertDialogCancel>
             <Button
+              size="lg"
               variant="destructive"
               onClick={() => {
                 sectionDirty.current = {};
@@ -732,6 +738,7 @@ export function Itinerary({
             {canEdit && !missing && activities.isSuccess && (
               <Button
                 type="button"
+                size="lg"
                 className="hidden md:inline-flex"
                 disabled={api.pending || editing !== null}
                 onClick={(event) => addActivity(selected, event.currentTarget)}
@@ -807,7 +814,8 @@ export function Itinerary({
             <TripPagesMenu tripID={trip.id} />
             {canEdit && !missing && activities.isSuccess && (
               <Button
-                className="pointer-events-auto min-h-12"
+                size="lg"
+                className="pointer-events-auto"
                 disabled={api.pending || editing !== null}
                 onClick={(event) => addActivity(selected, event.currentTarget)}
               >

@@ -65,7 +65,7 @@ export function DeleteExpenseDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>{explanation}</AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="space-y-2 px-6 pb-5 [overflow-wrap:anywhere]">
+        <div className="space-y-2 px-4 pb-5 md:px-6 [overflow-wrap:anywhere]">
           <p className="font-semibold">{cost.description}</p>
           <p className="text-sm text-muted-foreground">
             Total {money(cost.amount_minor, cost.currency)} ·{" "}
@@ -87,7 +87,7 @@ export function DeleteExpenseDialog({
             <Button
               variant="destructive"
               disabled={pending}
-              className="min-h-11"
+              size="lg"
               onClick={async () => {
                 if (pending || busy.current) return;
                 busy.current = true;

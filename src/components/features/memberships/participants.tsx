@@ -15,6 +15,12 @@ import { Confirmation } from "@/components/features/memberships/confirmation-dia
 import { MemberRoleMenu } from "@/components/features/memberships/member-role-menu";
 import { CountHeading } from "@/components/features/memberships/count-heading";
 import { TripError } from "@/components/shared/trip-states";
+import {
+  listClass,
+  listMetaClass,
+  listRowClass,
+  listTitleClass,
+} from "@/components/shared/list-row";
 
 export function Participants({
   id,
@@ -50,12 +56,9 @@ export function Participants({
   return (
     <section className="space-y-3" aria-label="On this trip">
       <CountHeading count={participants.length}>On this trip</CountHeading>
-      <ul className="divide-y rounded-[16px] border bg-card">
+      <ul className={listClass}>
         {participants.map((person) => (
-          <li
-            key={person.user_id}
-            className="flex min-h-16 items-center gap-3 py-3 pr-3 pl-3.5 md:pl-4"
-          >
+          <li key={person.user_id} className={`${listRowClass} sm:pr-3`}>
             <div className="participant-row flex items-center gap-3 min-w-0 flex-1">
               <span
                 className="participant-avatar flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-primary"
@@ -65,7 +68,7 @@ export function Participants({
               </span>
               <div className="min-w-0 space-y-0.5">
                 <p
-                  className="truncate leading-[22px] font-semibold"
+                  className={`truncate ${listTitleClass}`}
                   title={participantName(person)}
                 >
                   {participantName(person)}
@@ -79,7 +82,7 @@ export function Participants({
                 {person.email &&
                   person.email !== person.display_name.trim() && (
                     <p
-                      className="truncate text-[0.8125rem] leading-5 text-muted-foreground"
+                      className={`truncate ${listMetaClass}`}
                       title={person.email}
                     >
                       {person.email}
@@ -114,8 +117,7 @@ export function Participants({
       </ul>
       {allowed.leave && current && (
         <Button
-          className="mt-3 min-h-11"
-          variant="outline"
+          variant="destructive"
           disabled={api.pending}
           onClick={() => {
             api.reset();

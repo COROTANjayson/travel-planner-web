@@ -102,7 +102,8 @@ export function SaveTemplateDialog({
         withTrigger ? (
           <Button
             variant="ghost"
-            className="[padding:0] size-11 min-h-11 [&]:[color:var(--muted-foreground)] [&:hover]:[color:var(--foreground)]"
+            size="icon"
+            className="[&]:[color:var(--muted-foreground)] [&:hover]:[color:var(--foreground)]"
             aria-label="Save as template"
             title="Save as template"
           >

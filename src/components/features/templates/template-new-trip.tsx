@@ -61,7 +61,7 @@ export function NewTripCard({
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
   return (
-    <section className="new-trip mx-auto w-full max-w-[40rem] space-y-7 md:rounded-[28px] md:border md:bg-card md:p-10 lg:mt-8">
+    <section className="new-trip mx-auto w-full max-w-[40rem] space-y-7 md:rounded-[28px] md:border md:bg-card md:p-8 lg:mt-8">
       <div className="sticky top-0 z-20 -mx-5 flex items-center gap-1 bg-background px-3 pt-[env(safe-area-inset-top,0px)] md:hidden">
         {top}
         <span className="font-semibold">New trip</span>
@@ -254,7 +254,7 @@ function Steps({
         top={
           <Button
             variant="ghost"
-            className="size-11"
+            size="icon"
             aria-label="Close new trip"
             render={<Link href={`/templates/${t.id}`} />}
             nativeButton={false}
@@ -315,7 +315,6 @@ function Steps({
             secondary={
               <Button
                 variant="ghost"
-                className="min-h-12 rounded-full"
                 render={<Link href={`/templates/${t.id}`} />}
                 nativeButton={false}
               >
@@ -323,7 +322,7 @@ function Steps({
               </Button>
             }
             primary={
-              <Button type="submit" className="min-h-12 w-full md:w-auto">
+              <Button type="submit" size="lg" className="w-full md:w-auto">
                 Next
               </Button>
             }
@@ -338,7 +337,7 @@ function Steps({
       top={
         <Button
           variant="ghost"
-          className="size-11"
+          size="icon"
           aria-label="Back to dates"
           disabled={busy}
           onClick={() => setStep(1)}
@@ -474,7 +473,6 @@ function Steps({
             <Button
               type="button"
               variant="ghost"
-              className="min-h-12 rounded-full"
               disabled={busy}
               onClick={() => setStep(1)}
             >
@@ -484,7 +482,8 @@ function Steps({
           primary={
             <Button
               type="submit"
-              className="min-h-12 w-full md:w-auto"
+              size="lg"
+              className="w-full md:w-auto"
               disabled={busy}
             >
               {busy ? "Creating trip…" : "Create trip"}

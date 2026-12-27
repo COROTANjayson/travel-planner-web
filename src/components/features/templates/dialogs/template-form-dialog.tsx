@@ -51,7 +51,7 @@ const visibilityChoices = [
 const reveal = (el: HTMLDivElement | null) =>
   el?.scrollIntoView({ block: "nearest" });
 const actionsRow =
-  "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [&>button]:min-h-12 [&>button]:rounded-full [&>button]:px-6";
+  "flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end [&>button]:rounded-full [&>button]:px-6";
 
 /**
  * Cover, name, description and who can see it: saves a trip as a template, and
@@ -198,14 +198,14 @@ export function TemplateFormDialog({
         // Keyed apart: reusing "Use this cover" as the submit button would submit mid-click.
         picking ? (
           <div key="picker" className={actionsRow}>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => closePicker()}
-            >
+            <Button type="button" variant="ghost" onClick={() => closePicker()}>
               Back
             </Button>
-            <Button type="button" onClick={() => closePicker(picking)}>
+            <Button
+              type="button"
+              size="lg"
+              onClick={() => closePicker(picking)}
+            >
               Use this cover
             </Button>
           </div>
@@ -213,7 +213,7 @@ export function TemplateFormDialog({
           <div key="review" className={actionsRow}>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               disabled={pending}
               onClick={() => setReviewing(false)}
             >
@@ -221,6 +221,7 @@ export function TemplateFormDialog({
             </Button>
             <Button
               type="button"
+              size="lg"
               // Shares only the list on screen, not one still loading.
               disabled={pending || !preview.isSuccess || preview.isFetching}
               onClick={submit}
@@ -232,7 +233,7 @@ export function TemplateFormDialog({
           <div key="form" className={actionsRow}>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               disabled={pending}
               onClick={() => {
                 reset();
@@ -243,6 +244,7 @@ export function TemplateFormDialog({
             </Button>
             <Button
               type="submit"
+              size="lg"
               form="template-form"
               disabled={pending || blank}
             >
@@ -457,7 +459,8 @@ export function TemplateFormDialog({
               Keep sharing
             </AlertDialogCancel>
             <Button
-              className="min-h-11"
+              size="lg"
+              variant="destructive"
               onClick={() => {
                 setStopping(false);
                 onSubmit(value);

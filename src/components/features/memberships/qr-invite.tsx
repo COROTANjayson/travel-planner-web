@@ -165,7 +165,7 @@ function Ready({
         />
         <Button
           variant="outline"
-          className="min-h-10 shrink-0 bg-card px-3 text-[0.8125rem] font-semibold"
+          className="min-h-11 shrink-0 bg-card px-3 text-[0.8125rem] font-semibold"
           onClick={() => void copy()}
         >
           <CopyIcon aria-hidden="true" />
@@ -246,7 +246,7 @@ function Ready({
         Works until {expiryDate.format(new Date(link.expires_at))}.{" "}
         <button
           type="button"
-          className="inline-flex min-h-6 items-center font-medium text-foreground underline decoration-border underline-offset-[3px] hover:decoration-current disabled:opacity-50"
+          className="inline-flex min-h-11 items-center font-medium text-foreground underline decoration-border underline-offset-[3px] hover:decoration-current disabled:opacity-50"
           disabled={api.pending}
           onClick={() => {
             api.reset();

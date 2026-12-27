@@ -73,7 +73,7 @@ export function PersonalExpenseDetails({
       <p className="text-4xl leading-[1.25] font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] md:text-5xl">
         {money(record.amount_minor, record.currency)}
       </p>
-      <dl className="divide-y overflow-hidden rounded-[16px] border bg-card">
+      <dl className="divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card">
         {[
           ["Activity", activityPlace(record, activities)],
           [
@@ -84,7 +84,7 @@ export function PersonalExpenseDetails({
         ].map(([label, value]) => (
           <div
             key={label}
-            className="flex flex-col-reverse gap-0.5 px-3.5 py-3 [overflow-wrap:anywhere] sm:p-4"
+            className="flex flex-col-reverse gap-0.5 py-3 [overflow-wrap:anywhere] sm:p-4"
           >
             <dt className={rowDetail}>{label}</dt>
             <dd className={rowTitle}>{value}</dd>

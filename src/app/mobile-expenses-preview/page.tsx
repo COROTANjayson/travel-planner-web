@@ -171,7 +171,8 @@ export default function Preview() {
           <div className="trip-detail mx-auto flex w-full max-w-6xl flex-col gap-3">
             <div className="mobile-trip-header fixed inset-x-0 top-0 z-40 flex min-h-[var(--app-top)] items-center gap-2 border-b bg-background pt-[env(safe-area-inset-top,0px)] pr-[max(0.75rem,env(safe-area-inset-right,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] md:hidden">
               <Button
-                className="size-12 shrink-0"
+                size="icon"
+                className="size-12"
                 variant="ghost"
                 aria-label="Back to itinerary"
               >
@@ -181,6 +182,7 @@ export default function Preview() {
                 Trip expenses
               </p>
               <Button
+                size="icon"
                 className="size-12"
                 variant="ghost"
                 aria-label="Trip options"

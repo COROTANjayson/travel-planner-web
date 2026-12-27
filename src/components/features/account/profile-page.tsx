@@ -239,7 +239,8 @@ function ProfileEditor({ user }: { user: ApiUser }) {
         <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col-reverse border-t border-border bg-background pt-4 pr-[max(1.25rem,env(safe-area-inset-right,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] md:static md:flex-row-reverse md:items-start md:justify-between md:gap-6 md:px-0 md:pt-6 md:pb-0">
           <Button
             type="submit"
-            className="min-h-12 w-full md:w-auto md:min-w-36"
+            size="lg"
+            className="w-full md:w-auto md:min-w-36"
             disabled={profile.isPending}
             aria-busy={profile.isPending && feedbackTarget === "name"}
           >

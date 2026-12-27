@@ -148,7 +148,6 @@ export default function InvitationsPage() {
                     aria-label={`Respond to invitation for ${invitation.trip_name}`}
                   >
                     <Button
-                      className="min-h-12"
                       disabled={api.pending || !!action}
                       onClick={() => void respond(invitation, "accept")}
                     >
@@ -157,8 +156,7 @@ export default function InvitationsPage() {
                         : "Accept"}
                     </Button>
                     <Button
-                      className="min-h-12"
-                      variant="outline"
+                      variant="ghost"
                       disabled={api.pending || !!action}
                       onClick={() => void respond(invitation, "decline")}
                     >

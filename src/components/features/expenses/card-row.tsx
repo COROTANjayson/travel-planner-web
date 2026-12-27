@@ -1,14 +1,19 @@
+import {
+  listAmountClass,
+  listMetaClass,
+  listTitleClass,
+} from "@/components/shared/list-row";
+
 // One row of the activity expense card (Figma: infoRow). The card owns the
 // border and dividers; callers render a ghost Button with `cardRowClass` and
 // this content inside it.
+// Flat on phones (no side padding); a lone row kept in a card adds px back.
 export const cardRowClass =
-  "h-auto min-h-11 w-full justify-between gap-3 rounded-none px-3.5 py-3 text-left font-normal whitespace-normal hover:text-foreground focus-visible:border-transparent focus-visible:ring-inset active:not-focus-visible:scale-100 sm:p-4";
+  "h-auto min-h-11 w-full justify-between gap-3 rounded-none px-0 py-3 text-left font-normal whitespace-normal hover:text-foreground focus-visible:border-transparent focus-visible:ring-inset active:not-focus-visible:scale-100 sm:p-4";
 
-// Title and detail text shared by the expense rows.
-export const rowTitle =
-  "text-[15px] leading-5 font-semibold sm:text-base sm:leading-[22px]";
-export const rowDetail =
-  "text-xs leading-4 text-muted-foreground sm:text-[13px] sm:leading-5";
+// Title and detail text: the shared list-row scale.
+export const rowTitle = listTitleClass;
+export const rowDetail = listMetaClass;
 
 export function CardRowContent({
   title,
@@ -29,9 +34,9 @@ export function CardRowContent({
       </span>
       {value && (
         <span className="grid max-w-[50%] shrink-0 justify-items-end gap-0.5 text-right [overflow-wrap:anywhere]">
-          <span className={`tabular-nums ${rowTitle}`}>{value}</span>
+          <span className={listAmountClass}>{value}</span>
           {status && (
-            <span className="text-[13px] leading-[21px] font-semibold text-muted-foreground">
+            <span className="text-[13px] leading-5 font-semibold text-muted-foreground">
               {status}
             </span>
           )}

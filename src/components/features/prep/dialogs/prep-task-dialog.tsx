@@ -220,7 +220,8 @@ export function PrepTaskDialog({
           <Button
             type="submit"
             form="prep-task-form"
-            className="min-h-11 w-full md:w-auto"
+            size="lg"
+            className="w-full md:w-auto"
             disabled={api.pending}
           >
             {api.pending ? "Saving…" : task ? "Save" : "Add task"}

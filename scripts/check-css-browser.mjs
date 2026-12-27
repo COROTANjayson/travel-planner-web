@@ -20,6 +20,15 @@ export default async function checkCssBrowser(
       `Expenses overflow at ${width}px`,
     );
   }
+  // Icon-only buttons stay square: a min-width on the default size stretches them.
+  await page.setViewportSize({ width: 390, height: 900 });
+  const back = await page
+    .getByRole("button", { name: "Back to itinerary", exact: true })
+    .boundingBox();
+  check(
+    back.width === back.height,
+    `Icon buttons must be square, got ${back.width}x${back.height}`,
+  );
   await page.setViewportSize({ width: 390, height: 900 });
   // The repayment drawer opens from the lent record in Personal.
   await page.getByRole("button", { name: "Personal", exact: true }).click();
@@ -45,11 +54,18 @@ export default async function checkCssBrowser(
         scroll: element.scrollWidth,
         client: element.clientWidth,
         fontSize: parseFloat(getComputedStyle(input).fontSize),
+        bodyTop: getComputedStyle(
+          element.querySelector('[data-slot="trip-dialog-body"]'),
+        ).paddingTop,
       };
     });
     check(
       result.scroll <= result.client && result.right <= result.viewport + 1,
       `Repayment drawer overflows at ${width}px`,
+    );
+    check(
+      result.bodyTop === "12px",
+      `The drawer's own top padding must win, got ${result.bodyTop} at ${width}px`,
     );
     // expense-amount-panel: 36px, stepping up to text-5xl from sm.
     const amountSize = width >= 640 ? 48 : 36;

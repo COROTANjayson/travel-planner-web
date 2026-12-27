@@ -75,6 +75,7 @@ export function AddActivityDrawer({
           <AlertDialogFooter>
             <AlertDialogCancel>Keep editing</AlertDialogCancel>
             <Button
+              size="lg"
               variant="destructive"
               onClick={() => {
                 setConfirming(false);

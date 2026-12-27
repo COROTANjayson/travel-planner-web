@@ -101,7 +101,7 @@ export function AccountContent({
       )}
       <Button
         variant="outline"
-        className="min-h-12 w-full"
+        className="w-full"
         onClick={async () => {
           setActionError(undefined);
           try {

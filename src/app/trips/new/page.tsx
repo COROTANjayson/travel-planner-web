@@ -56,7 +56,7 @@ function PlainNewTrip() {
         top={
           <Button
             variant="ghost"
-            className="size-11"
+            size="icon"
             aria-label="Close new trip"
             render={<Link href="/trips" />}
             nativeButton={false}
@@ -76,7 +76,6 @@ function PlainNewTrip() {
           submitLabel="Create trip"
           cancel={
             <Button
-              className="min-h-12 rounded-full"
               variant="ghost"
               disabled={create.isPending}
               render={<Link href="/trips" />}

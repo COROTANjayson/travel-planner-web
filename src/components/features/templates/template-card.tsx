@@ -66,7 +66,7 @@ export function TemplateCard({ template }: { template: TripTemplate }) {
     <Link
       href={`/templates/${template.id}`}
       className={cn(
-        "relative flex h-[412px] flex-col gap-3 overflow-hidden rounded-3xl px-6 pt-5 pb-4 text-foreground md:gap-2",
+        "relative flex h-[412px] flex-col gap-3 overflow-hidden rounded-3xl px-4 pt-5 pb-4 text-foreground md:px-6 md:gap-2",
         cardLink,
       )}
       style={{ background: coverSky(kind) }}
@@ -74,7 +74,7 @@ export function TemplateCard({ template }: { template: TripTemplate }) {
       <TemplateScene kind={kind} scale={0.78} />
       <div className="relative flex flex-col gap-3 md:gap-2">
         <Byline template={template} />
-        <h2 className="text-[22px] leading-7 font-semibold tracking-[-0.025em] [overflow-wrap:anywhere]">
+        <h2 className="line-clamp-2 text-[22px] leading-7 font-semibold tracking-[-0.025em] [overflow-wrap:anywhere]">
           {template.name}
         </h2>
         <TemplateFacts template={template} className="text-sm leading-[21px]" />
@@ -100,7 +100,7 @@ export function FeaturedTemplate({ template }: { template: TripTemplate }) {
     <Link
       href={`/templates/${template.id}`}
       className={cn(
-        "group relative block overflow-hidden rounded-3xl px-6 pt-7 pb-[180px] text-foreground md:px-10 md:py-9",
+        "group relative block overflow-hidden rounded-3xl px-4 pt-7 pb-[180px] text-foreground md:px-10 md:py-9",
         cardLink,
       )}
       style={{ background: coverSky(kind) }}
@@ -122,7 +122,7 @@ export function FeaturedTemplate({ template }: { template: TripTemplate }) {
           withCost
           className="text-sm leading-[22px] md:text-[15px]"
         />
-        <span className="mt-[15px] hidden h-12 w-fit items-center gap-2 rounded-full bg-primary px-[26px] text-base font-semibold text-primary-foreground group-hover:bg-primary/90 md:inline-flex">
+        <span className="mt-4 hidden h-12 w-fit items-center gap-2 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground group-hover:bg-primary/90 md:inline-flex">
           See the trip
           <ArrowRightIcon aria-hidden="true" className="size-[18px]" />
         </span>

@@ -293,14 +293,14 @@ export function PersonalExpenses({
             )}
           </>
         )}
-        <div className="ml-auto flex flex-wrap gap-2 max-md:hidden">
+        <div className="ml-auto flex flex-wrap items-center gap-2 max-md:hidden">
           {canLend && (
             <Button variant="outline" onClick={() => lend()}>
               <UserIcon aria-hidden="true" />
               Money I lent
             </Button>
           )}
-          <Button onClick={() => edit()}>
+          <Button size="lg" onClick={() => edit()}>
             <PlusIcon aria-hidden="true" />
             Add expense
           </Button>

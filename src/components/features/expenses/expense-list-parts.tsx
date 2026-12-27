@@ -4,6 +4,11 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { prepChipClass } from "@/components/features/prep/prep-select";
 import { Button } from "@/components/ui/button";
 import {
+  listAmountClass,
+  listMetaClass,
+  listTitleClass,
+} from "@/components/shared/list-row";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -150,10 +155,9 @@ export function ExpenseListLoading({ label }: { label: string }) {
 export const expenseListClass = "[&>li+li]:border-t";
 
 /** One row's two sizes: 15px for the name and amount, 13px for everything else. */
-export const rowNameClass = "line-clamp-2 text-[15px] leading-5 font-medium";
-export const rowAmountClass =
-  "text-[15px] leading-5 font-semibold tabular-nums";
-export const rowDetailClass = "text-[13px] leading-5 text-muted-foreground";
+export const rowNameClass = `line-clamp-2 ${listTitleClass}`;
+export const rowAmountClass = listAmountClass;
+export const rowDetailClass = listMetaClass;
 export const rowStatusClass = "text-[13px] leading-5 font-medium tabular-nums";
 
 /** Covers the row so the whole row opens its details; other controls sit above it. */

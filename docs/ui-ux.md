@@ -389,19 +389,39 @@ design.
   that folder. Use semantic theme classes, component variants, `cn()`, and
   Lucide icons; icon-only controls need accessible names. Every button variant
   is pill-shaped, so a Cancel beside a primary action has the same corners.
-- Size every button by its importance before adding it. Default size (48px)
-  is only for a screen's or feature's main action (Add expense, Save, Invite)
-  and dialog footers. Secondary actions inside cards, panels, rows and headers
-  ("See balances", View, Change) use `size="sm"` with a ghost or outline variant.
-  Use an `icon-*` button with an `aria-label` when an icon says it on its own
-  (edit, close, more). A small button still needs a 44px tap area, so extend it
-  with an invisible `after:` hit area, not a taller visual button.
+- Size every button by its importance before adding it (Buttons, spacing and
+  lists):
+  - `size="lg"` (48px) is only for the one main action of a screen or dialog
+    (Add expense, Save, Invite, a destructive confirm).
+  - The default size is for secondary actions (Cancel, Back, Show all, Log out,
+    paging): 44px on phones, 36px from 768px. Cancel and Back are always ghost.
+  - Text buttons and filter chips keep a minimum width (64px default and chips,
+    96px `lg`) so a short label ("All") stays a pill, never a circle.
+  - Row and inline actions use `size="sm"` with a ghost or outline variant; its
+    built-in invisible `after:` hit area keeps a 44px tap target.
+  - Icon-only actions (edit, close, more) use `size="icon"` (44px) with an
+    `aria-label`.
+  - Delete as an entry point is a destructive options-menu item or
+    `variant="destructive"`; only its confirm is a filled destructive action.
+  - Never put a filled button in every row of a list.
+  - An explicit `min-h-*` on a button replaces the default height at every width,
+    for controls (filters, tabs, chips, menu rows) that stay 44px.
+- Spacing uses the 4px scale with no one-off pixel values except for art. Phones
+  never get more space than desktop. Surfaces (cards, dialog and drawer bodies,
+  headers and footers) pad 16px on phones and 24px from 768px; a box inside a
+  surface becomes a `border-t pt-4` section or goes full-bleed instead of adding
+  padding. Keep at least 85% of a 375px screen for content.
+- Lists use one row pattern (`src/components/shared/list-row.ts`): flat rows with
+  dividers on phones, one bordered 16px list from 640px, rows at least 56px with
+  a 15px name, 13px details and one trailing action. Desktop lists cap their
+  width. No list sits in a card on phones, Prep sections included: below 640px
+  rows are flat so each row keeps the full width and room to breathe.
 - Start mobile-first; avoid fixed text heights and page-level horizontal
   overflow. Long names and enlarged text must wrap. Ordinary content reflows
   at 320 CSS pixels; surrounding map controls must also fit.
 - Standalone creation and invitation forms use bounded white surfaces on
   desktop and the page surface on mobile. Sticky action backgrounds follow
-  their containing surface. Keep dialog gutters at 24px.
+  their containing surface. Dialog gutters are 16px on phones and 24px from 768px.
 - Activity Add/Save and Cancel buttons float in a sticky, right-aligned footer.
   Remove bottom scroll padding for activity forms and extend the opaque footer
   to the dialog edges so no fields peek through beneath it. Keep button padding.

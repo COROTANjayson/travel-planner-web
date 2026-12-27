@@ -92,11 +92,11 @@ export default function TripMap({
         className="h-[280px] w-full overflow-hidden rounded-xl border bg-[var(--trip-mist)] [&_.maplibregl-ctrl-attrib-button]:bg-[url('/icons/info.svg')] [&_.maplibregl-popup-close-button]:bg-[url('/icons/x.svg')] [&_.maplibregl-popup-close-button]:bg-size-[1rem] [&_.maplibregl-popup-close-button]:bg-center [&_.maplibregl-popup-close-button]:bg-no-repeat [&_.maplibregl-popup-close-button]:[font-size:0]"
         aria-label={label}
       />
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y sm:rounded-xl sm:border sm:bg-card">
         {located.map((activity) => (
           <li
             key={activity.id}
-            className="space-y-1 px-3.5 py-3 break-words md:p-4"
+            className="space-y-1 py-3 break-words sm:px-3.5 md:p-4"
           >
             <p className="text-[0.9375rem] leading-5 font-semibold">
               {activity.place!.name}

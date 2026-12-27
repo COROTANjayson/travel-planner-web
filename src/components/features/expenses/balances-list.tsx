@@ -142,7 +142,6 @@ export function BalanceLines({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="relative shrink-0 after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']"
                   aria-label={`${act.label}: ${line.title}, ${amount(line.amount)}`}
                   onClick={act.onClick}
                 >

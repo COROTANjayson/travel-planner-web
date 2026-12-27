@@ -127,7 +127,10 @@ export function ActivityPrep({
     />
   );
   return (
-    <section aria-labelledby="activity-prep-heading" className="space-y-2 pb-7">
+    <section
+      aria-labelledby="activity-prep-heading"
+      className="space-y-2 pb-4 md:pb-6"
+    >
       <div className="flex min-h-8 items-center justify-between gap-2">
         <h3
           id="activity-prep-heading"
@@ -140,15 +143,7 @@ export function ActivityPrep({
           <OptionsMenu
             name="Add a prep task"
             description={activity.title}
-            trigger={
-              <Button
-                ref={addTrigger}
-                variant="link"
-                size="sm"
-                // Drawn at Figma's 28px; the invisible ::before keeps a 44px tap target.
-                className="relative before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
-              />
-            }
+            trigger={<Button ref={addTrigger} variant="link" size="sm" />}
             triggerContent={
               <>
                 <PlusIcon aria-hidden="true" />
@@ -208,7 +203,7 @@ export function ActivityPrep({
               {done.length} of {list.length} done
             </p>
           </div>
-          <div className="overflow-hidden rounded-2xl border bg-card">
+          <div className="sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-card">
             {open.length > 0 && <ul className="divide-y">{open.map(row)}</ul>}
             {done.length > 0 && (
               <>
@@ -216,7 +211,7 @@ export function ActivityPrep({
                   type="button"
                   aria-expanded={doneOpen}
                   aria-controls="activity-prep-done"
-                  className={`flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm leading-5 text-muted-foreground outline-none hover:bg-accent focus-visible:bg-accent ${open.length ? "border-t" : ""}`}
+                  className={`flex min-h-11 w-full items-center gap-2 text-left text-sm leading-5 text-muted-foreground sm:px-4 outline-none hover:bg-accent focus-visible:bg-accent ${open.length ? "border-t" : ""}`}
                   onClick={() => setDoneOpen((value) => !value)}
                 >
                   <span className="flex-1">{done.length} done</span>

@@ -150,7 +150,7 @@ function Loaded({ template: t }: { template: TripTemplate }) {
   );
 
   return (
-    <article className="template-detail mx-auto w-full max-w-[1108px] space-y-[72px] md:space-y-10">
+    <article className="template-detail mx-auto w-full max-w-[1108px] space-y-10">
       <div className="space-y-2">
         <div
           className="sticky top-0 z-30 -mx-5 flex items-center gap-1 pt-[env(safe-area-inset-top,0px)] pr-3 pl-2 md:hidden"
@@ -158,7 +158,8 @@ function Loaded({ template: t }: { template: TripTemplate }) {
         >
           <Button
             variant="ghost"
-            className="size-12 hover:bg-black/5"
+            size="icon"
+            className="hover:bg-black/5"
             aria-label="Back to templates"
             render={<Link href="/templates" />}
             nativeButton={false}
@@ -244,7 +245,8 @@ function Loaded({ template: t }: { template: TripTemplate }) {
             />
             <div className="flex items-center gap-[18px] pt-2 max-md:hidden">
               <Button
-                className="h-[52px] rounded-full px-[26px] text-base font-semibold"
+                size="lg"
+                className="rounded-full px-6 text-base font-semibold"
                 render={<Link href={href} />}
                 nativeButton={false}
               >
@@ -286,7 +288,7 @@ function Loaded({ template: t }: { template: TripTemplate }) {
         </div>
         <Glance days={days} selected={day} select={select} />
       </section>
-      <div className="space-y-[72px] md:space-y-10">
+      <div className="space-y-10">
         <DayView template={t} days={days} selected={day} select={select} />
         <CostPanel template={t} />
         <PrepPanel template={t} />
@@ -300,7 +302,8 @@ function Loaded({ template: t }: { template: TripTemplate }) {
       />
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-4 pt-3 pb-[calc(var(--app-bottom)_-_4px)] md:hidden">
         <Button
-          className="h-[52px] w-full rounded-full text-base font-semibold"
+          size="lg"
+          className="w-full rounded-full text-base font-semibold"
           render={<Link href={href} />}
           nativeButton={false}
         >
@@ -363,7 +366,7 @@ function OwnerMenu({ template: t }: { template: TripTemplate }) {
           render={
             <Button
               variant="outline"
-              className="size-11 min-h-11 shrink-0 rounded-full bg-card [padding:0]"
+              size="icon"
               aria-label="More template actions"
             />
           }
@@ -433,7 +436,7 @@ function OwnerMenu({ template: t }: { template: TripTemplate }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           {remove.error && (
-            <div className="px-6 pb-4">
+            <div className="px-4 pb-4 md:px-6">
               <TripError error={remove.error} />
             </div>
           )}
@@ -442,7 +445,6 @@ function OwnerMenu({ template: t }: { template: TripTemplate }) {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="min-h-11"
               variant="destructive"
               disabled={remove.isPending}
               onClick={() => {

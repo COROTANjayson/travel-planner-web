@@ -122,7 +122,7 @@ export function ActivityExpenseDrafts({
       className={
         compact
           ? undefined
-          : "group/finance mt-2 min-w-0 flex-[1_0_100%] space-y-5 rounded-[16px] border border-border p-5"
+          : "group/finance mt-2 min-w-0 flex-[1_0_100%] space-y-4 rounded-xl border border-border p-4 md:space-y-5 md:p-5"
       }
       data-finance-view={compact ? undefined : "overview"}
     >
@@ -193,7 +193,7 @@ export function ActivityExpenseDrafts({
         </div>
       ))}
       {!!costs.length && (
-        <div className="activity-plan-costs [margin-top:12px]">
+        <div className="activity-plan-costs mt-3">
           {costs.map((cost) => {
             const equal = cost.shares.every(
               (s) => s.amount_minor === cost.shares[0]?.amount_minor,
@@ -207,7 +207,7 @@ export function ActivityExpenseDrafts({
                   <Button
                     type="button"
                     variant="link"
-                    className="-my-2.5 min-h-11 justify-start px-0 py-2.5 font-normal text-foreground [font-size:16px]"
+                    className="-my-2.5 min-h-11 justify-start px-0 py-2.5 font-normal text-foreground text-base"
                     onClick={(event) => {
                       trigger.current = event.currentTarget;
                       setEditing(cost);
@@ -215,7 +215,7 @@ export function ActivityExpenseDrafts({
                   >
                     {cost.description}
                   </Button>
-                  <span className="text-[16px]">
+                  <span className="text-base">
                     {equal && cost.shares[0]
                       ? `${money(cost.shares[0].amount_minor, cost.currency)} each`
                       : money(cost.amount_minor, cost.currency)}

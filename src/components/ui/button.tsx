@@ -20,12 +20,16 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
+        // Secondary actions: 44px touch target on phones, 36px from md. The
+        // height lives in a variable so an explicit min-h-* replaces it at every width.
+        // min-w keeps short labels ("All", "OK") a pill instead of a circle.
         default:
-          "min-h-12 gap-2 px-4 py-2 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+          "min-h-(--button-h) min-w-16 gap-1.5 px-3.5 py-1.5 [--button-h:--spacing(11)] md:[--button-h:--spacing(9)] has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        icon: "size-8",
+        sm: "relative h-7 gap-1 px-2.5 after:absolute after:inset-x-0 after:-inset-y-2 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        // The one main action per screen or dialog.
+        lg: "min-h-12 min-w-24 gap-2 px-4 py-2 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        icon: "size-11",
         "icon-xs":
           "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":
@@ -33,6 +37,10 @@ const buttonVariants = cva(
         "icon-lg": "size-9",
       },
     },
+    // Text links line up with the text around them, so no pill minimum.
+    compoundVariants: [
+      { variant: "link", size: "default", className: "min-w-0" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
