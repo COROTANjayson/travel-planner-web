@@ -16,6 +16,12 @@ import {
 } from "@/components/features/memberships/invitation-support";
 import { TripError } from "@/components/shared/trip-states";
 import { ApiError } from "@/lib/api";
+import {
+  listClass,
+  listMetaClass,
+  listRowClass,
+  listTitleClass,
+} from "@/components/shared/list-row";
 
 export function PendingInvitations({
   id,
@@ -62,12 +68,9 @@ export function PendingInvitations({
         />
       ) : (
         waiting.length > 0 && (
-          <ul className="divide-y rounded-[16px] border bg-card">
+          <ul className={listClass}>
             {waiting.map((invitation) => (
-              <li
-                key={invitation.id}
-                className="flex min-h-16 items-center gap-3 py-3 pr-3 pl-3.5 md:pl-4"
-              >
+              <li key={invitation.id} className={`${listRowClass} sm:pr-3`}>
                 <span
                   className="participant-avatar flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-primary"
                   aria-hidden="true"
@@ -79,12 +82,12 @@ export function PendingInvitations({
                 </span>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p
-                    className="truncate leading-[22px] font-semibold"
+                    className={`truncate ${listTitleClass}`}
                     title={invitation.email}
                   >
                     {invitation.email}
                   </p>
-                  <p className="truncate text-[0.8125rem] leading-5 text-muted-foreground">
+                  <p className={`truncate ${listMetaClass}`}>
                     <span className="capitalize">{invitation.role}</span> ·{" "}
                     <time dateTime={invitation.expires_at}>
                       {invitationExpiry(invitation)}
@@ -92,8 +95,9 @@ export function PendingInvitations({
                   </p>
                 </div>
                 <Button
-                  className="min-h-11 shrink-0 px-2 text-xs"
-                  variant="ghost"
+                  className="shrink-0"
+                  size="sm"
+                  variant="destructive"
                   disabled={api.pending}
                   onClick={() => {
                     api.reset();

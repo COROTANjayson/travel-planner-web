@@ -72,7 +72,7 @@ export function GroupExpenseDetails({
               <div className="overflow-hidden rounded-[16px] border bg-card">
                 <Button
                   variant="ghost"
-                  className={cardRowClass}
+                  className={`${cardRowClass} px-3.5`}
                   nativeButton={false}
                   render={
                     <Link
@@ -129,11 +129,11 @@ export function GroupExpenseDetails({
                 </Button>
               }
             >
-              <ul className="divide-y overflow-hidden rounded-[16px] border bg-card">
+              <ul className="divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card">
                 {records.map((r) => (
                   <li
                     key={r.key}
-                    className="flex items-center justify-between gap-3 px-3.5 py-3 [overflow-wrap:anywhere] sm:p-4"
+                    className="flex items-center justify-between gap-3 py-3 [overflow-wrap:anywhere] sm:p-4"
                   >
                     <span className="grid min-w-0 gap-0.5">
                       <span className={rowTitle}>{r.title}</span>
@@ -151,21 +151,16 @@ export function GroupExpenseDetails({
           );
         },
         footer: isEditor ? (
-          <div className="grid grid-cols-[1fr_auto] items-center gap-3 md:flex [&_[data-slot=button]]:justify-center!">
+          <div className="flex items-center justify-between gap-3 [&_[data-slot=button]]:justify-center!">
             <Button
               variant="link"
-              className="text-destructive max-md:order-3 md:mr-auto"
+              className="text-destructive"
               disabled={pending}
               onClick={onDelete}
             >
               Delete
             </Button>
-            <Button
-              variant="outline"
-              className="max-md:order-2"
-              disabled={pending}
-              onClick={onEdit}
-            >
+            <Button variant="outline" disabled={pending} onClick={onEdit}>
               Edit expense
             </Button>
           </div>

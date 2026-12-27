@@ -196,6 +196,7 @@ export function GroupExpenses({
     isEditor && (
       <Button
         variant={outline ? "outline" : "default"}
+        size={outline ? "default" : "lg"}
         className={className}
         onClick={() => edit()}
       >

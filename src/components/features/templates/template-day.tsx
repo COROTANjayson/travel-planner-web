@@ -221,9 +221,9 @@ function PlanRow({
       </div>
       <div
         className={cn(
-          "min-w-0 flex-1 space-y-[7px] md:space-y-1",
-          last ? "" : "pb-10 md:pb-7",
-          main ? "md:pt-[11px]" : "pt-px",
+          "min-w-0 flex-1 space-y-1.5 md:space-y-1",
+          last ? "" : "pb-7",
+          main ? "md:pt-3" : "pt-px",
         )}
       >
         <p className="text-sm leading-5 md:hidden">
@@ -288,7 +288,7 @@ function PlanRow({
 
 function FreeDay({ solo }: { solo: boolean }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-[#fdf3dc] px-5 pt-[22px] pb-[118px] md:pt-8 md:pr-[300px] md:pb-[34px] md:pl-7">
+    <div className="relative overflow-hidden rounded-3xl bg-[#fdf3dc] px-5 pt-5 pb-[118px] md:pt-8 md:pr-[300px] md:pb-[34px] md:pl-7">
       <svg
         aria-hidden="true"
         className="absolute right-0 bottom-0 h-[110px] w-[235px] md:h-[150px] md:w-[320px]"
@@ -331,10 +331,7 @@ export function DayView({
   const main = mainPlan(plans);
   const next = days[selected + 1];
   return (
-    <section
-      aria-labelledby="template-day-heading"
-      className="space-y-8 md:space-y-6"
-    >
+    <section aria-labelledby="template-day-heading" className="space-y-6">
       <div className="space-y-1.5 md:space-y-0.5">
         <h2
           id="template-day-heading"

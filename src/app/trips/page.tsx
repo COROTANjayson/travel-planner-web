@@ -93,7 +93,8 @@ export default function TripsPage() {
           </p>
         </div>
         <Button
-          className="min-h-11 min-w-11 rounded-full p-3 md:px-5 lg:hidden"
+          size="lg"
+          className={`min-h-11 min-w-11 rounded-full p-3 md:px-5 lg:hidden${noTrips ? " hidden" : ""}`}
           aria-label="Create a trip"
           render={<Link href="/trips/new" />}
           nativeButton={false}

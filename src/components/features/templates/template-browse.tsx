@@ -36,7 +36,7 @@ function readFilter(params: URLSearchParams): TemplateFilter {
 }
 
 const chip =
-  "inline-flex h-11 shrink-0 items-center rounded-full px-[18px] text-sm leading-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex h-11 shrink-0 items-center rounded-full px-4 text-sm leading-5 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** Browse: Discover (everyone's shared templates) and Saved by me, with search and length filters in the URL. */
 export function TemplateBrowse() {
@@ -121,7 +121,7 @@ export function TemplateBrowse() {
           ))}
         </div>
       </div>
-      <div className="flex flex-col gap-6 md:flex-row md:items-center md:gap-4">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center">
         <form role="search" onSubmit={submit} className="min-w-0 md:flex-1">
           <SearchField
             aria-label="Search templates by place or name"
@@ -129,11 +129,11 @@ export function TemplateBrowse() {
             value={search}
             maxLength={200}
             onChange={(event) => setSearch(event.target.value)}
-            className="[&_input]:h-[52px] [&_input]:border-[#6f8277] [&_input]:bg-white [&_input]:pl-12 [&_input]:text-base [&_svg]:left-[18px] [&_svg]:size-5"
+            className="[&_input]:h-12 [&_input]:border-[#6f8277] [&_input]:bg-white [&_input]:pl-12 [&_input]:text-base [&_svg]:left-[18px] [&_svg]:size-5"
           />
         </form>
         <div
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0"
+          className="-mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0"
           role="group"
           aria-label="Trip length"
         >
@@ -175,7 +175,7 @@ export function TemplateBrowse() {
       ) : (
         <>
           {featured && <FeaturedTemplate template={featured} />}
-          <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
             {rest.map(
               (template) =>
                 template && (
@@ -213,7 +213,7 @@ function Empty({
         ];
   return (
     <div
-      className="relative w-full max-w-[560px] space-y-2 overflow-hidden rounded-3xl px-8 pt-8 pb-[170px]"
+      className="relative w-full max-w-[560px] space-y-2 overflow-hidden rounded-3xl px-5 pt-6 pb-[170px] md:px-8 md:pt-8"
       style={{ background: coverSky("coast") }}
     >
       <TemplateScene kind="coast" scale={0.8} />
@@ -226,7 +226,7 @@ function Empty({
           {filtered ? (
             <Button
               variant="outline"
-              className="h-12 bg-white px-[26px] text-base font-semibold"
+              className="bg-white px-5 text-base font-semibold"
               onClick={clear}
             >
               Clear filters
@@ -234,7 +234,7 @@ function Empty({
           ) : mine ? (
             <Button
               variant="outline"
-              className="h-12 bg-white px-[26px] text-base font-semibold"
+              className="bg-white px-5 text-base font-semibold"
               render={<Link href="/trips" />}
               nativeButton={false}
             >

@@ -449,15 +449,16 @@ export function ExpenseCostEditor({
       }}
       footer={
         <div className="flex gap-3 sm:justify-end max-sm:[&>*]:flex-1 [&>[data-slot=button]]:justify-center!">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={back}
-          >
+          <Button type="button" variant="ghost" disabled={busy} onClick={back}>
             {step === "cost" ? "Cancel" : "Back"}
           </Button>
-          <Button ref={submitRef} type="submit" form={formID} disabled={busy}>
+          <Button
+            ref={submitRef}
+            type="submit"
+            size="lg"
+            form={formID}
+            disabled={busy}
+          >
             {reviewing ? "Reviewing…" : pending ? "Saving…" : footerLabel}
           </Button>
         </div>
@@ -467,7 +468,7 @@ export function ExpenseCostEditor({
         tabIndex={-1}
         ref={formRef}
         id={formID}
-        className="figma-expense-form [padding-top:0.5rem]"
+        className="figma-expense-form pt-2"
         onChange={change}
         onSubmit={(e) => {
           e.preventDefault();
@@ -475,12 +476,12 @@ export function ExpenseCostEditor({
           return submit();
         }}
       >
-        <fieldset disabled={busy} className="min-w-0 space-y-5">
+        <fieldset disabled={busy} className="min-w-0 space-y-4 md:space-y-5">
           {step === "cost" && prepTask && (
             <div className="flex items-center gap-2.5 rounded-xl bg-secondary p-3">
               <ListChecksIcon
                 aria-hidden="true"
-                className="size-[1.125rem] shrink-0 text-primary"
+                className="size-4.5 shrink-0 text-primary"
               />
               <div className="min-w-0">
                 <p className="text-sm font-semibold break-words">

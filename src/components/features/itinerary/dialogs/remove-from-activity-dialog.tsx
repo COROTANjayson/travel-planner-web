@@ -59,7 +59,7 @@ export function RemoveFromActivityDialog({
             Cancel
           </AlertDialogCancel>
           <Button
-            className="min-h-11"
+            size="lg"
             variant="destructive"
             disabled={api.pending}
             onClick={async () => {

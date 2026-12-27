@@ -309,7 +309,7 @@ export function ActivityExpenses(
         />
       )}
       {!props.managementOnly && !flow && (
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3.5 **:data-[slot=button]:min-h-12 **:data-[slot=button]:px-4 **:data-[slot=button]:text-sm **:data-[slot=button]:font-bold">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 **:data-[slot=button]:text-sm **:data-[slot=button]:font-bold">
           <h3
             ref={heading}
             tabIndex={-1}
@@ -328,7 +328,7 @@ export function ActivityExpenses(
                 </Button>
               )}
               {isEditor && (
-                <Button onClick={() => open({ type: "cost" })}>
+                <Button size="lg" onClick={() => open({ type: "cost" })}>
                   Add expense
                 </Button>
               )}
@@ -443,7 +443,7 @@ export function ActivityExpenses(
                 className={
                   props.view === "details" ||
                   (props.view === "loans" && ownLoans.length > 0)
-                    ? "divide-y overflow-hidden rounded-[16px] border bg-card"
+                    ? "divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card"
                     : undefined
                 }
               >

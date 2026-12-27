@@ -30,14 +30,14 @@ export function CustomSharesStep({
   change: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-[16px] border bg-card">
+    <div className="sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card">
       {selectedPeople.map((person) => {
         const shareID = `${formID}-share-${person.user_id}`;
         const shareProblem = readShare(person.user_id).problem;
         return (
           <ExpenseMoneyRow
             key={person.user_id}
-            className="px-3.5 py-1.5 last:border-b-0 sm:px-4 [&_[data-slot=input]:not(:focus):not([aria-invalid=true])]:border-transparent [&_[data-slot=input]]:font-semibold"
+            className="py-1.5 last:border-b-0 sm:px-4 [&_[data-slot=input]:not(:focus):not([aria-invalid=true])]:border-transparent [&_[data-slot=input]]:font-semibold"
           >
             <Label htmlFor={shareID} className={rowTitle}>
               {expenseName(person)}

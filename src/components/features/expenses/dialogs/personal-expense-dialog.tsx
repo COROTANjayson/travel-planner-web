@@ -129,13 +129,13 @@ export function PersonalExpenseDialog({
         <div className="flex gap-3 max-sm:[&>*]:flex-1 sm:justify-end">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             disabled={pending}
             onClick={onClose}
           >
             Cancel
           </Button>
-          <Button type="submit" form={formID} disabled={pending}>
+          <Button type="submit" size="lg" form={formID} disabled={pending}>
             {pending ? "Saving…" : "Save expense"}
           </Button>
         </div>

@@ -15,11 +15,11 @@ export function MembersStep({
   change: () => void;
 }) {
   return (
-    <div className="divide-y overflow-hidden rounded-[16px] border bg-card">
+    <div className="divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card">
       {people.map((person) => (
         <label
           key={person.user_id}
-          className="flex min-h-12 cursor-pointer items-center gap-3 px-3.5 py-3 sm:p-4"
+          className="flex min-h-12 cursor-pointer items-center gap-3 py-3 sm:p-4"
         >
           <input
             type="checkbox"

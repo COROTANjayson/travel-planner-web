@@ -71,7 +71,7 @@ export function TripError({
 
 export function TripNotFound() {
   return (
-    <div className="surface border border-border rounded-xl bg-card space-y-4 p-6">
+    <div className="space-y-4">
       <h1 className="page-title text-3xl font-[650] leading-[1.2] tracking-[-0.03em] text-balance md:[&]:[font-size:2.25rem]">
         Trip not found
       </h1>

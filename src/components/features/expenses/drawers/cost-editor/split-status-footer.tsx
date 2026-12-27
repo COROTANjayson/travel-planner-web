@@ -40,6 +40,7 @@ export function SplitStatusFooter({
         <Button
           type="button"
           variant="link"
+          className="h-auto min-h-11 justify-start px-0 text-left whitespace-normal"
           disabled={busy}
           onClick={balanceShares}
         >

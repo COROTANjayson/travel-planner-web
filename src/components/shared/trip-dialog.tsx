@@ -176,10 +176,10 @@ export function TripDialog({
         data-slot="trip-dialog-header"
         className={cn(
           styles
-            ? "flex items-start justify-between gap-4 shrink-0 px-6 [&>div]:w-full"
-            : "flex items-start justify-between gap-4 shrink-0 border-b px-6 py-4 md:p-6",
+            ? "flex items-start justify-between gap-4 shrink-0 px-4 md:px-6 [&>div]:w-full"
+            : "flex items-start justify-between gap-4 shrink-0 border-b px-4 py-4 md:p-6",
           itineraryStyle &&
-            "gap-3 border-b-0 pt-5 pr-4 pb-0 pl-6 md:pt-5 md:pr-4 md:pb-0 md:pl-6 [&>div]:space-y-1 [&>div]:pt-1 [&_h2]:text-[22px] [&_h2]:leading-7 max-md:[&_h2]:text-xl [&_p]:leading-5 [&_button_svg]:size-5 [&_button_svg]:text-muted-foreground",
+            "gap-3 border-b-0 pt-5 pr-4 pb-0 pl-4 md:pt-5 md:pr-4 md:pb-0 md:pl-6 [&>div]:space-y-1 [&>div]:pt-1 [&_h2]:text-[22px] [&_h2]:leading-7 max-md:[&_h2]:text-xl [&_p]:leading-5 [&_button_svg]:size-5 [&_button_svg]:text-muted-foreground",
           mobilePresentation === "tall-sheet" && "max-md:pt-3",
           styles?.header,
           headerClassName,
@@ -219,11 +219,7 @@ export function TripDialog({
           <Dialog.Close
             disabled={busy}
             render={
-              <Button
-                variant="ghost"
-                className="size-11 shrink-0"
-                aria-label="Close dialog"
-              />
+              <Button variant="ghost" size="icon" aria-label="Close dialog" />
             }
           >
             <XIcon aria-hidden="true" />
@@ -233,7 +229,9 @@ export function TripDialog({
       <div
         data-slot="trip-dialog-body"
         className={cn(
-          "min-h-0 overflow-y-auto overscroll-contain p-6 has-[>.activity-form]:pb-0 has-[>.ledger-form]:pb-0",
+          // 16px on phones, 24px from md. In a variable so a caller's own p-*, pt-*
+          // or pb-* replaces it at every width.
+          "min-h-0 overflow-y-auto overscroll-contain p-(--body-p) [--body-p:--spacing(4)] md:[--body-p:--spacing(6)] has-[>.activity-form]:pb-0 has-[>.ledger-form]:pb-0",
           !footer && "rounded-b-[inherit]",
           itineraryStyle && "pt-4 md:pt-5",
           // Full-height phone layouts: the body fills, so the footer sits at the bottom.
@@ -361,7 +359,7 @@ export function TripDialog({
             <div
               data-slot="trip-dialog-footer"
               className={cn(
-                "shrink-0 rounded-b-[inherit] border-t px-6 py-4",
+                "shrink-0 rounded-b-[inherit] border-t px-4 py-4 md:px-6",
                 styles?.footer,
                 footerClassName,
               )}

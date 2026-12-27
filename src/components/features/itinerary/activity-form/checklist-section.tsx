@@ -47,11 +47,11 @@ export function ChecklistSection({
             A simple list of things to do during this activity.
           </p>
         )}
-        <ol className="divide-y divide-border rounded-xl border border-border bg-card empty:hidden">
+        <ol className="divide-y divide-border empty:hidden sm:rounded-xl sm:border sm:border-border sm:bg-card">
           {checklist.map((item, index) => (
             <li
               key={item.key}
-              className="flex min-h-14 items-center gap-1 px-2 py-1 text-sm leading-6 first:rounded-t-xl last:rounded-b-xl"
+              className="flex min-h-14 items-center gap-1 py-1 text-sm sm:px-2 leading-6 first:rounded-t-xl last:rounded-b-xl"
             >
               <span
                 className="mx-2 size-1.5 shrink-0 rounded-full bg-primary/65"

@@ -32,7 +32,7 @@ export function ModeSwitch({
             type="button"
             variant="ghost"
             aria-pressed={mode === value}
-            className={`min-h-9 gap-2 px-3 font-semibold max-md:text-[13px] max-md:[&_svg]:hidden md:px-4 [&_svg]:size-[18px]! ${
+            className={`min-h-11 gap-2 px-3 font-semibold md:min-h-9 max-md:text-[13px] max-md:[&_svg]:hidden md:px-4 [&_svg]:size-[18px]! ${
               onDark
                 ? "text-(--ocean-text) hover:bg-white/10 hover:text-white focus-visible:ring-white/70 aria-pressed:bg-white aria-pressed:text-(--ocean) aria-pressed:hover:bg-white aria-pressed:hover:text-(--ocean)"
                 : "text-muted-foreground hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"

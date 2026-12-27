@@ -46,7 +46,8 @@ export function WorkspaceSidebar({
         </span>
       </Link>
       <Button
-        className="sidebar-create mt-11 mb-8 min-h-12 w-full rounded-full bg-[var(--aqua)] text-[var(--ocean)] hover:bg-[#d5efe8]"
+        size="lg"
+        className="sidebar-create mt-10 mb-8 w-full rounded-full bg-[var(--aqua)] text-[var(--ocean)] hover:bg-[#d5efe8]"
         render={<Link href="/trips/new" />}
         nativeButton={false}
       >

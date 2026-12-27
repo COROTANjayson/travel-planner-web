@@ -320,7 +320,7 @@ export function MemberPaymentModal(
   const card = !active ? (
     <div
       aria-live="polite"
-      className="grid gap-3 rounded-[16px] bg-[var(--ocean)] p-5 text-[var(--ocean-text)]"
+      className="grid gap-3 rounded-xl bg-[var(--ocean)] p-4 md:p-5 text-[var(--ocean-text)]"
     >
       <p className="flex items-center gap-2 text-sm font-medium">
         {done && (
@@ -353,7 +353,7 @@ export function MemberPaymentModal(
       </p>
     </div>
   ) : active.type === "undo" ? (
-    <div className="grid gap-2 rounded-[16px] bg-[var(--ocean)] p-5 text-[var(--ocean-text)]">
+    <div className="grid gap-2 rounded-xl bg-[var(--ocean)] p-4 md:p-5 text-[var(--ocean-text)]">
       <p className="text-sm font-medium">{cardLabel}</p>
       <p
         className={`${big} text-white line-through decoration-[var(--aqua)] decoration-2`}
@@ -420,7 +420,7 @@ export function MemberPaymentModal(
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         disabled={api.pending}
         onClick={cancel}
       >
@@ -428,6 +428,7 @@ export function MemberPaymentModal(
       </Button>
       <Button
         type="submit"
+        size="lg"
         form={formID}
         variant={active.type === "undo" ? "destructive" : "default"}
         disabled={
@@ -444,7 +445,7 @@ export function MemberPaymentModal(
       </Button>
     </>
   ) : (
-    <Button type="button" onClick={onClose}>
+    <Button type="button" size="lg" onClick={onClose}>
       Done
     </Button>
   );
@@ -480,7 +481,10 @@ export function MemberPaymentModal(
           void confirm();
         }}
       >
-        <fieldset disabled={api.pending} className="grid min-w-0 gap-5">
+        <fieldset
+          disabled={api.pending}
+          className="grid min-w-0 gap-4 md:gap-5"
+        >
           {card}
           {changingPayment && (
             <PaymentCoverage
@@ -518,7 +522,7 @@ export function MemberPaymentModal(
           {owed.length > 0 && (
             <ul
               aria-label="To pay"
-              className="divide-y overflow-hidden rounded-[16px] border bg-card"
+              className="divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card"
             >
               {owed.map((row) => {
                 const debt = "debt" in row ? row.debt : undefined;
@@ -528,7 +532,7 @@ export function MemberPaymentModal(
                   <li
                     key={row.key}
                     aria-current={selected || undefined}
-                    className="flex items-center gap-3 px-3.5 py-3 [overflow-wrap:anywhere] aria-[current]:bg-secondary sm:px-4"
+                    className="flex items-center gap-3 py-3 [overflow-wrap:anywhere] aria-[current]:bg-secondary max-sm:aria-[current]:-mx-2 max-sm:aria-[current]:rounded-lg max-sm:aria-[current]:px-2 sm:px-4"
                   >
                     <div className="min-w-0 flex-1">
                       <p className={rowTitle}>{payee(row)}</p>
@@ -547,7 +551,7 @@ export function MemberPaymentModal(
                       <Button
                         type="button"
                         variant={selected ? "default" : "outline"}
-                        className="min-h-10 shrink-0 px-3"
+                        className="min-h-11 shrink-0 px-3"
                         disabled={api.pending || (!!active && !selected)}
                         aria-pressed={selected}
                         aria-label={`${debt ? "Mark received" : "Mark paid"}: ${money(row.amount)} to ${payee(row)}`}
@@ -568,7 +572,7 @@ export function MemberPaymentModal(
           {records.length > 0 && (
             <section aria-label="Paid" className="space-y-2">
               <h3 className={rowTitle}>Paid</h3>
-              <ul className="divide-y overflow-hidden rounded-[16px] border bg-card">
+              <ul className="divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card">
                 {records.map((item) => {
                   const locked = linked(item);
                   const selected =
@@ -579,7 +583,7 @@ export function MemberPaymentModal(
                     <li
                       key={`${item.kind}-${item.record.id}`}
                       aria-current={selected || undefined}
-                      className="px-3.5 py-1.5 aria-[current]:bg-secondary sm:px-4"
+                      className="py-1.5 aria-[current]:bg-secondary max-sm:aria-[current]:-mx-2 max-sm:aria-[current]:rounded-lg max-sm:aria-[current]:px-2 sm:px-4"
                     >
                       <div className="flex items-center gap-3 [overflow-wrap:anywhere]">
                         <p className="min-w-0 flex-1 text-sm leading-6">

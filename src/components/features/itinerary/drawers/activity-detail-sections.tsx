@@ -30,7 +30,7 @@ export function ActivityDetailSections({
       {(detailActivity.place ||
         canEdit ||
         (editedActivity && editSection === "place")) && (
-        <section className="space-y-1 border-t border-border pt-6 pb-7 first:border-t-0">
+        <section className="space-y-1 border-t border-border py-4 first:border-t-0 md:py-6">
           {(
             editForms
               ? editForms.place
@@ -71,7 +71,7 @@ export function ActivityDetailSections({
       {(detailActivity.notes ||
         canEdit ||
         (editedActivity && editSection === "notes")) && (
-        <section className="space-y-1 border-t border-border pt-6 pb-7 first:border-t-0">
+        <section className="space-y-1 border-t border-border py-4 first:border-t-0 md:py-6">
           {(
             editForms
               ? editForms.notes
@@ -105,7 +105,7 @@ export function ActivityDetailSections({
       {(detailActivity.checklist.length > 0 ||
         canEdit ||
         (editedActivity && editSection === "checklist")) && (
-        <section className="space-y-1 border-t border-border pt-6 pb-7 first:border-t-0">
+        <section className="space-y-1 border-t border-border py-4 first:border-t-0 md:py-6">
           {(
             editForms
               ? editForms.checklist

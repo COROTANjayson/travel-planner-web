@@ -98,7 +98,7 @@ export function AddFromPrepDialog({
         <div className="flex w-full gap-3 md:justify-end">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             className="flex-1 md:flex-none"
             disabled={api.pending}
             onClick={onClose}
@@ -107,6 +107,7 @@ export function AddFromPrepDialog({
           </Button>
           <Button
             type="button"
+            size="lg"
             className="flex-1 md:flex-none"
             disabled={api.pending || !chosen.length}
             onClick={() => void add()}
@@ -149,11 +150,11 @@ export function AddFromPrepDialog({
         ) : (
           <ul
             aria-label="Trip-wide tasks"
-            className="divide-y overflow-hidden rounded-2xl border bg-card"
+            className="divide-y sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-card"
           >
             {shown.map((task) => (
               <li key={task.id}>
-                <label className="flex cursor-pointer items-center gap-3 px-3.5 py-3 hover:bg-accent md:p-4">
+                <label className="flex cursor-pointer items-center gap-3 py-3 hover:bg-accent sm:px-3.5 md:p-4">
                   <input
                     type="checkbox"
                     className="size-5 shrink-0 cursor-pointer accent-primary"

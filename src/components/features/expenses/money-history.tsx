@@ -28,7 +28,7 @@ function Section({
         )}
       </div>
       {children.length ? (
-        <ul className="divide-y overflow-hidden rounded-[16px] border bg-card">
+        <ul className="divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card">
           {children}
         </ul>
       ) : (
@@ -39,7 +39,7 @@ function Section({
 }
 
 const rowClass =
-  "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-3 [overflow-wrap:anywhere] sm:p-4";
+  "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 [overflow-wrap:anywhere] sm:p-4";
 
 /** Trip-wide money that Group and Personal don't list: borrowed, reimbursements, receipts. */
 export function MoneyHistory({

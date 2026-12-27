@@ -62,6 +62,7 @@ export function TripPagesMenu({ tripID }: { tripID: number }) {
           <Button
             key={path}
             variant="outline"
+            size="icon"
             // Unfolds nearest first; folds farthest first, a little faster.
             style={
               {
@@ -81,6 +82,7 @@ export function TripPagesMenu({ tripID }: { tripID: number }) {
       <Button
         ref={toggle}
         variant="outline"
+        size="icon"
         className={`${circle} pointer-events-auto grid [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:transition-[opacity,rotate] [&>svg]:duration-200 [&>svg]:ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:[&>svg]:transition-opacity`}
         aria-label={open ? "Hide Expenses and Prep" : "Expenses and Prep"}
         aria-expanded={open}

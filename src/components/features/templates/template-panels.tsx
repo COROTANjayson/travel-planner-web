@@ -49,7 +49,7 @@ function InfoRow({
   end?: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-4 border-t border-border py-[22px] md:gap-3.5 md:py-2.5">
+    <li className="flex items-center gap-4 border-t border-border py-3 md:gap-3.5 md:py-2.5">
       {mark}
       <div className="min-w-0 flex-1 space-y-1 md:space-y-0">
         <p className="text-[17px] leading-[25px] font-semibold [overflow-wrap:anywhere]">

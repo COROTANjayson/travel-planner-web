@@ -33,7 +33,7 @@ export function DayOptionsDialog({
       trigger={
         <Button
           variant="ghost"
-          className="size-11 min-h-11 p-0"
+          size="icon"
           ref={dayOptionsTrigger}
           aria-label="Day options"
         >

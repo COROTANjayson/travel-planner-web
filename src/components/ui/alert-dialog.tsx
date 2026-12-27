@@ -59,7 +59,7 @@ function AlertDialogContent({
         className={cn(
           "group/alert-dialog-content fixed md:top-1/2 md:left-1/2 z-50 grid w-full md:-translate-x-1/2 md:-translate-y-1/2 gap-4 rounded-2xl bg-popover p-6 max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] text-popover-foreground ring-1 ring-foreground/10 duration-200 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           tripSheet &&
-            "max-h-dvh gap-0 overflow-y-auto rounded-2xl bg-background p-0 pb-[env(safe-area-inset-bottom)] max-md:pb-[env(safe-area-inset-bottom)] ring-0 md:data-[size=default]:max-w-[420px] md:w-[calc(100%-48px)] max-md:inset-x-0 max-md:bottom-0 max-md:rounded-b-none max-md:data-[size=default]:max-w-none [&_[data-slot=alert-dialog-header]]:place-items-start [&_[data-slot=alert-dialog-header]]:gap-1 [&_[data-slot=alert-dialog-header]]:px-6 [&_[data-slot=alert-dialog-header]]:py-5 [&_[data-slot=alert-dialog-header]]:text-left [&_[data-slot=alert-dialog-title]]:text-[22px] [&_[data-slot=alert-dialog-title]]:leading-7 max-md:[&_[data-slot=alert-dialog-title]]:text-xl [&_[data-slot=alert-dialog-description]]:leading-5 [&_[data-slot=alert-dialog-description]]:text-wrap [&_[data-slot=alert-dialog-footer]]:m-0 [&_[data-slot=alert-dialog-footer]]:flex-row [&_[data-slot=alert-dialog-footer]]:gap-3 [&_[data-slot=alert-dialog-footer]]:bg-background [&_[data-slot=alert-dialog-footer]]:px-6 [&_[data-slot=alert-dialog-footer]]:py-4 max-md:[&_[data-slot=alert-dialog-footer]>button]:min-w-0 max-md:[&_[data-slot=alert-dialog-footer]>button]:flex-1",
+            "max-h-dvh gap-0 overflow-y-auto rounded-2xl bg-background p-0 pb-[env(safe-area-inset-bottom)] max-md:pb-[env(safe-area-inset-bottom)] ring-0 md:data-[size=default]:max-w-[420px] md:w-[calc(100%-48px)] max-md:inset-x-0 max-md:bottom-0 max-md:rounded-b-none max-md:data-[size=default]:max-w-none [&_[data-slot=alert-dialog-header]]:place-items-start [&_[data-slot=alert-dialog-header]]:gap-1 [&_[data-slot=alert-dialog-header]]:px-4 md:[&_[data-slot=alert-dialog-header]]:px-6 [&_[data-slot=alert-dialog-header]]:py-5 [&_[data-slot=alert-dialog-header]]:text-left [&_[data-slot=alert-dialog-title]]:text-[22px] [&_[data-slot=alert-dialog-title]]:leading-7 max-md:[&_[data-slot=alert-dialog-title]]:text-xl [&_[data-slot=alert-dialog-description]]:leading-5 [&_[data-slot=alert-dialog-description]]:text-wrap [&_[data-slot=alert-dialog-footer]]:m-0 [&_[data-slot=alert-dialog-footer]]:flex-row [&_[data-slot=alert-dialog-footer]]:gap-3 [&_[data-slot=alert-dialog-footer]]:bg-background [&_[data-slot=alert-dialog-footer]]:px-4 md:[&_[data-slot=alert-dialog-footer]]:px-6 [&_[data-slot=alert-dialog-footer]]:py-4 max-md:[&_[data-slot=alert-dialog-footer]>button]:min-w-0 max-md:[&_[data-slot=alert-dialog-footer]>button]:flex-1",
           className,
         )}
         {...props}
@@ -150,11 +150,13 @@ function AlertDialogDescription({
 
 function AlertDialogAction({
   className,
+  size = "lg",
   ...props
 }: React.ComponentProps<typeof Button>) {
   return (
     <Button
       data-slot="alert-dialog-action"
+      size={size}
       className={cn(className)}
       {...props}
     />
@@ -163,7 +165,7 @@ function AlertDialogAction({
 
 function AlertDialogCancel({
   className,
-  variant = "outline",
+  variant = "ghost",
   size = "default",
   ...props
 }: AlertDialogPrimitive.Close.Props &

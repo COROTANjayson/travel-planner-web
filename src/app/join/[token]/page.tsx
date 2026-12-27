@@ -74,7 +74,8 @@ function Expired() {
         fresh code or link.
       </p>
       <Button
-        className="mt-2 h-13 w-full text-base font-semibold"
+        size="lg"
+        className="mt-2 w-full text-base font-semibold"
         render={<Link href="/trips" />}
         nativeButton={false}
       >
@@ -194,14 +195,15 @@ function Invite({ token, preview }: { token: string; preview: JoinPreview }) {
         ) : !isAuthenticated ? (
           <>
             <Button
-              className="h-13 text-base font-semibold"
+              size="lg"
+              className="text-base font-semibold"
               onClick={() => signIn({ screen_hint: "signup" })}
             >
               Create account and join
             </Button>
             <Button
               variant="outline"
-              className="h-13 text-base font-semibold"
+              className="text-base font-semibold"
               onClick={() => signIn()}
             >
               I have an account · Sign in
@@ -230,7 +232,8 @@ function Invite({ token, preview }: { token: string; preview: JoinPreview }) {
             {api.error && <TripError error={api.error} />}
             {already ? (
               <Button
-                className="h-13 text-base font-semibold"
+                size="lg"
+                className="text-base font-semibold"
                 render={<Link href={`/trips/${preview.trip_id}`} />}
                 nativeButton={false}
               >
@@ -238,7 +241,8 @@ function Invite({ token, preview }: { token: string; preview: JoinPreview }) {
               </Button>
             ) : (
               <Button
-                className="h-13 text-base font-semibold"
+                size="lg"
+                className="text-base font-semibold"
                 disabled={api.pending || checking}
                 onClick={() => void join()}
               >

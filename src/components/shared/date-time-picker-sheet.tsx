@@ -152,6 +152,7 @@ export function DateTimePickerSheet({
             )}
             <Button
               type="button"
+              size="lg"
               className="w-full"
               disabled={
                 !time ||

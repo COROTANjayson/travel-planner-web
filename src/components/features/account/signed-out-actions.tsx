@@ -18,14 +18,10 @@ export function SignedOutActions({
           {actionError || "Authentication is unavailable. Please try again."}
         </p>
       )}
-      <Button
-        variant="ghost"
-        className="h-10 px-4"
-        onClick={() => void signIn()}
-      >
+      <Button variant="ghost" className="px-4" onClick={() => void signIn()}>
         Log in
       </Button>
-      <Button className="h-10 px-4" onClick={() => void signIn(true)}>
+      <Button className="px-4" onClick={() => void signIn(true)}>
         Sign up
       </Button>
     </div>

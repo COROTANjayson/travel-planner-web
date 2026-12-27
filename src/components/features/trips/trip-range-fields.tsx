@@ -169,6 +169,7 @@ export function TripRangeFields({
           )}
           <Button
             type="button"
+            size={picker === "inline" ? "default" : "lg"}
             disabled={!validDraft}
             onClick={() => {
               onChange(draft);

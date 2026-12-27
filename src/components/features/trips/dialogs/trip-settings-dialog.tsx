@@ -94,7 +94,8 @@ export function TripSettingsDialog({
       trigger={
         <Button
           variant="ghost"
-          className="trip-settings [padding:0] size-11 min-h-11 [&]:[color:var(--muted-foreground)] [&:hover]:[color:var(--foreground)]"
+          size="icon"
+          className="trip-settings text-muted-foreground hover:text-foreground"
           aria-label="Trip settings"
         >
           <GearIcon aria-hidden="true" className="size-5" />
@@ -110,8 +111,7 @@ export function TripSettingsDialog({
         cancel={
           <Button
             type="button"
-            className="min-h-11"
-            variant="outline"
+            variant="ghost"
             disabled={update.isPending}
             onClick={() => {
               update.reset();

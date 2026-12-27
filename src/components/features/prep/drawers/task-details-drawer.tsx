@@ -284,11 +284,11 @@ export function TaskDetailsDrawer({
               >
                 Who&apos;s done
               </h3>
-              <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+              <ul className="divide-y sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-card">
                 {checklist.map((person) => (
                   <li
                     key={person.id}
-                    className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm"
+                    className="flex min-h-12 items-center gap-3 py-2.5 text-sm sm:px-4"
                   >
                     {person.done ? (
                       <CheckCircleIcon
@@ -369,7 +369,7 @@ export function TaskDetailsDrawer({
               </p>
             ) : (
               <>
-                <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+                <ul className="divide-y sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-card">
                   {costs.map((cost) => {
                     const state =
                       me !== undefined && ledger.data

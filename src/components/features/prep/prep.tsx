@@ -163,7 +163,7 @@ export function Prep({
             {title}
           </h3>
         )}
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
+        <ul className="divide-y sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-card">
           {items.map((task) => row(task, byActivity))}
         </ul>
       </section>
@@ -173,7 +173,10 @@ export function Prep({
   const doneCount = list.filter(isTaskDone).length;
 
   return (
-    <section className="space-y-6" aria-labelledby="prep-heading">
+    <section
+      className="max-w-4xl space-y-4 md:space-y-6"
+      aria-labelledby="prep-heading"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1.5">
           <h2
@@ -205,7 +208,7 @@ export function Prep({
           )}
         </div>
         {canEdit && tasks.isSuccess && (
-          <Button className="hidden min-h-11 md:inline-flex" onClick={add}>
+          <Button size="lg" className="hidden md:inline-flex" onClick={add}>
             <PlusIcon aria-hidden="true" />
             Add task
           </Button>
@@ -231,7 +234,7 @@ export function Prep({
           pending={tasks.isFetching}
         />
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-5 py-8 text-center">
+        <div className="flex flex-col items-center gap-3 py-10 text-center">
           <p className="font-semibold">Nothing to prepare yet</p>
           <p className="max-w-70 text-sm text-muted-foreground">
             {canEdit
@@ -246,7 +249,7 @@ export function Prep({
           )}
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4 md:space-y-6">
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
             {views.map((option) => (
               <Button
@@ -265,7 +268,7 @@ export function Prep({
             sections.forYou.length ? (
               group("prep-for-you", null, sections.forYou)
             ) : (
-              <p className="rounded-2xl border bg-card px-5 py-6 text-center text-sm text-muted-foreground">
+              <p className="py-6 text-center text-sm text-muted-foreground">
                 Nothing waits on you right now.
               </p>
             )
@@ -287,7 +290,7 @@ export function Prep({
               )}
               {!byActivity.activities.length &&
                 !byActivity.wholeTrip.length && (
-                  <p className="rounded-2xl border bg-card px-5 py-6 text-center text-sm text-muted-foreground">
+                  <p className="py-6 text-center text-sm text-muted-foreground">
                     Everything is done.
                   </p>
                 )}
@@ -316,7 +319,7 @@ export function Prep({
                   {doneOpen && (
                     <ul
                       id="prep-done"
-                      className="divide-y overflow-hidden rounded-2xl border bg-card"
+                      className="divide-y sm:overflow-hidden sm:rounded-2xl sm:border sm:bg-card"
                     >
                       {sections.done.map((task) => row(task))}
                     </ul>
@@ -329,7 +332,7 @@ export function Prep({
       )}
       {canEdit && tasks.isSuccess && (
         <div className="mobile-add-activity fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
-          <Button className="min-h-12" onClick={add}>
+          <Button size="lg" onClick={add}>
             <PlusIcon aria-hidden="true" />
             Add task
           </Button>

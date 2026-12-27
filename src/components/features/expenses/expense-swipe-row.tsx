@@ -157,7 +157,7 @@ export function ExpenseSwipeRow({
         >
           <Button
             variant="ghost"
-            className="size-11 min-h-11 shrink-0"
+            size="icon"
             data-expense-actions={id}
             aria-label={`Actions for ${name}`}
             aria-expanded={open}
@@ -179,6 +179,7 @@ export function ExpenseSwipeRow({
           aria-hidden={!open}
           tabIndex={open ? 0 : -1}
           disabled={disabled}
+          variant="secondary"
           className="h-full w-18 flex-col gap-1 rounded-none border-0 px-1 text-xs focus-visible:ring-inset"
           onClick={onEdit}
         >

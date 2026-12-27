@@ -101,7 +101,7 @@ export function OptionsMenu({
             trigger ?? (
               <Button
                 variant="ghost"
-                className="size-11 min-h-11 shrink-0"
+                size="icon"
                 aria-label={`More options for ${name}`}
               />
             )

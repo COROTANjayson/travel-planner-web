@@ -33,7 +33,7 @@ export function LandingLogin() {
           variant="ghost"
           disabled={isLoading || pending}
           onClick={() => void signIn()}
-          className="min-h-11 px-0 text-inherit font-bold hover:bg-transparent hover:text-white hover:underline focus-visible:ring-white"
+          className="min-h-11 min-w-0 px-0 text-inherit font-bold hover:bg-transparent hover:text-white hover:underline focus-visible:ring-white"
         >
           {pending ? "Logging in…" : "Log in"}
         </Button>

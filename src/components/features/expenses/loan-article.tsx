@@ -89,8 +89,8 @@ export function LoanArticle({
     <article
       className={
         flow
-          ? "px-3.5 py-3 [overflow-wrap:anywhere] sm:p-4"
-          : "space-y-2 border-b border-border pt-[22px] pb-[13px] break-words last:border-b-0 last:pb-[30px]"
+          ? "py-3 [overflow-wrap:anywhere] sm:p-4"
+          : "space-y-2 border-b border-border pt-5 pb-3 break-words last:border-b-0 last:pb-8"
       }
     >
       {flow && !managementOnly && (

@@ -611,14 +611,14 @@ export function ActivityExpenseForm({
           </div>
         )}
         <div
-          className={`expense-form-actions sticky bottom-0 -mx-6 flex justify-end gap-3 bg-card px-6 py-4 max-sm:[&>*]:flex-1${simpleRepayment ? "" : " border-t"}`}
+          className={`expense-form-actions sticky bottom-0 -mx-4 flex justify-end gap-3 bg-card px-4 py-4 md:-mx-6 md:px-6 max-md:[&>*]:flex-1${simpleRepayment ? "" : " border-t"}`}
         >
           {!simpleRepayment && (
-            <Button type="button" variant="outline" onClick={onCancel}>
+            <Button type="button" variant="ghost" onClick={onCancel}>
               Cancel
             </Button>
           )}
-          <Button type="submit" disabled={!!repaymentError}>
+          <Button type="submit" size="lg" disabled={!!repaymentError}>
             {reviewing
               ? "Reviewing…"
               : pending
