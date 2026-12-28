@@ -50,12 +50,13 @@ export function CompanionPicker({
             <Button
               type="button"
               variant="ghost"
-              className="h-auto min-h-11 w-full justify-start gap-3 px-2 py-1.5 text-left font-normal"
+              className="group/companion h-auto min-h-11 w-full justify-start gap-3 rounded-lg px-2 py-1.5 text-left font-normal"
               onClick={() => onPick(person.email)}
             >
               <span
                 aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-primary"
+                // The row hover shares the avatar's tint; the avatar turns light so it stays visible.
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-primary group-hover/companion:bg-card group-focus-visible/companion:bg-card"
               >
                 {participantInitials(person)}
               </span>

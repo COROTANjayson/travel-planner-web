@@ -27,6 +27,7 @@ import {
   useTemplatesApi,
   type TripTemplate,
 } from "@/lib/templates";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,19 +54,31 @@ export function NewTripCard({
   lead,
   children,
   headingRef,
+  nav,
+  wide = false,
 }: {
   top: ReactNode;
   title: string;
   lead: string;
   children: ReactNode;
   headingRef?: Ref<HTMLHeadingElement>;
+  /** Step links above the title. */
+  nav?: ReactNode;
+  /** Room for a row of fields on desktop. */
+  wide?: boolean;
 }) {
   return (
-    <section className="new-trip mx-auto w-full max-w-[40rem] space-y-7 md:rounded-[28px] md:border md:bg-card md:p-8 lg:mt-8">
+    <section
+      className={cn(
+        "new-trip mx-auto w-full space-y-7 md:rounded-[28px] md:border md:bg-card md:p-8 lg:mt-8",
+        wide ? "max-w-[60rem]" : "max-w-[40rem]",
+      )}
+    >
       <div className="sticky top-0 z-20 -mx-5 flex items-center gap-1 bg-background px-3 pt-[env(safe-area-inset-top,0px)] md:hidden">
         {top}
         <span className="font-semibold">New trip</span>
       </div>
+      {nav}
       <div className="space-y-3">
         <h1
           ref={headingRef}
@@ -82,7 +95,7 @@ export function NewTripCard({
 }
 
 /** Same bar as New trip: pinned to the bottom on phones, in the card on desktop. */
-function Actions({
+export function Actions({
   hint,
   mobileHint,
   secondary,

@@ -39,6 +39,7 @@ import {
 } from "@/lib/expense-views";
 import {
   expenseName,
+  isUnlinked,
   tripPeople,
   type ActivityLedger,
   type Currency,
@@ -135,8 +136,8 @@ export function GroupExpenses({
     key.current = crypto.randomUUID();
     api.reset();
     setLocalError(null);
-    // Costs that never had an activity or task keep their existing form.
-    if (cost && !cost.activity_id && !cost.prep_task_name)
+    // Costs saved with their payer, before payments were separate, keep their form.
+    if (cost?.payer_user_id && !cost.activity_id && !cost.prep_task_name)
       setLegacy({ type: "cost", cost });
     else setEditing({ cost });
   }
@@ -381,7 +382,9 @@ export function GroupExpenses({
             id: editing.cost?.activity_id,
             title: editing.cost ? activityPlace(editing.cost, activities) : "",
           }}
-          activities={editing.cost ? undefined : activities}
+          activities={
+            editing.cost && !isUnlinked(editing.cost) ? undefined : activities
+          }
           initial={editing.cost}
           people={people.filter(
             (p) =>

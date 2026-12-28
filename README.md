@@ -66,7 +66,15 @@ total. Viewers manage their own private
 expenses but not shared costs, payments or loans. **Balances and history** keeps
 borrowed money, reimbursements, repayment corrections and unallocated receipts.
 Costs without an activity, including those kept after deleting an activity or Prep
-task, are ordinary Group rows with the usual permissions.
+task, are ordinary Group rows with the usual permissions. Owners and editors can put
+one on an activity later: edit it on the Expenses page, or choose **Add expense →
+Existing expense** inside the activity.
+
+**Create trip** saves the trip, then offers four optional steps at
+`/trips/{id}/setup`: people, prep tasks, activities and expenses. Each row saves when
+it is added. Expenses added there are estimates that re-split as people join.
+This needs an API that accepts `estimate` and unpaid costs without an activity, so
+release the API first. `scripts/check-setup.mjs` covers the steps.
 
 Members, owners, and editors can **Record money lent** to one other active trip
 participant through **Add borrow** in the activity's **Borrow list**, always the
@@ -286,9 +294,11 @@ It signs in to the running app with the Auth0 test accounts in `account.md`
 (next to this repository; `E2E_ACCOUNTS` overrides it), builds a sample
 5-day Siargao trip with two invited people, prep tasks and expenses, then
 checks invitations, roles, prep, expense totals, repayments, personal expenses,
-templates, the "People you’ve travelled with" list and mobile People. Every
+templates, the "People you’ve travelled with" list, mobile People and the optional
+steps after Create trip. Every
 phase skips sample data that already exists, so it can be re-run; each run
-removes and re-invites the sample member once. It needs the API running
+removes and re-invites the sample member once, and the last phase deletes the trips
+it makes. It needs the API running
 (`E2E_API=http://127.0.0.1:8081` reroutes `/api` to another API) and the
 bundled Chromium. Screenshots and snapshots go to the Git-ignored
 `.scratch/e2e/`. Run one phase with `node scripts/e2e/phase<N>-*.mjs`.

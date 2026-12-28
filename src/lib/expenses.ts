@@ -20,6 +20,8 @@ export interface Share {
   amount_minor: string;
 }
 export interface ExpenseInput {
+  /** Only when adding an unpaid equal split; the API refuses it on an update. */
+  estimate?: boolean;
   record_planned_payment?: boolean;
   planned_coverer_user_id?: number;
   planned_cover_amount_minor?: string;
@@ -56,13 +58,14 @@ interface RecordBase {
   updated_at: string;
   people: ExpensePerson[];
 }
-export interface Expense extends Omit<ExpenseInput, "version">, RecordBase {
+export interface Expense
+  extends Omit<ExpenseInput, "version" | "estimate">, RecordBase {
   activity_name?: string;
   /** The linked activity's last category; kept after it is deleted. */
   activity_category?: string;
   /** The task's last title; kept after the task is deleted (prep_task_id is then absent). */
   prep_task_name?: string;
-  /** Copied from a template: nobody has paid, and it re-splits as people join until edited or paid. */
+  /** Copied from a template or planned during setup: nobody has paid, and it re-splits as people join until edited or paid. */
   estimate?: boolean;
   shares: Share[];
 }
@@ -145,6 +148,9 @@ export type LedgerKind =
 export const expensePageSize = 50;
 export const expenseName = (person?: ExpensePerson) =>
   person ? memberLabel(person) : "Traveler";
+/** On neither an activity nor a prep task, so it can still be put on an activity. */
+export const isUnlinked = (cost: Expense) =>
+  !cost.activity_id && !cost.prep_task_id;
 /** The ledger's people plus current participants, one entry per user. */
 export const tripPeople = <P extends { user_id: number }>(
   ledgerPeople: ExpensePerson[] = [],
@@ -167,6 +173,9 @@ export function canManageExpense(
 }
 export function expenseInput(input: ExpenseInput): ExpenseInput {
   return {
+    ...(input.estimate && input.version === undefined
+      ? { estimate: true }
+      : {}),
     ...(input.record_planned_payment ? { record_planned_payment: true } : {}),
     ...(input.activity_id ? { activity_id: input.activity_id } : {}),
     ...(input.prep_task_id ? { prep_task_id: input.prep_task_id } : {}),
@@ -243,6 +252,8 @@ export function useExpensesApi(
     record?: FinancialRecord,
     key?: string,
     reason?: string,
+    /** Replaces the usual toast; empty shows none. */
+    message?: string,
   ) {
     if (busy.current) return;
     busy.current = true;
@@ -278,8 +289,9 @@ export function useExpensesApi(
       // The open form's preview describes the payment just saved; re-running it
       // would ask for more than is now left (400).
       await refresh("none");
-      toast.success(
-        method === "DELETE"
+      const success =
+        message ??
+        (method === "DELETE"
           ? kind === "expenses"
             ? "Expense deleted."
             : "Record deleted."
@@ -287,8 +299,8 @@ export function useExpensesApi(
             ? "Expense saved."
             : kind === "expense_loans"
               ? "Loan recorded."
-              : "Payment recorded.",
-      );
+              : "Payment recorded.");
+      if (success) toast.success(success);
       return data ?? true;
     } catch (cause) {
       const failure =
@@ -346,7 +358,12 @@ export function useExpensesApi(
       ),
     get: <T extends FinancialRecord>(kind: LedgerKind, id: number) =>
       read<T>(`${base}/${kind}/${id}`),
-    saveExpense: async (input: ExpenseInput, record?: Expense, key?: string) =>
+    saveExpense: async (
+      input: ExpenseInput,
+      record?: Expense,
+      key?: string,
+      message?: string,
+    ) =>
       mutate(
         "expenses",
         record ? "PUT" : "POST",
@@ -361,6 +378,8 @@ export function useExpensesApi(
         },
         record,
         key,
+        undefined,
+        message,
       ),
     saveSettlement: (
       input: SettlementInput,

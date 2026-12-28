@@ -264,6 +264,31 @@ assert.deepEqual(
   [...components.parseEmails(" a@x.com, b@x.com;\nA@X.com  c@x.com,, ")],
   ["a@x.com", "b@x.com", "c@x.com"],
 );
+// Trip setup's chips: bad addresses stay to fix, taken ones are left out, repeats once.
+assert.deepEqual(
+  JSON.parse(
+    JSON.stringify(
+      components.addEmails(
+        ["a@x.com"],
+        "A@x.com, b@x.com nope c@x.com, in@x.com",
+        ["IN@x.com", null],
+      ),
+    ),
+  ),
+  {
+    list: ["a@x.com", "b@x.com", "c@x.com"],
+    rest: "nope",
+    problem: "Check nope. in@x.com is already on the trip or invited.",
+  },
+);
+assert.deepEqual(
+  JSON.parse(JSON.stringify(components.addEmails([], "d@x.com", []))),
+  {
+    list: ["d@x.com"],
+    rest: "",
+    problem: "",
+  },
+);
 // A batch stops at the first failure and reports how many went out.
 assert.equal(
   await components.inviteEach(
