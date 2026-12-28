@@ -381,6 +381,7 @@ export function Itinerary({
             title,
             activity_id: activityID,
             date: null,
+            due_date: null,
             kind: "one_person",
             assignee_user_id: null,
           },

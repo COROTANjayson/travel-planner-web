@@ -67,7 +67,12 @@ export function AddFromPrepDialog({
         if (
           !(await api.update(
             task.id,
-            { title: task.title, activity_id: activity.id, date: task.date },
+            {
+              title: task.title,
+              activity_id: activity.id,
+              date: task.date,
+              due_date: task.due_date,
+            },
             last
               ? `${plural(chosen.length, "task")} added to ${activity.title}.`
               : "",

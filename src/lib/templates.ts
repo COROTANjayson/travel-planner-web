@@ -57,6 +57,8 @@ export interface TemplatePrep {
   activity_ref: number | null;
   /** Days from the first trip day (0 is day 1). */
   day_offset: number | null;
+  /** The deadline, counted the same way. */
+  due_offset: number | null;
 }
 
 export interface TemplateCost {

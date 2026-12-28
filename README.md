@@ -126,7 +126,8 @@ and Personal pages, and private-expense isolation from the shared ledger cache.
 
 **Prep** in the trip header or trip menu opens `/trips/{id}/prep`, the group's task list. It
 uses `/api/v1/trips/{tripID}/prep-tasks`, so run the API with migrations through
-`00015_prep_task_activity_and_date.sql` applied. Tasks are separate from activity to-dos and come in
+`00031_prep_task_due_date.sql` applied; an older API rejects the `due_date` the app
+sends with every task save. Tasks are separate from activity to-dos and come in
 two kinds:
 
 - **One person does it:** assigned by an owner or editor, or claimed by anyone

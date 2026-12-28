@@ -537,7 +537,36 @@ assert.ok(
   ),
   view.text,
 );
-const link = view.all.find((node) => node.props.href);
+// A deadline follows the day. Unfinished work is overdue from the day after
+// it, and finished work never is.
+const dueSoon = { ...linked, due_date: "9999-01-01" };
+assert.ok(
+  row(dueSoon, 3, { amounts: "₱4,400" }).text.includes(
+    `Ben is on it · ${time.dateLabel("2026-08-15")} · Due ${time.dateLabel("9999-01-01")} · ₱4,400 ·`,
+  ),
+);
+const late = { ...onePerson(assigneeOf(2)), due_date: "2026-01-10" };
+view = row(late, 3, { amounts: "₱4,400" });
+assert.match(
+  view.text.replace(/\s+/g, " "),
+  new RegExp(
+    `Ben is on it · Overdue · due ${time.dateLabel("2026-01-10")} · ₱4,400`,
+  ),
+);
+assert.ok(
+  view.all.some(
+    (node) =>
+      /text-destructive/.test(node.props.className ?? "") &&
+      /^Overdue/.test(node.props.children),
+  ),
+);
+view = row({ ...late, completed_at: "2026-10-01T00:00:00Z" }, 3);
+assert.match(view.text, new RegExp(`Due ${time.dateLabel("2026-01-10")}`));
+assert.doesNotMatch(view.text, /Overdue/);
+assert.equal(realPrep.dueLabel({ ...late, due_date: null }), null);
+assert.equal(realPrep.dueLabel(late, "2026-01-10").overdue, false);
+assert.equal(realPrep.dueLabel(late, "2026-01-11").overdue, true);
+const link = row(linked, 3).all.find((node) => node.props.href);
 assert.equal(link.props.href, "/trips/7?activity=9");
 view = row(linked, 3, { byActivity: true });
 assert.doesNotMatch(view.text, /Airport transfer/);
@@ -933,6 +962,7 @@ assert.deepEqual(plain(dialogApi.created.at(-1)), {
   title: " Book the van ",
   activity_id: null,
   date: null,
+  due_date: null,
   kind: "one_person",
   assignee_user_id: 3,
 });
@@ -1031,6 +1061,7 @@ activityQuery = { isSuccess: true, data: [airport] };
 typed(render(PrepTaskDialog, dialogProps), "Book the driver");
 assert.equal(pickerField(dialogProps, "prep-task-date"), undefined);
 assert.equal(pickerField(dialogProps, "prep-task-activity"), undefined);
+assert.equal(pickerField(dialogProps, "prep-task-due"), undefined);
 pill(dialogProps, "trip day").props.onClick();
 pill(dialogProps, "activity").props.onClick();
 assert.equal(
@@ -1060,9 +1091,16 @@ assert.deepEqual(
 );
 pickerField(dialogProps, "prep-task-activity").props.onChange("9");
 pickerField(dialogProps, "prep-task-date").props.onChange("2026-10-02");
+// The deadline is its own date and need not be a trip day.
+pill(dialogProps, "deadline").props.onClick();
+pickerField(dialogProps, "prep-task-due").props.onChange({
+  target: { value: "2026-09-15" },
+});
+assert.equal(pill(dialogProps, "deadline"), undefined);
 await form(render(PrepTaskDialog, dialogProps)).props.onSubmit(submitEvent);
 assert.equal(dialogApi.created.at(-1).activity_id, 9);
 assert.equal(dialogApi.created.at(-1).date, "2026-10-02");
+assert.equal(dialogApi.created.at(-1).due_date, "2026-09-15");
 assert.equal(closed, 1);
 
 // Activities still loading or failing to load never block saving a task.
@@ -1114,7 +1152,12 @@ assert.deepEqual(
 await form(render(PrepTaskDialog, linkedProps)).props.onSubmit(submitEvent);
 assert.deepEqual(plain(dialogApi.updated.at(-1)), [
   5,
-  { title: "Book the van", activity_id: 9, date: "2026-10-02" },
+  {
+    title: "Book the van",
+    activity_id: 9,
+    date: "2026-10-02",
+    due_date: null,
+  },
 ]);
 fresh();
 pickerField(linkedProps, "prep-task-activity").props.onChange("0");
@@ -1122,7 +1165,7 @@ pickerField(linkedProps, "prep-task-date").props.onChange("none");
 await form(render(PrepTaskDialog, linkedProps)).props.onSubmit(submitEvent);
 assert.deepEqual(plain(dialogApi.updated.at(-1)), [
   5,
-  { title: "Book the van", activity_id: null, date: null },
+  { title: "Book the van", activity_id: null, date: null, due_date: null },
 ]);
 
 // A saved date outside a trip that has moved stays selectable and clearly marked,
@@ -1181,7 +1224,7 @@ typed(render(PrepTaskDialog, renameProps), "Passport");
 await form(render(PrepTaskDialog, renameProps)).props.onSubmit(submitEvent);
 assert.deepEqual(plain(dialogApi.updated.at(-1)), [
   4,
-  { title: "Passport", activity_id: null, date: null },
+  { title: "Passport", activity_id: null, date: null, due_date: null },
 ]);
 assert.equal(closed, 1);
 
