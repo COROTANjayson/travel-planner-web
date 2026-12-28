@@ -6,6 +6,7 @@ import {
   CalendarDotsIcon,
   CheckCircleIcon,
   CircleIcon,
+  ClockIcon,
   PlusIcon,
   UserIcon,
   UsersIcon,
@@ -28,6 +29,7 @@ import { tripPeople, type Expense, type ExpenseInput } from "@/lib/expenses";
 import { memberLabel, type Participant } from "@/lib/memberships";
 import { moneyIn } from "@/lib/money";
 import {
+  dueLabel,
   isTaskDone,
   takesPart,
   totalsByCurrency,
@@ -88,6 +90,7 @@ export function TaskDetailsDrawer({
   const everyone = task.kind === "everyone";
   const mine = me !== undefined && task.assignee?.user_id === me;
   const done = isTaskDone(task);
+  const due = dueLabel(task);
   const viewer = current?.role === "viewer";
   // Everyone tasks list each person with a tick: you first, then by name, so
   // rows don't jump when someone ticks.
@@ -268,6 +271,23 @@ export function TaskDetailsDrawer({
                 </span>
               )}
             </p>
+            {due && (
+              <p className="flex items-start gap-2.5">
+                <ClockIcon
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                />
+                <span
+                  className={
+                    due.overdue
+                      ? "font-medium text-destructive"
+                      : "text-muted-foreground"
+                  }
+                >
+                  {due.text}
+                </span>
+              </p>
+            )}
             {viewer && (
               <p className="text-[0.8125rem] text-muted-foreground">
                 You&apos;re viewing this trip. Viewers can&apos;t take tasks or

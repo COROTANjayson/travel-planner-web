@@ -19,7 +19,13 @@ import {
   memberLabel,
   type Participant,
 } from "@/lib/memberships";
-import { isTaskDone, takesPart, usePrepApi, type PrepTask } from "@/lib/prep";
+import {
+  dueLabel,
+  isTaskDone,
+  takesPart,
+  usePrepApi,
+  type PrepTask,
+} from "@/lib/prep";
 
 export type PrepRowOpen = "details" | "edit" | "delete" | "remove";
 
@@ -120,7 +126,7 @@ export function PrepTaskRow({
   const ready = task.ready_user_ids.length;
   const total = ready + task.waiting_user_ids.length;
 
-  // Who's on it or who did it, then the day, the activity and its costs.
+  // Who's on it or who did it, then the day, the deadline, the activity and its costs.
   // Your own and unclaimed tasks need no "who" outside By activity: their
   // section already says it. Everyone tasks show only the count; the details
   // list who's done.
@@ -141,9 +147,11 @@ export function PrepTaskRow({
             ? "Up for grabs"
             : "";
   const activity = !grouped && task.activity;
+  const due = dueLabel(task);
   const parts = [
     who,
     task.date ? dateLabel(task.date) : "",
+    due?.text ?? "",
     amounts ?? "",
   ].filter(Boolean);
   if (!parts.length && !activity && !everyone && !task.assignee)
@@ -204,7 +212,15 @@ export function PrepTaskRow({
         </button>
         {(parts.length > 0 || activity) && (
           <p className="mt-0.5 text-[0.8125rem] leading-5 break-words text-muted-foreground">
-            {parts.join(" · ")}
+            {due?.overdue ? (
+              <>
+                {[...parts.slice(0, parts.indexOf(due.text)), ""].join(" · ")}
+                <span className="font-medium text-destructive">{due.text}</span>
+                {["", ...parts.slice(parts.indexOf(due.text) + 1)].join(" · ")}
+              </>
+            ) : (
+              parts.join(" · ")
+            )}
             {activity && (
               <>
                 {parts.length > 0 && " · "}

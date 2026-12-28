@@ -115,6 +115,7 @@ const template = {
         kind: "one_person",
         activity_ref: 0,
         day_offset: null,
+        due_offset: null,
       },
       {
         ref: 1,
@@ -122,6 +123,7 @@ const template = {
         kind: "everyone",
         activity_ref: null,
         day_offset: -3,
+        due_offset: null,
       },
       {
         ref: 2,
@@ -129,6 +131,7 @@ const template = {
         kind: "everyone",
         activity_ref: null,
         day_offset: null,
+        due_offset: null,
       },
     ],
     costs: [
@@ -770,6 +773,7 @@ const review = {
         kind: "one_person",
         activity_ref: 3,
         day_offset: null,
+        due_offset: null,
       },
     ],
     costs: [

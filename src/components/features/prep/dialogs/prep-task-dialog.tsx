@@ -7,6 +7,7 @@ import {
   PrepSelect,
   prepChipClass,
 } from "@/components/features/prep/prep-select";
+import { FormField } from "@/components/shared/form-field";
 import { TripDialog } from "@/components/shared/trip-dialog";
 import { TripError } from "@/components/shared/trip-states";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -51,7 +52,7 @@ const whoChips: { value: Who; label: string; hint: string }[] = [
 /**
  * Adds a task, or edits `task`. Editing an unfinished task can change who's on
  * it, including switching to or from Everyone, which starts it over. Save and
- * add another keeps the assignment, day and activity, clears the title and
+ * add another keeps the assignment, day, activity and deadline, clears the title and
  * focuses it.
  */
 export function PrepTaskDialog({
@@ -99,7 +100,9 @@ export function PrepTaskDialog({
     task?.activity?.id ?? fixedActivity?.id ?? 0,
   );
   const [date, setDate] = useState(task?.date ?? "none");
+  const [due, setDue] = useState(task?.due_date ?? "");
   const [showDay, setShowDay] = useState(!!task);
+  const [showDue, setShowDue] = useState(!!task?.due_date);
   const [showActivity, setShowActivity] = useState(!!task?.activity);
   const [invalid, setInvalid] = useState<string | null>(null);
   // Keep the key after failures: an edited retry must not duplicate a saved task.
@@ -137,6 +140,15 @@ export function PrepTaskDialog({
       ? [task.assignee]
       : [];
 
+  // A task added from an activity already has its day and activity.
+  const more = (
+    [
+      ["Trip day", showDay || !!fixedActivity, setShowDay],
+      ["Activity", showActivity || !!fixedActivity, setShowActivity],
+      ["Deadline", showDue, setShowDue],
+    ] as const
+  ).filter(([, shown]) => !shown);
+
   async function save(another: boolean) {
     if (api.pending) return;
     const problem =
@@ -153,6 +165,7 @@ export function PrepTaskDialog({
       title,
       activity_id: activity || null,
       date: date === "none" ? null : date,
+      due_date: due || null,
     };
     const assigneeID =
       who === "me" ? (me ?? null) : who === "someone" ? assignee : null;
@@ -369,7 +382,16 @@ export function PrepTaskDialog({
               )}
             </div>
           )}
-          {!fixedActivity && (!showDay || !showActivity) && (
+          {showDue && (
+            <FormField
+              id="prep-task-due"
+              label="Deadline"
+              type="date"
+              value={due}
+              onChange={(event) => setDue(event.target.value)}
+            />
+          )}
+          {more.length > 0 && (
             <div
               className="flex flex-wrap items-center gap-2"
               role="group"
@@ -381,26 +403,19 @@ export function PrepTaskDialog({
               >
                 Add more
               </p>
-              {(
-                [
-                  ["Trip day", showDay, setShowDay],
-                  ["Activity", showActivity, setShowActivity],
-                ] as const
-              )
-                .filter(([, shown]) => !shown)
-                .map(([label, , show]) => (
-                  <Button
-                    key={label}
-                    type="button"
-                    variant="secondary"
-                    className="min-h-11 rounded-full"
-                    aria-label={`Add ${label.toLowerCase()}`}
-                    onClick={() => show(true)}
-                  >
-                    <PlusIcon aria-hidden="true" className="size-3.5" />
-                    {label}
-                  </Button>
-                ))}
+              {more.map(([label, , show]) => (
+                <Button
+                  key={label}
+                  type="button"
+                  variant="secondary"
+                  className="min-h-11 rounded-full"
+                  aria-label={`Add ${label.toLowerCase()}`}
+                  onClick={() => show(true)}
+                >
+                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  {label}
+                </Button>
+              ))}
             </div>
           )}
           {invalid && (

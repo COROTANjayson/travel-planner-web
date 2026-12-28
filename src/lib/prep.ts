@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { dateLabel } from "@/lib/activity-time";
 import { ApiError, useApi } from "@/lib/api";
 import type { Activity } from "@/lib/itinerary";
 import type { Participant } from "@/lib/memberships";
@@ -22,6 +23,8 @@ export interface PrepTask {
   kind: PrepTaskKind;
   activity: PrepActivity | null;
   date: string | null;
+  /** Optional deadline, YYYY-MM-DD. Unlike `date` it need not be a trip day. */
+  due_date: string | null;
   assignee: PrepAssignee | null;
   completed_at: string | null;
   ready_user_ids: number[];
@@ -33,6 +36,7 @@ export interface PrepTaskDetails {
   title: string;
   activity_id: number | null;
   date: string | null;
+  due_date: string | null;
   /** On edit, a different kind starts the task over: no assignee, completion or ticks. */
   kind?: PrepTaskKind;
 }
@@ -51,6 +55,20 @@ export const isTaskDone = (task: PrepTask) =>
   task.kind === "everyone"
     ? task.waiting_user_ids.length === 0 && task.ready_user_ids.length > 0
     : task.completed_at !== null;
+
+/**
+ * The deadline as shown on a task. Unfinished work is overdue from the day
+ * after its deadline, by this device's date (`today`, YYYY-MM-DD).
+ */
+export function dueLabel(
+  task: PrepTask,
+  today = new Date().toLocaleDateString("en-CA"),
+) {
+  if (!task.due_date) return null;
+  const overdue = !isTaskDone(task) && task.due_date < today;
+  const day = dateLabel(task.due_date);
+  return { overdue, text: overdue ? `Overdue · due ${day}` : `Due ${day}` };
+}
 
 /** Unfinished work that waits on `me`: their task, or an everyone task they haven't ticked. */
 export const waitsOn = (task: PrepTask, me: number | undefined) =>

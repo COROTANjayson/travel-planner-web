@@ -20,6 +20,7 @@ import { LengthHint } from "@/components/shared/length-hint";
 import { TripError } from "@/components/shared/trip-states";
 import { memberLabel } from "@/lib/memberships";
 import {
+  dueLabel,
   prepKey,
   prepTitleError,
   usePrepApi,
@@ -44,6 +45,7 @@ export function PrepStep(props: SetupStepProps) {
   const { ledger } = useFinance(props);
   const [title, setTitle] = useState("");
   const [who, setWho] = useState("anyone");
+  const [due, setDue] = useState("");
   const [problem, setProblem] = useState("");
   const [removing, setRemoving] = useState<PrepTask | null>(null);
   const name = useRef<HTMLInputElement>(null);
@@ -58,9 +60,11 @@ export function PrepStep(props: SetupStepProps) {
       assignee_user_id: who === "me" ? current.user_id : null,
       activity_id: null,
       date: null,
+      due_date: due || null,
     };
     if (!(await keyed(input, (key) => api.create(input, key, "")))) return null;
     setTitle("");
+    setDue("");
     return input.title;
   }, name);
 
@@ -81,7 +85,7 @@ export function PrepStep(props: SetupStepProps) {
   );
   const entryRow = (
     <EntryRow
-      className="md:grid-cols-[minmax(0,1fr)_13rem_auto]"
+      className="md:grid-cols-[minmax(0,1fr)_13rem_11rem_auto]"
       busy={api.pending && !removing}
       problem={problem}
       added={added}
@@ -114,6 +118,13 @@ export function PrepStep(props: SetupStepProps) {
         value={who}
         onChange={setWho}
       />
+      <FormField
+        id="setup-task-due"
+        label="Deadline"
+        type="date"
+        value={due}
+        onChange={(event) => setDue(event.target.value)}
+      />
     </EntryRow>
   );
   return (
@@ -134,7 +145,7 @@ export function PrepStep(props: SetupStepProps) {
         rows={rows.map((task) => ({
           id: task.id,
           title: task.title,
-          meta: doing(task),
+          meta: [doing(task), dueLabel(task)?.text].filter(Boolean).join(" · "),
           onRemove: () => {
             api.reset();
             setRemoving(task);

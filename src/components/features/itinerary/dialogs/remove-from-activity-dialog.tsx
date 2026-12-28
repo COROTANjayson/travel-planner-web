@@ -68,7 +68,12 @@ export function RemoveFromActivityDialog({
                 if (
                   await api.update(
                     task.id,
-                    { title: task.title, activity_id: null, date: task.date },
+                    {
+                      title: task.title,
+                      activity_id: null,
+                      date: task.date,
+                      due_date: task.due_date,
+                    },
                     "Task moved to the whole trip.",
                   )
                 )

@@ -42,7 +42,8 @@ the day rail and activity detail views. Landing, authentication and forms retain
 their existing layouts and behavior.
 
 The Figma file includes Foundations (colors, type, spacing, radius), Components,
-and Screens. A local Figma plugin generates reference content from the
+and Screens. One local Figma plugin (`figma-plugin/` at the workspace root; its
+`CLAUDE.md` forbids adding a second one) generates reference content from the
 repository's tokens and components. Screens also contains the approved
 [form simplification](#form-simplification-approved-design-not-yet-built) for
 Add activity and Add expense and the approved
@@ -175,7 +176,8 @@ design.
     typed or saved, and **Go to trip** on the last. It adds a typed row first; if
     that fails, the step stays open with the text and the error. The X on phones
     and **Go to trip** on desktop leave at any time.
-  - Prep asks for the task and who: Up for grabs, Me or Everyone. Activities ask for
+  - Prep asks for the task, who (Up for grabs, Me or Everyone) and an optional
+    deadline. Activities ask for
     name, day, start time and duration. The start begins at 9:00 AM, or at the
     arrival time on the first day if that is later, then follows the last activity
     added unless that ends the next day. Expenses ask for name, amount, date and,
@@ -316,7 +318,7 @@ design.
   rows (your own tasks show no "You"; done tasks fold into one "N done" row).
   With no tasks it says "Nothing to prepare yet." Add task opens a menu
   (popover on desktop, bottom sheet on phones): New task opens Add a task with
-  a fixed "For: activity · day" row and no Trip day or Activity pills; From Prep
+  a fixed "For: activity · day" row and only the Deadline pill; From Prep
   opens "Add from Prep", a searchable checklist of unfinished trip-wide tasks
   whose expenses move with them ("Add N tasks"). A row's options add "Remove
   from activity", confirmed with a red Remove: the task goes back to the whole
@@ -362,7 +364,9 @@ design.
   dividers. A row leads with a checkbox when you can tick it, a dashed circle
   when unclaimed, the assignee's initials when it's someone else's, and a check
   when done. Its detail line joins who it waits on or who did it, the day, the
-  activity (an itinerary deep link, except in By activity), and linked expense
+  deadline ("Due Tue, Sep 15"; on unfinished work past that day, by the device's
+  date, "Overdue · due Tue, Sep 15" in the destructive color; task details show
+  the same line), the activity (an itinerary deep link, except in By activity), and linked expense
   totals per currency with " · ". Claim shows on unclaimed tasks, Drop on yours,
   and everyone tasks show a "3 of 5" pill. Owners and editors get the options
   menu: Reopen (finished tasks), Edit, Assign (unfinished one-person tasks), and
@@ -370,11 +374,12 @@ design.
   work on their own. Focus returns to a row that an action moved, or the Prep
   heading when that row is hidden by the current view.
 - Add task asks What needs doing and Who's on it (Up for grabs by default, Me,
-  Pick someone, Everyone), with Trip day and Activity behind Add more pills.
+  Pick someone, Everyone), with Trip day, Activity and Deadline behind Add more
+  pills. Deadline is a date field and need not be a trip day.
   Its footer is Cancel, Save and add another, and Add task (full width above
-  the other two on mobile). Save and add another keeps the assignment, day and
-  activity, clears and focuses the title. One request key covers every retry
-  until success or cancellation, including edited retries after a failed save.
+  the other two on mobile). Save and add another keeps the assignment, day,
+  activity and deadline, clears and focuses the title. One request key covers
+  every retry until success or cancellation, including edited retries after a failed save.
   Edit shows who's on it as text; Assign changes the person.
   Delete names the task and says its expenses stay in the trip's expenses.
 - Task details is the 680px right drawer on desktop and a tall sheet on mobile:
