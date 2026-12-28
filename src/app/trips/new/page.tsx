@@ -14,6 +14,7 @@ import {
   NewTripFromTemplate,
   StartFromTemplate,
 } from "@/components/features/templates/template-new-trip";
+import { setupHref } from "@/lib/trip-setup";
 import { validTemplateID } from "@/lib/templates";
 import { XIcon } from "@phosphor-icons/react";
 
@@ -46,7 +47,8 @@ function PlainNewTrip() {
     mutationFn: api.create,
     onSuccess: async (trip) => {
       await queryClient.invalidateQueries({ queryKey: ["trips"] });
-      router.push(`/trips/${trip.id}`);
+      // Replaces the filled form, so Back can't return to it and create the trip twice.
+      router.replace(setupHref(trip.id, "people"));
     },
   });
 
@@ -71,7 +73,7 @@ function PlainNewTrip() {
         <TripForm
           creating
           onSubmit={(input) => create.mutate(input)}
-          pending={create.isPending}
+          pending={create.isPending || create.isSuccess}
           error={create.error}
           submitLabel="Create trip"
           cancel={

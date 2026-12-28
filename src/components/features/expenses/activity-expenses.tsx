@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api";
 import { matchesActivity, personalTotals } from "@/lib/activity-expenses";
 import {
   expenseName,
+  isUnlinked,
   tripPeople,
   type Expense,
   type ExpenseInput,
@@ -32,11 +33,13 @@ import { cn } from "@/lib/utils";
 import { ExpenseCostEditor } from "@/components/features/expenses/drawers/cost-editor/expense-cost-editor";
 import { ExpensePaymentWorkspace } from "@/components/features/expenses/drawers/payment-workspace/expense-payment-workspace";
 import { PersonalPayments } from "@/components/features/expenses/personal-payments/personal-payments";
-import { PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon, ReceiptIcon } from "@phosphor-icons/react";
+import { OptionsMenu } from "@/components/shared/options-menu";
 import { TripError } from "@/components/shared/trip-states";
 import type { ExpenseEditor } from "@/components/features/expenses/activity-expense-form/activity-expense-form";
 import { ExpenseEditorDialog } from "@/components/features/expenses/dialogs/expense-editor-dialog";
 import { ReceiptHistoryDialog } from "@/components/features/expenses/dialogs/receipt-history-dialog";
+import { AddExistingExpenseDialog } from "@/components/features/expenses/dialogs/add-existing-expense-dialog";
 import { DeleteExpenseDialog } from "@/components/features/expenses/dialogs/delete-expense-dialog";
 import {
   useFinance,
@@ -85,6 +88,8 @@ export function ActivityExpenses(
   const [historyError, setHistoryError] = useState<Error | null>(null);
   const [revision, setRevision] = useState(0);
   const [deleting, setDeleting] = useState<Expense | null>(null);
+  const [linking, setLinking] = useState(false);
+  const addTrigger = useRef<HTMLButtonElement>(null);
   const [swipeOpen, setSwipeOpen] = useState<number | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -383,14 +388,44 @@ export function ActivityExpenses(
                   {costs.length} {costs.length === 1 ? "expense" : "expenses"}
                 </h3>
                 {hasActivity && isEditor && (
-                  <Button
-                    variant="link"
-                    className="min-h-11 px-0"
-                    onClick={() => open({ type: "cost" })}
-                  >
-                    <PlusIcon aria-hidden="true" />
-                    Add expense
-                  </Button>
+                  <OptionsMenu
+                    name="Add an expense"
+                    description={activityTitle}
+                    trigger={
+                      <Button
+                        ref={addTrigger}
+                        variant="link"
+                        className="min-h-11 px-0"
+                      />
+                    }
+                    triggerContent={
+                      <>
+                        <PlusIcon aria-hidden="true" />
+                        Add expense
+                      </>
+                    }
+                    items={[
+                      {
+                        label: "New expense",
+                        detail: "Something this activity costs",
+                        icon: <PlusIcon aria-hidden="true" />,
+                        onClick: () => {
+                          open({ type: "cost" });
+                          // The menu's own row is gone once it closes.
+                          trigger.current = addTrigger.current;
+                        },
+                      },
+                      {
+                        label: "Existing expense",
+                        detail: "Put a trip expense on this activity",
+                        icon: <ReceiptIcon aria-hidden="true" />,
+                        onClick: () => {
+                          api.reset();
+                          setLinking(true);
+                        },
+                      },
+                    ]}
+                  />
                 )}
               </div>
             )}
@@ -674,6 +709,19 @@ export function ActivityExpenses(
               ? deleteFocus.current
               : heading.current
           }
+        />
+      )}
+      {linking && isEditor && data && (
+        <AddExistingExpenseDialog
+          api={api}
+          activity={{ id: Number(activityID), title: activityTitle }}
+          expenses={data.expenses.filter(isUnlinked)}
+          money={money}
+          finalFocus={() => addTrigger.current ?? heading.current}
+          onClose={() => {
+            setLinking(false);
+            api.reset();
+          }}
         />
       )}
       <ReceiptHistoryDialog

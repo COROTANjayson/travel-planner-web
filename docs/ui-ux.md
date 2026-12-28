@@ -162,6 +162,26 @@ design.
   Exact times remain optional in a secondary section. If a destination
   change requires clearing entered exact times, explain and confirm the change;
   preserve the dates as the existing form does.
+- Create trip saves the trip, then opens four optional steps at
+  `/trips/{id}/setup?step=…`: People, Prep, Activities, Expenses. Only the owner
+  sees them. They keep the New trip card, wider (60rem) so a row of fields fits on
+  desktop, with the step names as links above the title. Trips started from a
+  template keep their own two steps.
+  - Each step is one entry row with a small **Add**, over a list of what is saved,
+    each with **Remove** and the usual confirmation. Fields stack on phones and sit
+    in one line from 1280px. Every row saves as it is added, without a toast: the
+    name clears and takes focus, ready for the next one.
+  - The main button reads **Skip** on an empty step, **Continue** once something is
+    typed or saved, and **Go to trip** on the last. It adds a typed row first; if
+    that fails, the step stays open with the text and the error. The X on phones
+    and **Go to trip** on desktop leave at any time.
+  - Prep asks for the task and who: Up for grabs, Me or Everyone. Activities ask for
+    name, day, start time and duration. The start begins at 9:00 AM, or at the
+    arrival time on the first day if that is later, then follows the last activity
+    added unless that ends the next day. Expenses ask for name, amount, date and,
+    optionally, the activity or task they are for.
+  - Setup expenses are estimates: split evenly and re-split as people join, until
+    someone edits or pays them.
 - Trip settings opens with every field editable, in this order: Trip name, the
   destination card (Change opens the search), one Dates field showing the range and
   day count, and an "Arrival and departure times" card whose switch shows Arrive and
@@ -665,7 +685,11 @@ there and delete it from here. The Figma Screens page shows these designs.
   Who's in with Mark paid or Paid, the business card, and Payments. The footer has
   Delete, Edit expense and Record a payment, which shows only while money is owed to
   the business: reimbursements stay recipient-confirmed. Read-only roles see who
-  created it. Add group expense is the shared cost editor with a required activity.
+  created it. Add group expense is the shared cost editor with an optional activity.
+  Editing an expense that is on neither an activity nor a task shows the same
+  activity field, so it can be put on one later; it can be moved but not taken off
+  again. Costs saved with their payer before payments were separate keep their
+  older form, which has the field too.
 - Personal shows your share of group expenses, private expenses (visible only to
   their creator), and money you lent. Group costs with no share for you stay out
   of this list. Shared rows show your share as their amount and open the Group
@@ -720,7 +744,9 @@ there and delete it from here. The Figma Screens page shows these designs.
   minimum touch target. Business balances show the expense and "Pay to business"
   and open its payments on selection.
 - All expenses: estimated total and your share in a pale sea panel, labels above
-  amounts. Below it, the expense count and a + Add expense text link in one row,
+  amounts. Below it, the expense count and a + Add expense text link in one row
+  (a menu: New expense, or Existing expense, which searches and ticks trip
+  expenses that are on neither an activity nor a task),
   then one bordered list (16px corners, row dividers). Each expense is one
   main row button opening its payments: name over "From
   Prep · 4 people · Total ₱3,200" on the left, the per-person amount (or the

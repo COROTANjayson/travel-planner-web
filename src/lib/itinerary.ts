@@ -148,6 +148,8 @@ export function useItineraryApi(
     id?: number,
     input?: ActivityInput,
     requestKey?: string,
+    /** Replaces the usual toast; empty shows none. */
+    message?: string,
   ) {
     if (busy.current) return;
     busy.current = true;
@@ -188,13 +190,14 @@ export function useItineraryApi(
             client.invalidateQueries({ queryKey: ["trip", tripID, section] }),
         ),
       );
-      toast.success(
-        method === "POST"
+      const success =
+        message ??
+        (method === "POST"
           ? "Activity created."
           : method === "PUT"
             ? "Activity updated."
-            : "Activity deleted.",
-      );
+            : "Activity deleted.");
+      if (success) toast.success(success);
       return result ?? true;
     } catch (cause) {
       // Any conflict on a replace means saved data moved on; reload it either way.
@@ -282,8 +285,13 @@ export function useItineraryApi(
         if (page.length < activityPageSize) return all;
       }
     },
-    save: (input: ActivityInput, id?: number, requestKey?: string) =>
-      mutate(id === undefined ? "POST" : "PUT", id, input, requestKey),
+    save: (
+      input: ActivityInput,
+      id?: number,
+      requestKey?: string,
+      message?: string,
+    ) =>
+      mutate(id === undefined ? "POST" : "PUT", id, input, requestKey, message),
     remove: (id: number) => mutate("DELETE", id),
   };
 }

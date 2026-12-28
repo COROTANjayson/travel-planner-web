@@ -47,6 +47,37 @@ export async function inviteEach(
 const looksLikeEmail = (email: string) =>
   email.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
+/**
+ * Adds what is typed to a list of addresses. A bad address stays as text to
+ * fix; one already on the trip or invited is left out. Both say why.
+ */
+export function addEmails(
+  list: string[],
+  text: string,
+  taken: (string | null | undefined)[],
+) {
+  const skip = new Set(
+    [...list, ...taken].map((email) => email?.toLowerCase()),
+  );
+  const next = [...list];
+  const rest: string[] = [];
+  const problems: string[] = [];
+  for (const email of parseEmails(text)) {
+    const key = email.toLowerCase();
+    if (!looksLikeEmail(email)) {
+      rest.push(email);
+      problems.push(`Check ${email}.`);
+    } else if (skip.has(key)) {
+      if (!list.some((e) => e.toLowerCase() === key))
+        problems.push(`${email} is already on the trip or invited.`);
+    } else {
+      skip.add(key);
+      next.push(email);
+    }
+  }
+  return { list: next, rest: rest.join(", "), problem: problems.join(" ") };
+}
+
 /** Owner invites one or many people at once; everyone joins as Member. */
 export function InviteForm({
   id,

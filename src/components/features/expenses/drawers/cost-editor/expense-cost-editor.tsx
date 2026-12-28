@@ -60,7 +60,7 @@ export function ExpenseCostEditor({
   finalFocus,
 }: {
   activity: { id?: number; title: string };
-  /** A new expense started outside an activity: choose one here. */
+  /** An expense that isn't on an activity: one can be chosen here. */
   activities?: PickerActivity[];
   /** Pre-filled (and selected) name for a new expense, e.g. the activity's first. */
   defaultName?: string;
@@ -88,9 +88,8 @@ export function ExpenseCostEditor({
   const formID = useId();
   const read = useApi();
   const [picked, setPicked] = useState(0);
-  const picking = !!activities && !initial;
-  const activity = picking
-    ? { id: picked || undefined, title: "" }
+  const activity = activities
+    ? { id: picked || undefined, title: fixedActivity.title }
     : fixedActivity;
   const [review, setReview] = useState<CostPreview | null>(null);
   const [reviewing, setReviewing] = useState(false);
@@ -309,7 +308,6 @@ export function ExpenseCostEditor({
         setStep("cost");
         return;
       }
-      if (picking && !picked) throw new Error("Choose an activity first.");
       if (!date) throw new Error("Choose a cost date.");
       if (priceProblem) {
         // The message already shows under the price; send focus there.
@@ -410,7 +408,7 @@ export function ExpenseCostEditor({
             ? "Who will pay first?"
             : initial
               ? "Edit expense"
-              : picking
+              : activities
                 ? "Add group expense"
                 : "Add expense";
   const day = date
@@ -495,10 +493,9 @@ export function ExpenseCostEditor({
               </div>
             </div>
           )}
-          {step === "cost" && picking && (
+          {step === "cost" && activities && (
             <ActivityPicker
               id={`${formID}-activity`}
-              required
               activities={activities}
               zone={zone}
               value={picked}

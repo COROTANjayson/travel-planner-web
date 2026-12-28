@@ -1827,14 +1827,37 @@ assert.equal(
 );
 costEditor.props.onBack();
 menu(11)[1].onClick();
+costEditor = groupTree().find((n) => n.type === CostEditor);
+assert.equal(costEditor.props.initial.id, 11);
 assert.equal(
-  groupTree().find((n) => n.type === EditorDialog).props.editing.cost.id,
-  11,
-  "Costs without an activity keep their existing form",
+  costEditor.props.activities.length,
+  1,
+  "An unpaid cost without an activity can be put on one",
 );
-groupTree()
-  .find((n) => n.type === EditorDialog)
-  .props.close();
+costEditor.props.onBack();
+{
+  // Costs saved with their payer, before payments were separate, keep their form.
+  const paidUp = {
+    ...groupProps,
+    ledger: {
+      ...groupLedger,
+      expenses: groupLedger.expenses.map((e) =>
+        e.id === 11 ? { ...e, payer_user_id: 1 } : e,
+      ),
+    },
+  };
+  groupTree(paidUp)
+    .find((n) => n.type === RowMenu && n.props.name === "Cost 11")
+    .props.items[1].onClick();
+  assert.equal(
+    groupTree(paidUp).find((n) => n.type === EditorDialog).props.editing.cost
+      .id,
+    11,
+  );
+  groupTree(paidUp)
+    .find((n) => n.type === EditorDialog)
+    .props.close();
+}
 groupTree()
   .find((n) => React.Children.toArray(n.props.children).includes("Add payment"))
   .props.onClick();
@@ -2594,6 +2617,9 @@ console.log(
 const approved = load(
   "src/components/features/expenses/drawers/cost-editor/expense-cost-editor.tsx",
   {
+    "@/components/features/expenses/activity-picker": {
+      ActivityPicker: () => null,
+    },
     "@/components/features/expenses/expense-fields": {
       ExpensePriceField: wrap("input"),
     },
@@ -2728,6 +2754,55 @@ refs = [];
   assert.equal(selections, 1);
   named().props.onChange({ target: { value: "Resort day pass" } });
   assert.equal(named().props.onFocus, undefined);
+}
+
+// The activity is optional: a cost can stand alone and go on one later.
+{
+  const standalone = {
+    ...inn,
+    activity_id: undefined,
+    activity_name: "",
+    payer_user_id: undefined,
+    estimate: true,
+  };
+  for (const initial of [undefined, standalone]) {
+    states = [];
+    refs = [];
+    saved = undefined;
+    const tree = () =>
+      render(approved.ExpenseCostEditor, {
+        ...approvedProps,
+        activity: { title: "" },
+        activities: [resort],
+        initial: initial && { ...initial, id: 0 },
+      });
+    const picker = () =>
+      nodes(tree()).find((n) => n.props.activities && n.props.onChange);
+    assert.equal(picker().props.required, undefined);
+    if (!initial) {
+      find(tree(), "expense-name").props.onChange({ target: { value: "Van" } });
+      find(tree(), "expense-price").props.onChange({ target: { value: "50" } });
+    }
+    const submit = () =>
+      nodes(tree())
+        .find((n) => n.type === "form")
+        .props.onSubmit({ preventDefault() {}, stopPropagation() {} });
+    await submit();
+    assert.equal(saved.activity_id, undefined, "Saves without an activity");
+    picker().props.onChange(resort.id);
+    await submit();
+    assert.equal(saved.activity_id, resort.id);
+  }
+  const input = { ...standalone, shares: standalone.shares };
+  assert.equal(
+    ledger.expenseInput(input).estimate,
+    undefined,
+    "The API refuses estimate on an update",
+  );
+  assert.equal(
+    ledger.expenseInput({ ...input, version: undefined }).estimate,
+    true,
+  );
 }
 
 // Activity drafts stage plans; only direct expense saves record a reservation.
@@ -4432,12 +4507,92 @@ assert.doesNotMatch(
 
 for (const role of ["owner", "editor", "member", "viewer"]) {
   const detail = finance("details", { current: { user_id: 1, role } });
-  const add = nodes(detail).filter(
-    (n) =>
-      n.props.onClick &&
-      React.Children.toArray(n.props.children).includes("Add expense"),
-  );
+  const add = nodes(detail).filter((n) => n.props.name === "Add an expense");
   assert.equal(add.length, role === "owner" || role === "editor" ? 1 : 0);
+}
+// "Existing expense" offers only costs on neither an activity nor a task, and
+// sends everything else back unchanged.
+{
+  const alone = (id, extra) => ({
+    ...loanLedger.expenses[0],
+    id,
+    description: `Cost ${id}`,
+    activity_id: undefined,
+    activity_name: "",
+    ...extra,
+  });
+  viewData = {
+    ...loanLedger,
+    expenses: [
+      loanLedger.expenses[0],
+      alone(70, { split_mode: "exact" }),
+      alone(71, { prep_task_id: 5 }),
+      alone(72, { estimate: true, version: 4 }),
+    ],
+  };
+  states = [];
+  refs = [];
+  const page = () => render(view.ActivityExpenses, detailProps);
+  const detailProps = {
+    ...flowProps,
+    view: "details",
+    current: { user_id: 1, role: "owner" },
+  };
+  nodes(page())
+    .find((n) => n.props.name === "Add an expense")
+    .props.items[1].onClick();
+  const dialog = nodes(page()).find((n) => n.props.expenses && n.props.onClose);
+  assert.equal(dialog.props.expenses.map((e) => e.id).join(), "70,72");
+
+  const calls = [];
+  let offline = false;
+  let closed = 0;
+  const linkApi = {
+    pending: false,
+    error: null,
+    saveExpense: async (input, record, key, message) => {
+      if (offline && record.id === 72) throw new ApiError(503, "Offline");
+      calls.push([ledger.expenseInput(input), record.id, message]);
+      return record;
+    },
+  };
+  states = [];
+  refs = [];
+  const linkTree = () => {
+    const tree = render(dialog.type, {
+      ...dialog.props,
+      api: linkApi,
+      onClose: () => closed++,
+    });
+    return [...nodes(tree), ...nodes(tree.props.footer)];
+  };
+  const addPicked = () =>
+    linkTree().find(
+      (n) => /^Add/.test(String(n.props.children)) && n.props.onClick,
+    ).props;
+  assert.equal(addPicked().disabled, true, "Nothing picked yet");
+  for (const at of [0, 1])
+    linkTree()
+      .filter((n) => n.props.type === "checkbox")
+      [at].props.onChange({ target: { checked: true } });
+  assert.equal(addPicked().children, "Add 2 expenses");
+  offline = true;
+  addPicked().onClick();
+  await new Promise(setImmediate);
+  assert.equal(closed, 0, "A failed link keeps the dialog open");
+  offline = false;
+  calls.length = 0;
+  addPicked().onClick();
+  await new Promise(setImmediate);
+  assert.equal(closed, 1);
+  assert.equal(calls.map((c) => c[1]).join(), "70,72");
+  const [exact, estimate] = calls.map((c) => c[0]);
+  assert.equal(exact.activity_id, Number(detailProps.activityID));
+  assert.ok(exact.shares.every((s) => s.amount_minor !== undefined));
+  assert.equal(estimate.version, 4);
+  assert.equal(estimate.estimate, undefined);
+  assert.equal(calls[0][2], "");
+  assert.match(calls[1][2], /^2 expenses added to /);
 }
 viewData = { ...loanLedger, expenses: [] };
 assert.match(renderToStaticMarkup(finance("details")), /0 expenses/);

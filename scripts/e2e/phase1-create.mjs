@@ -81,7 +81,10 @@ const dump = async (page, name) => {
       await dump(page, "p1-form");
       await step("create trip: submit opens the trip", async () => {
         await page.getByRole("button", { name: "Create trip" }).click();
-        await page.waitForURL(/\/trips\/\d+/, { timeout: 30000 });
+        await page.waitForURL(/\/trips\/\d+\/setup/, { timeout: 30000 });
+        // The optional steps have their own phase.
+        await page.getByRole("button", { name: "Go to trip" }).click();
+        await page.waitForURL(/\/trips\/\d+$/, { timeout: 30000 });
       });
     }
     await page.waitForTimeout(3000);
