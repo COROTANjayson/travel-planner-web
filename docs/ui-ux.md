@@ -163,27 +163,63 @@ design.
   Exact times remain optional in a secondary section. If a destination
   change requires clearing entered exact times, explain and confirm the change;
   preserve the dates as the existing form does.
-- Create trip saves the trip, then opens four optional steps at
-  `/trips/{id}/setup?step=…`: People, Prep, Activities, Expenses. Only the owner
-  sees them. They keep the New trip card, wider (60rem) so a row of fields fits on
-  desktop, with the step names as links above the title. Trips started from a
-  template keep their own two steps.
-  - Each step is one entry row with a small **Add**, over a list of what is saved,
-    each with **Remove** and the usual confirmation. Fields stack on phones and sit
-    in one line from 1280px. Every row saves as it is added, without a toast: the
-    name clears and takes focus, ready for the next one.
-  - The main button reads **Skip** on an empty step, **Continue** once something is
-    typed or saved, and **Go to trip** on the last. It adds a typed row first; if
-    that fails, the step stays open with the text and the error. The X on phones
-    and **Go to trip** on desktop leave at any time.
-  - Prep asks for the task, who (Up for grabs, Me or Everyone) and an optional
-    deadline. Activities ask for
-    name, day, start time and duration. The start begins at 9:00 AM, or at the
-    arrival time on the first day if that is later, then follows the last activity
-    added unless that ends the next day. Expenses ask for name, amount, date and,
-    optionally, the activity or task they are for.
-  - Setup expenses are estimates: split evenly and re-split as people join, until
-    someone edits or pays them.
+- Creating a trip is five steps and a review, drawn in Figma under "Create a
+  trip: 1. Trip" to "Review" and "How creating a trip works": Trip, People, Plan,
+  Prep, Costs. Create trip (step 1) saves the trip; the rest are optional, at
+  `/trips/{id}/setup?step=…`, and only the owner sees them. A trip started from a
+  template takes the same steps with its plans, tasks and costs already listed.
+  In Costs, **Remove all** clears the template's unpaid costs and keeps any added
+  by hand.
+  - Every page has the route on top: a tick for a step with something saved, a pin
+    on the current one, a ring on a dashed line for the rest. A skipped step keeps
+    its ring. Step 1 and the review use the 640px card; steps 2 to 5 the 960px one.
+  - Steps 2 to 5 put the form on the left (408px) and what's added on the right,
+    side by side from 1280px. Stacked, what's added moves above the form once
+    there is something. The form's own button (**Add person**, **Add
+    activity**, **Add task**, **Add cost**) is as wide as the form. Each added row has **Edit** (on
+    phones, tap the row), which loads it back into the form, whose button then says
+    **Save changes** (Edit again empties the form), and an X to remove.
+  - On phones those steps show only what's added, with a full-width Add button that
+    opens the form in a bottom drawer. Tapping a row opens the same drawer to edit
+    it. It closes once the row is saved. Closing it keeps a new row's text but
+    drops an unsaved edit. The list label is teal, 12px above the first row; rows
+    have 12px each side of a divider, and the Add button sits 24px below.
+  - On laptops (1024px and wider, 860px high or less; the `laptop:` variant) every
+    step is tighter so the form's button shows without scrolling: 16px around the
+    card, 24px above and below its content, 16px between sections, a 28px title,
+    44px fields and 50px day boxes. Taller screens and phones are unchanged.
+  - From 1024px, the card of steps 2 to 5 is at least 720px tall, or fills a laptop's
+    window, with the footer at its bottom.
+  - Only one button is solid at a time. Add is solid while the step is empty or a row
+    is typed, and the footer's button is outlined. Once something is saved and the
+    form is empty again, they swap.
+  - Motion is small and never blocks typing: the pin travels to the next stop while
+    its line fills (300ms); the title and form come in 8px from the side you came
+    from (200ms) while the footer stays put; the list opens a gap and a row just
+    added slides into it from the form side (440ms). Reduced motion shows all of it at once.
+  - The footer has **Back**, "Step N of 5" and one way forward: **Skip for now** on
+    an empty step, **Continue** once something is typed or saved. It adds a typed
+    row first; if that fails, the step stays open with the text and the error. Phones go
+    back from the top bar, which also has Close; desktop leaves through the sidebar. Back from People opens step 1 again, filled in; its button saves the
+    details and returns to People without undoing anything added.
+  - People: an email and up to three people traveled with before. Everyone joins as
+    Member; roles change later in Trip settings. People are listed first and invited
+    when the main button (**Invite 2 and continue**) is pressed; leaving before that
+    leaves them uninvited. The link to share is under the list, or in the drawer on
+    phones.
+  - Plan: a strip of the trip's days sets where the next activity goes and which
+    day's list shows. Activity, kind, start, duration and place. The start begins
+    at 9:00 AM, or at the arrival time on the first day if that is later, then
+    follows that day's last plan.
+  - Prep: task (common ones fill it in), what it is for (the whole trip or one
+    activity), who, and an optional deadline. A deadline after the trip starts
+    warns but does not stop.
+  - Costs: an amount and currency (the destination's to start) for the whole group
+    or each person, what it is for, and a date. A cost for each person shows that
+    amount. Costs are estimates split evenly by everyone on the trip, again each
+    time someone joins. There is no trip currency field, budget or total here.
+  - The review lists each step with **Edit**, or **Add** where nothing was saved,
+    and **Go to trip**.
 - Trip settings opens with every field editable, in this order: Trip name, the
   destination card (Change opens the search), one Dates field showing the range and
   day count, and an "Arrival and departure times" card whose switch shows Arrive and

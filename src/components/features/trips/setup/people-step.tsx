@@ -2,8 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { XIcon } from "@phosphor-icons/react";
-import { CompanionPicker } from "@/components/features/memberships/companion-picker";
+import { toast } from "sonner";
 import {
   InvitationError,
   useInvitationsApi,
@@ -12,29 +11,46 @@ import {
   addEmails,
   inviteEach,
 } from "@/components/features/memberships/invite-form";
-import { PendingInvitations } from "@/components/features/memberships/pending-invitations";
 import {
+  AddStep,
+  AddedHead,
+  AddedList,
+  AddedRow,
+  QuickAdds,
   StepFooter,
+  noteClass,
+  useDrawer,
+  useNewRows,
   type SetupStepProps,
 } from "@/components/features/trips/setup/setup-parts";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { FormField } from "@/components/shared/form-field";
+import { listMetaClass } from "@/components/shared/list-row";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { invitationStatus } from "@/lib/memberships";
+import { useApi } from "@/lib/api";
+import {
+  invitationStatus,
+  joinUrl,
+  memberLabel,
+  participantName,
+  type Companion,
+} from "@/lib/memberships";
 
-const separator = /[\s,;]/;
+const roleLabel = (role: string) => role[0].toUpperCase() + role.slice(1);
+const roleClass =
+  "shrink-0 text-[13px] leading-5 font-medium text-muted-foreground";
+type Draft = { email: string; name?: string };
 
-/** Emails become chips as they are typed; Continue confirms, then invites them. */
-export function PeopleStep({ trip, onFailure, next }: SetupStepProps) {
+/** Who's coming: people are listed here, then invited as Members on Continue. */
+export function PeopleStep({
+  trip,
+  current,
+  onFailure,
+  next,
+  back,
+}: SetupStepProps) {
+  const read = useApi();
   const api = useInvitationsApi(trip.id, onFailure);
+  const drawer = useDrawer();
   // Same keys as the People dialog's lists, so these read the shared cache.
   const members = useQuery({
     queryKey: ["trip", trip.id, "members"],
@@ -46,234 +62,269 @@ export function PeopleStep({ trip, onFailure, next }: SetupStepProps) {
     queryFn: ({ signal }) => api.invitations(signal),
     retry: false,
   });
+  const companions = useQuery({
+    queryKey: ["travel-companions"],
+    queryFn: ({ signal }) =>
+      read<Companion[]>("/api/v1/me/travel-companions", { signal }),
+    retry: false,
+  });
   const waiting = (invitations.data ?? []).filter(
     (invitation) => invitationStatus(invitation) === "pending",
   );
+  const others = (members.data ?? []).filter(
+    (person) => person.user_id !== current.user_id,
+  );
+  const [drafts, setDraftState] = useState<Draft[]>([]);
+  // Continue lists a typed address and sends in one go, before the next render.
+  const latest = useRef<Draft[]>([]);
+  const setDrafts = (all: Draft[]) => {
+    latest.current = all;
+    setDraftState(all);
+  };
+  const [email, setEmail] = useState("");
+  const [problem, setProblem] = useState("");
+  const [sending, setSending] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const busy = sending || api.pending;
   const taken = [
     ...(members.data ?? []).map((person) => person.email),
     ...waiting.map((invitation) => invitation.email),
   ];
-  const [emails, setEmails] = useState<string[]>([]);
-  const [draft, setDraft] = useState("");
-  const [problem, setProblem] = useState("");
-  const [suggesting, setSuggesting] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [sending, setSending] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const busy = sending || api.pending;
+  // By email, so a person keeps their row's id once the invite is sent.
+  const fresh = useNewRows(
+    members.data && invitations.data
+      ? [...taken, ...drafts.map((draft) => draft.email)].filter(
+          (address) => address !== null,
+        )
+      : undefined,
+  );
+  const listed = 1 + others.length + waiting.length + drafts.length;
 
-  /** Turns `text` into chips. Null when an address needs fixing first. */
-  function commit(text: string, tail = "") {
-    const result = addEmails(emails, text, taken);
-    setEmails(result.list);
-    setDraft([result.rest, tail].filter(Boolean).join(" "));
-    setProblem(result.problem);
-    return result.rest ? null : result.list;
+  function list(text: string, name?: string) {
+    const result = addEmails(
+      drafts.map((draft) => draft.email),
+      text,
+      taken,
+    );
+    const known = new Set(drafts.map((draft) => draft.email));
+    const added = result.list.filter((address) => !known.has(address));
+    // One address typed in full reads as a sentence, not "Check paolo@example."
+    setProblem(
+      result.rest && !result.rest.includes(",")
+        ? "Enter a full email, like name@example.com."
+        : result.problem,
+    );
+    if (!added.length) return false;
+    const all = [
+      ...drafts,
+      ...added.map((address) => ({ email: address, name })),
+    ];
+    setDrafts(all);
+    setEmail(result.rest);
+    if (result.rest) return false;
+    drawer.setOpen(false);
+    return true;
   }
 
+  /** Invites everyone listed. False when someone is left, with the error shown. */
   async function send() {
-    if (busy) return;
+    if (busy) return false;
     setSending(true);
-    const sent = await inviteEach(emails, (email) =>
-      api.create(email, "member", false),
+    const all = latest.current;
+    const sent = await inviteEach(
+      all.map((draft) => draft.email),
+      (address) => api.create(address, "member", false),
     );
     setSending(false);
-    // Whatever failed stays, in the dialog and as chips, with the error shown.
-    const rest = emails.slice(sent);
-    setEmails(rest);
-    if (rest.length) return;
-    setConfirming(false);
-    next();
+    const rest = all.slice(sent);
+    setDrafts(rest);
+    return !rest.length;
   }
 
-  return (
-    <div className="space-y-7">
-      <div
-        className="space-y-2.5"
-        onBlur={(event) => {
-          if (event.currentTarget.contains(event.relatedTarget)) return;
-          // Typed text stays as it is: Continue adds it.
-          setSuggesting(false);
-        }}
-      >
-        <Label
-          htmlFor="invite-email"
-          className="text-[0.9375rem] leading-[22px] font-semibold"
-        >
-          Invite by email
-        </Label>
-        <div className="relative">
-          <div
-            className="flex min-h-12 cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-input bg-card px-2 py-1.5 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/30 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-disabled:cursor-not-allowed has-disabled:bg-muted has-disabled:opacity-50"
-            onClick={() => input.current?.focus()}
-          >
-            {emails.length > 0 && (
-              <ul
-                aria-label="People to invite"
-                className="flex max-w-full min-w-0 flex-wrap gap-1.5"
-              >
-                {emails.map((email) => (
-                  <li
-                    key={email}
-                    className="flex max-w-full min-w-0 items-center gap-0.5 rounded-full bg-secondary py-1 pr-1 pl-3 text-sm leading-5 text-secondary-foreground"
-                  >
-                    <span className="min-w-0 truncate">{email}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${email}`}
-                      disabled={busy}
-                      // The box around a chip is small; the tap area isn't.
-                      className="relative grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground outline-none after:absolute after:-inset-2.5 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setEmails(emails.filter((e) => e !== email));
-                        setProblem("");
-                        input.current?.focus();
-                      }}
-                    >
-                      <XIcon aria-hidden="true" className="size-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <input
-              ref={input}
-              id="invite-email"
-              className="min-w-[12ch] flex-1 bg-transparent px-1.5 py-1 text-base leading-6 outline-none placeholder:text-muted-foreground/90"
-              placeholder={emails.length ? "" : "Emails, separated by commas"}
-              // An address list, not prose: keep grammar extensions out.
-              data-gramm="false"
-              data-gramm_editor="false"
-              data-enable-grammarly="false"
-              inputMode="email"
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              aria-invalid={problem && draft ? true : undefined}
-              aria-describedby={problem ? "invite-problem" : undefined}
-              disabled={busy}
-              value={draft}
-              onFocus={() => setSuggesting(true)}
-              onChange={(event) => {
-                const value = event.target.value;
-                setSuggesting(true);
-                if (!separator.test(value)) {
-                  setDraft(value);
-                  setProblem("");
-                  return;
-                }
-                // Space, comma or a paste: everything before the last separator becomes chips.
-                const cut = value.search(/[^\s,;]*$/);
-                commit(value.slice(0, cut), value.slice(cut));
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  if (draft.trim()) commit(draft);
-                } else if (
-                  event.key === "Backspace" &&
-                  !draft &&
-                  emails.length
-                ) {
-                  setEmails(emails.slice(0, -1));
-                  setProblem("");
-                } else if (event.key === "Escape") setSuggesting(false);
-              }}
-            />
-          </div>
-          {suggesting && !busy && (
-            // Floats over what is below; hidden when there is nobody to suggest.
-            <div className="absolute inset-x-0 top-full z-30 mt-1.5 rounded-2xl border bg-popover p-2 shadow-lg empty:hidden">
-              <CompanionPicker
-                query={draft}
-                exclude={[...taken, ...emails]}
-                onPick={(email) => {
-                  setEmails(addEmails(emails, email, taken).list);
-                  setDraft("");
-                  setProblem("");
-                  input.current?.focus();
-                }}
-              />
-            </div>
-          )}
-        </div>
-        {problem && (
+  async function copyLink() {
+    setCopying(true);
+    try {
+      const link = await api.joinLink();
+      await navigator.clipboard.writeText(
+        joinUrl(link.token, window.location.origin),
+      );
+      toast.success("Link copied.");
+    } catch {
+      toast.error("Couldn’t copy the link. Please try again.");
+    } finally {
+      setCopying(false);
+    }
+  }
+
+  const suggestions = (companions.data ?? [])
+    .filter(
+      (person) =>
+        ![...taken, ...drafts.map((draft) => draft.email)].some(
+          (address) => address?.toLowerCase() === person.email.toLowerCase(),
+        ),
+    )
+    .slice(0, 3);
+  const typed = !drawer.phone && !!email.trim();
+  const form = (
+    <>
+      <div className="space-y-2">
+        <FormField
+          ref={input}
+          id="invite-email"
+          label="Invite by email"
+          placeholder="name@example.com"
+          inputMode="email"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          aria-invalid={!!problem}
+          aria-describedby={problem ? "invite-problem" : "invite-help"}
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setProblem("");
+          }}
+        />
+        {problem ? (
           <p
             id="invite-problem"
             role="alert"
-            className="text-[0.8125rem] leading-5 text-destructive"
+            className="text-[13px] leading-5 text-destructive"
           >
             {problem}
           </p>
+        ) : (
+          <p id="invite-help" className={listMetaClass}>
+            They’ll see the invite when they sign in with this email.
+          </p>
         )}
-        {api.error && !confirming && <InvitationError error={api.error} />}
       </div>
-      <PendingInvitations id={trip.id} onFailure={onFailure} />
+      <QuickAdds
+        title="Traveled with before"
+        items={suggestions.map((person) => ({
+          value: person.email,
+          label: memberLabel(person),
+        }))}
+        onPick={(address) =>
+          list(
+            address,
+            suggestions
+              .find((person) => person.email === address)
+              ?.display_name.trim() || undefined,
+          )
+        }
+      />
+    </>
+  );
+  const added = (
+    <>
+      <AddedHead
+        title="On this trip"
+        detail={listed > 1 ? `${listed} people` : undefined}
+      />
+      <AddedList label="People on this trip">
+        <AddedRow
+          title="You"
+          sub={current.email ?? undefined}
+          end={<span className={roleClass}>Owner</span>}
+        />
+        {others.map((person) => (
+          <AddedRow
+            key={person.user_id}
+            title={participantName(person)}
+            sub={person.email ?? undefined}
+            end={<span className={roleClass}>{roleLabel(person.role)}</span>}
+          />
+        ))}
+        {waiting.map((invitation) => (
+          <AddedRow
+            key={invitation.id}
+            title={invitation.email}
+            sub="Invited"
+            disabled={busy}
+            end={
+              <span className={roleClass}>{roleLabel(invitation.role)}</span>
+            }
+            onRemove={() => void api.revoke(invitation.id).catch(() => {})}
+          />
+        ))}
+        {drafts.map((draft) => (
+          <AddedRow
+            key={draft.email}
+            fresh={fresh.includes(draft.email)}
+            title={draft.name ?? draft.email}
+            sub={draft.name ? draft.email : undefined}
+            disabled={busy}
+            end={<span className={roleClass}>Member</span>}
+            onRemove={() => {
+              setDrafts(drafts.filter((d) => d.email !== draft.email));
+              api.reset();
+            }}
+          />
+        ))}
+      </AddedList>
+      {trip.source_template_id && listed === 1 && (
+        <p className={noteClass}>
+          A template doesn’t bring people. Invite them now or later.
+        </p>
+      )}
+    </>
+  );
+  const share = (
+    <div className="flex items-center gap-3 md:py-3">
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="text-[15px] leading-5 font-medium">Share a link</p>
+        <p className={listMetaClass}>
+          Anyone with it joins as Member. Works for 7 days.
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={copying}
+        onClick={() => void copyLink()}
+      >
+        Copy link
+      </Button>
+    </div>
+  );
+  return (
+    <div className="space-y-7 laptop:space-y-4">
+      <AddStep
+        noun="person"
+        filled={listed > 1}
+        typed={typed}
+        drawer={drawer}
+        busy={busy}
+        error={api.error && <InvitationError error={api.error} />}
+        status=""
+        onAdd={() => {
+          if (list(email)) input.current?.focus();
+        }}
+        extra={share}
+        added={added}
+      >
+        {form}
+      </AddStep>
       <StepFooter
         step="people"
-        tripID={trip.id}
-        filled={emails.length > 0 || !!draft.trim() || waiting.length > 0}
+        filled={listed > 1 || typed}
         busy={busy}
-        typed={false}
-        add={async () => true}
-        next={() => {
-          const list = draft.trim() ? commit(draft) : emails;
-          if (!list) return input.current?.focus();
-          if (!list.length) return next();
-          api.reset();
-          setConfirming(true);
+        // A typed address is listed first; a bad one keeps the step open.
+        typed={typed}
+        add={async () => list(email)}
+        label={
+          drafts.length || typed
+            ? `Invite ${drafts.length + (typed ? 1 : 0)} and continue`
+            : undefined
+        }
+        next={async () => {
+          if (!latest.current.length || (await send())) next();
         }}
+        back={back}
       />
-      {confirming && (
-        <AlertDialog
-          open
-          onOpenChange={(open) => {
-            if (!open && !busy) setConfirming(false);
-          }}
-        >
-          <AlertDialogContent tripSheet>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {emails.length === 1
-                  ? "Invite 1 person?"
-                  : `Invite ${emails.length} people?`}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                They join as Members. No email is sent; they’ll find the invite
-                in the app.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <ul
-              aria-label="People to invite"
-              className="space-y-1 px-4 pb-4 text-sm leading-5 md:px-6"
-            >
-              {emails.map((email) => (
-                <li key={email} className="[overflow-wrap:anywhere]">
-                  {email}
-                </li>
-              ))}
-            </ul>
-            {api.error && (
-              <div className="px-4 pb-4 md:px-6">
-                <InvitationError error={api.error} />
-              </div>
-            )}
-            <AlertDialogFooter>
-              <AlertDialogCancel className="min-h-11" disabled={busy}>
-                Cancel
-              </AlertDialogCancel>
-              <Button
-                className="min-h-11"
-                disabled={busy}
-                onClick={() => void send()}
-              >
-                {busy ? "Inviting…" : api.error ? "Try again" : "Invite"}
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
     </div>
   );
 }

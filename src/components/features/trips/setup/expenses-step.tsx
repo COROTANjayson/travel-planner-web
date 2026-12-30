@@ -4,17 +4,29 @@ import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DeleteExpenseDialog } from "@/components/features/expenses/dialogs/delete-expense-dialog";
 import { useFinance } from "@/components/features/expenses/use-finance";
+import { prepChipClass } from "@/components/features/prep/prep-select";
 import {
-  EntryRow,
+  AddStep,
+  AddedHead,
+  AddedList,
+  AddedRow,
+  NothingYet,
   StepFooter,
+  noteClass,
+  noteSize,
+  useNewRows,
   useRowEntry,
   useKeyedSave,
+  setupMoney,
+  useDrawer,
   type SetupStepProps,
 } from "@/components/features/trips/setup/setup-parts";
 import { fieldRequired } from "@/components/shared/field-required";
-import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/features/trips/setup/date-field";
+import { FormField } from "@/components/shared/form-field";
 import { LengthHint } from "@/components/shared/length-hint";
 import { TripError } from "@/components/shared/trip-states";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -26,29 +38,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { dateLabel, localDate, timeLabel } from "@/lib/activity-time";
+import { dateLabel, localDate } from "@/lib/activity-time";
 import { useApi } from "@/lib/api";
 import type { Expense, ExpenseInput } from "@/lib/expenses";
 import { allActivities, allActivitiesKey } from "@/lib/itinerary";
-import { moneyIn, parseMoney } from "@/lib/money";
-import { prepKey, takesPart, totalsByCurrency, usePrepApi } from "@/lib/prep";
-import { todayIn } from "@/lib/templates";
+import { moneyInput, parseMoney } from "@/lib/money";
+import { prepKey, takesPart, usePrepApi } from "@/lib/prep";
+import { cn, plural } from "@/lib/utils";
 
-// One set of columns for the headings, saved rows, the entry row and the total.
-const columns =
-  "md:grid md:grid-cols-[minmax(0,1fr)_11rem_9.5rem_19rem_5rem] md:gap-0";
-// A table cell from md up: a line on its right. The action column has none.
-const cell = "min-w-0 md:border-r";
-// Fields fill their cell from md up; a ring inside the cell shows focus.
-const bare =
-  "md:h-12 md:min-h-12 md:rounded-none md:border-0 md:bg-transparent md:px-3 md:shadow-none md:focus-visible:ring-2 md:focus-visible:ring-inset md:focus-visible:ring-ring/40 dark:md:bg-transparent";
-
+/** Rough costs, split evenly by everyone on the trip. Who pays comes later. */
 export function ExpensesStep(props: SetupStepProps) {
-  const { trip, participants, onFailure, next } = props;
+  const { trip, participants, onFailure, next, back } = props;
   const read = useApi();
   const prep = usePrepApi(trip.id, onFailure);
+  const drawer = useDrawer();
   const { api, ledger, currencies } = useFinance(props);
-  // These only fill the For list; without them an expense can still stand alone.
+  // These only fill "What is it for?"; without them a cost is for the whole trip.
   const activities = useQuery({
     queryKey: allActivitiesKey(trip.id),
     queryFn: ({ signal }) => allActivities(read, trip.id, signal),
@@ -59,143 +64,125 @@ export function ExpensesStep(props: SetupStepProps) {
     queryFn: ({ signal }) => prep.list(signal),
     retry: false,
   });
+  const known = currencies.data ?? [];
+  const decimals = (code: string) =>
+    known.find((c) => c.code === code)?.decimals ?? 2;
+  const money = setupMoney(known);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("PHP");
-  const [date, setDate] = useState(() => todayIn(trip.time_zone));
-  // For: first the kind, then which one of that kind.
-  const [kind, setKind] = useState<"none" | "activity" | "task">("none");
-  const [pick, setPick] = useState("");
+  // Null follows the trip currency until another is chosen for this cost.
+  const [other, setOther] = useState<string | null>(null);
+  const currency = other ?? trip.currency;
+  const [perPerson, setPerPerson] = useState(false);
+  // "0" is the whole trip; "a12" an activity; "t7" a prep task.
+  const [subject, setSubject] = useState("0");
+  const [date, setDate] = useState(trip.start_date);
   const [problem, setProblem] = useState<{
-    field: "name" | "amount" | "date" | "for";
+    field: "name" | "amount" | "date";
     message: string;
   } | null>(null);
+  const [editing, setEditing] = useState<Expense | null>(null);
   const [removing, setRemoving] = useState<Expense | null>(null);
+  const [clearing, setClearing] = useState(false);
   const name = useRef<HTMLInputElement>(null);
   const keyed = useKeyedSave();
-  const known = currencies.data ?? [];
-  const meta = known.find((c) => c.code === currency) ?? {
-    code: currency,
-    decimals: 2,
-  };
-  const money = moneyIn(known);
-  // Activities under their day, with the start time, so same-named ones are told apart.
-  const days = new Map<
-    string,
-    { value: string; label: string; hint: string }[]
-  >();
-  for (const a of [...(activities.data ?? [])].sort(
-    (x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at),
-  )) {
-    const day = localDate(a.starts_at, trip.time_zone);
-    if (!days.has(day)) days.set(day, []);
-    days.get(day)!.push({
-      value: String(a.id),
-      label: a.title,
-      hint: timeLabel(a.starts_at, trip.time_zone),
-    });
-  }
-  const taskOptions = (tasks.data ?? []).map((t) => ({
-    value: String(t.id),
-    label: t.title,
-    hint: "",
-  }));
-  const choices =
-    kind === "activity"
-      ? [...days].map(([day, options]) => ({ label: dateLabel(day), options }))
-      : [{ label: "", options: taskOptions }];
-  const picked = choices
-    .flatMap((group) => group.options)
-    .find((option) => option.value === pick);
-  // Only kinds that have something to choose from.
-  const kinds = [
-    { value: "none", label: "None" },
-    ...(days.size ? [{ value: "activity", label: "Activity" }] : []),
-    ...(taskOptions.length ? [{ value: "task", label: "Prep task" }] : []),
-  ];
+  const sorted = [...(activities.data ?? [])].sort(
+    (a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at),
+  );
   const clear = () => {
     setProblem(null);
     if (api.error) api.reset();
   };
+  const reset = () => {
+    // An edited cost's choices don't carry over to the next new one.
+    if (editing) {
+      setOther(null);
+      setPerPerson(false);
+      setSubject("0");
+      setDate(trip.start_date);
+    }
+    setEditing(null);
+    setTitle("");
+    setAmount("");
+    clear();
+  };
+  const rows = ledger.data?.expenses ?? [];
+  const fresh = useNewRows(ledger.data?.expenses.map((cost) => cost.id));
+
   const { add, added } = useRowEntry(async () => {
-    const stop = (
-      field: "name" | "amount" | "date" | "for",
-      message: string,
-    ) => {
+    const stop = (field: "name" | "amount" | "date", message: string) => {
       setProblem({ field, message });
       return null;
     };
-    if (!title.trim()) return stop("name", "Add a name.");
-    let minor = "0";
+    if (!title.trim()) return stop("name", "Name the cost first.");
+    // Without the list, yen would be read as having cents.
+    if (!known.length)
+      return stop("amount", "Currencies haven’t loaded yet. Try again.");
+    let minor = 0n;
     try {
-      minor = parseMoney(amount, meta.decimals);
+      minor = BigInt(parseMoney(amount, decimals(currency)));
     } catch (cause) {
       return stop("amount", (cause as Error).message);
     }
-    if (BigInt(minor) <= 0n)
-      return stop("amount", "Enter an amount above zero.");
+    if (minor <= 0n) return stop("amount", "Enter an amount above zero.");
     if (!date) return stop("date", "Choose a date.");
-    if (kind !== "none" && !picked)
-      return stop(
-        "for",
-        kind === "activity" ? "Choose an activity." : "Choose a prep task.",
-      );
     setProblem(null);
-    const id = picked?.value;
+    const shares = participants
+      .filter(takesPart)
+      .map(({ user_id }) => ({ user_id }));
     const input: ExpenseInput = {
-      // Follows the headcount until someone edits or pays it, so people
-      // invited in the first step are included once they join.
+      // Follows who is on the trip until someone edits or pays it, so people
+      // invited in the People step are included once they join.
       estimate: true,
-      ...(kind === "activity" && id ? { activity_id: Number(id) } : {}),
-      ...(kind === "task" && id ? { prep_task_id: Number(id) } : {}),
+      ...(subject[0] === "a" ? { activity_id: Number(subject.slice(1)) } : {}),
+      ...(subject[0] === "t" ? { prep_task_id: Number(subject.slice(1)) } : {}),
       description: title.trim(),
       currency,
-      amount_minor: minor,
-      amount_basis: "group",
+      // Per person: the total for those on the trip now; the API grows it as people join.
+      amount_minor: (perPerson
+        ? minor * BigInt(shares.length)
+        : minor
+      ).toString(),
+      amount_basis: perPerson ? "per_person" : "group",
       incurred_on: date,
       payer_user_id: 0,
       split_mode: "equal",
-      shares: participants
-        .filter(takesPart)
-        .map(({ user_id }) => ({ user_id })),
+      shares,
     };
-    if (
-      !(await keyed(input, (key) => api.saveExpense(input, undefined, key, "")))
-    )
-      return null;
-    setTitle("");
-    setAmount("");
+    // The latest record: adding an estimate moves the others' versions on.
+    const old = editing && rows.find((cost) => cost.id === editing.id);
+    const saved = old
+      ? !!(await api.saveExpense(
+          { ...input, replace_estimate: true, version: old.version },
+          old,
+          undefined,
+          "",
+        ))
+      : await keyed(input, (key) => api.saveExpense(input, undefined, key, ""));
+    if (!saved) return null;
+    reset();
+    drawer.setOpen(false);
     return input.description;
   }, name);
 
-  const rows = ledger.data?.expenses ?? [];
-  const typed = !!title.trim() || !!amount.trim();
-  const place = (cost: Expense) =>
-    cost.prep_task_name || cost.activity_name || "None";
-  const invalid = (field: "name" | "amount" | "date" | "for") =>
+  const typed = !drawer.phone && (!!title.trim() || !!amount.trim());
+  /** What one person pays of a per-person cost. */
+  const each = (cost: Expense) =>
+    BigInt(cost.amount_minor) / BigInt(Math.max(cost.shares.length, 1));
+  const invalid = (field: "name" | "amount" | "date") =>
     problem?.field === field
       ? { "aria-invalid": true, "aria-describedby": "setup-problem" }
       : {};
-  const entryRow = (
-    <EntryRow
-      table
-      className={`${columns} md:items-stretch`}
-      busy={api.pending && !removing}
-      problem={problem?.message ?? ""}
-      added={added}
-      onAdd={() => void add()}
-    >
-      <div className={`${cell} space-y-2 md:space-y-0`}>
-        <Label
-          htmlFor="setup-expense"
-          className={`${fieldRequired} md:sr-only`}
-        >
-          Name
-        </Label>
-        <Input
+  // The template's own costs; ones added here are never cleared with them.
+  const copied = rows.filter((cost) => cost.estimate && cost.from_template);
+
+  const form = (
+    <>
+      <div className="space-y-2">
+        <FormField
           ref={name}
-          className={bare}
           id="setup-expense"
+          label="Cost"
           placeholder="e.g. Van rental"
           autoComplete="off"
           required
@@ -209,20 +196,17 @@ export function ExpensesStep(props: SetupStepProps) {
         />
         <LengthHint value={title} max={200} label="Names" />
       </div>
-      <div className={`${cell} space-y-2 md:space-y-0`}>
-        <Label
-          htmlFor="setup-expense-amount"
-          className={`${fieldRequired} md:sr-only`}
-        >
+      <div className="space-y-2">
+        <Label htmlFor="setup-expense-amount" className={fieldRequired}>
           Amount
         </Label>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:gap-0">
+        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
           <Input
             id="setup-expense-amount"
             inputMode="decimal"
             autoComplete="off"
-            className={`tabular-nums ${bare}`}
-            placeholder={(0).toFixed(meta.decimals)}
+            className="tabular-nums"
+            placeholder={(0).toFixed(decimals(currency))}
             required
             {...invalid("amount")}
             value={amount}
@@ -235,14 +219,11 @@ export function ExpensesStep(props: SetupStepProps) {
             value={currency}
             onValueChange={(value) => {
               if (!value) return;
-              setCurrency(value);
+              setOther(value);
               clear();
             }}
           >
-            <SelectTrigger
-              aria-label="Currency"
-              className={`${bare} md:border-l md:border-solid md:border-border`}
-            >
+            <SelectTrigger aria-label="Currency" className="w-full">
               <SelectValue>{currency}</SelectValue>
             </SelectTrigger>
             <SelectContent align="end" alignItemWithTrigger={false}>
@@ -254,134 +235,132 @@ export function ExpensesStep(props: SetupStepProps) {
             </SelectContent>
           </Select>
         </div>
-      </div>
-      <div className={`${cell} space-y-2 md:space-y-0`}>
-        <Label
-          htmlFor="setup-expense-date"
-          className={`${fieldRequired} md:sr-only`}
-        >
-          Date
-        </Label>
-        <Input
-          className={bare}
-          id="setup-expense-date"
-          type="date"
-          required
-          min="0001-01-01"
-          max="9999-12-31"
-          {...invalid("date")}
-          value={date}
-          onChange={(event) => {
-            setDate(event.target.value);
-            clear();
-          }}
-        />
-      </div>
-      <div className={`${cell} space-y-2 md:space-y-0`}>
-        <Label htmlFor="setup-expense-for" className="md:sr-only">
-          For
-        </Label>
+        {problem && (
+          <p
+            id="setup-problem"
+            role="alert"
+            className={`${noteSize} text-destructive`}
+          >
+            {problem.message}
+          </p>
+        )}
         <div
-          className={
-            kind === "none"
-              ? ""
-              : "grid gap-2 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-0"
-          }
+          role="group"
+          aria-label="Amount is for"
+          className="flex flex-wrap gap-1.5"
         >
+          {[
+            { label: "Whole group", value: false },
+            { label: "Each person", value: true },
+          ].map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              aria-pressed={perPerson === option.value}
+              className={cn(
+                prepChipClass,
+                "min-h-10 px-2.5 text-xs text-foreground sm:min-h-10",
+              )}
+              onClick={() => setPerPerson(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        {problem?.field !== "amount" && (
+          <p className={noteClass}>Split evenly as people join.</p>
+        )}
+      </div>
+      <div className="grid grid-cols-2 items-start gap-3">
+        <div className="min-w-0 space-y-2">
+          <Label htmlFor="setup-expense-for">What is it for?</Label>
           <Select
-            value={kind}
+            value={subject}
             onValueChange={(value) => {
               if (!value) return;
-              setKind(value as typeof kind);
-              setPick("");
+              setSubject(value);
+              // A cost for one activity is on that activity's day.
+              const activity = sorted.find((a) => `a${a.id}` === value);
+              if (activity)
+                setDate(localDate(activity.starts_at, trip.time_zone));
               clear();
             }}
           >
-            <SelectTrigger id="setup-expense-for" className={`w-full ${bare}`}>
+            <SelectTrigger id="setup-expense-for" className="w-full">
               <SelectValue>
-                {kinds.find((k) => k.value === kind)?.label ?? "None"}
+                {subject === "0"
+                  ? "Whole trip"
+                  : (sorted.find((a) => `a${a.id}` === subject)?.title ??
+                    tasks.data?.find((t) => `t${t.id}` === subject)?.title ??
+                    "Whole trip")}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-              {kinds.map((k) => (
-                <SelectItem key={k.value} className="min-h-11" value={k.value}>
-                  {k.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {kind !== "none" && (
-            <Select
-              value={pick}
-              onValueChange={(value) => {
-                if (!value) return;
-                setPick(value);
-                clear();
-              }}
+            <SelectContent
+              alignItemWithTrigger={false}
+              className="w-72 max-w-(--available-width)"
             >
-              <SelectTrigger
-                aria-label={
-                  kind === "activity" ? "Which activity" : "Which prep task"
-                }
-                {...invalid("for")}
-                className={`w-full ${bare} md:border-l md:border-solid md:border-border`}
-              >
-                <SelectValue>
-                  {picked ? (
-                    picked.label
-                  ) : (
-                    <span className="text-muted-foreground">
-                      {kind === "activity" ? "Choose activity" : "Choose task"}
-                    </span>
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent
-                alignItemWithTrigger={false}
-                align="end"
-                // Wide enough for a name and its time on one line.
-                className="w-72 max-w-(--available-width)"
-              >
-                {choices.map((group) => (
-                  <SelectGroup key={group.label || "tasks"}>
-                    {group.label && <SelectLabel>{group.label}</SelectLabel>}
+              <SelectItem className="min-h-11" value="0">
+                Whole trip
+              </SelectItem>
+              {[
+                {
+                  label: "Activities",
+                  options: sorted.map((a) => ({
+                    value: `a${a.id}`,
+                    label: a.title,
+                  })),
+                },
+                {
+                  label: "Prep tasks",
+                  options: (tasks.data ?? []).map((t) => ({
+                    value: `t${t.id}`,
+                    label: t.title,
+                  })),
+                },
+              ]
+                .filter((group) => group.options.length)
+                .map((group) => (
+                  <SelectGroup key={group.label}>
+                    <SelectLabel>{group.label}</SelectLabel>
                     {group.options.map((option) => (
                       <SelectItem
                         key={option.value}
                         className="min-h-11"
                         value={option.value}
                       >
-                        <span className="flex w-full min-w-0 items-baseline gap-3">
-                          <span className="min-w-0 flex-1 whitespace-normal break-words">
-                            {option.label}
-                          </span>
-                          {option.hint && (
-                            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                              {option.hint}
-                            </span>
-                          )}
+                        <span className="whitespace-normal break-words">
+                          {option.label}
                         </span>
                       </SelectItem>
                     ))}
                   </SelectGroup>
                 ))}
-              </SelectContent>
-            </Select>
-          )}
+            </SelectContent>
+          </Select>
         </div>
+        <DateField
+          id="setup-expense-date"
+          label="Date"
+          required
+          invalid={problem?.field === "date"}
+          value={date}
+          onChange={(value) => {
+            setDate(value);
+            clear();
+          }}
+        />
       </div>
-    </EntryRow>
+    </>
   );
-  return (
-    <div className="space-y-7">
-      {api.error && !removing && <TripError error={api.error} />}
+  const list = (
+    <>
       {[ledger, currencies]
         .filter((query) => query.isError && !query.data)
         .slice(0, 1)
         .map((query) => (
           <TripError
             key="load"
-            title="Your expenses couldn’t load"
+            title="Your costs couldn’t load"
             error={query.error}
             retry={() => {
               void ledger.refetch();
@@ -390,87 +369,134 @@ export function ExpensesStep(props: SetupStepProps) {
             pending={ledger.isFetching || currencies.isFetching}
           />
         ))}
-      <div className="md:overflow-hidden md:rounded-2xl md:border">
-        <div
-          aria-hidden="true"
-          className={`hidden border-b bg-muted/50 text-[13px] font-medium text-muted-foreground ${columns} [&>span]:px-3 [&>span]:py-2`}
-        >
-          <span className={cell}>Name</span>
-          <span className={cell}>Amount</span>
-          <span className={cell}>Date</span>
-          <span className={cell}>For</span>
-          <span />
-        </div>
-        {rows.length > 0 && (
-          <ul
-            aria-label="Expenses added"
-            className="divide-y border-b max-md:mb-6"
-          >
+      {rows.length ? (
+        <>
+          <AddedHead
+            title="Estimated costs"
+            detail={plural(rows.length, "cost")}
+          />
+          <AddedList label="Costs added">
             {rows.map((cost) => (
-              <li
+              <AddedRow
                 key={cost.id}
-                className={`flex items-center gap-3 py-3 md:items-stretch md:py-0 ${columns} md:[&>div>*]:px-3 md:[&>div>*]:py-2.5`}
-              >
-                {/* Phones: name over one line of details. Wider: one cell each. */}
-                <div className="min-w-0 flex-1 md:contents">
-                  <p className={`[overflow-wrap:anywhere] ${cell}`}>
-                    {cost.description}
-                  </p>
-                  <p className="text-[13px] text-muted-foreground md:hidden">
-                    {money(cost.amount_minor, cost.currency)} ·{" "}
-                    {dateLabel(cost.incurred_on)} · {place(cost)}
-                  </p>
-                  <span className={`hidden tabular-nums md:block ${cell}`}>
-                    {money(cost.amount_minor, cost.currency)}
-                  </span>
-                  <span className={`hidden md:block ${cell}`}>
-                    {dateLabel(cost.incurred_on)}
-                  </span>
-                  <span
-                    className={`hidden truncate text-muted-foreground md:block ${cell}`}
-                  >
-                    {place(cost)}
-                  </span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="shrink-0 text-muted-foreground md:mx-auto md:self-center"
-                  disabled={api.pending}
-                  aria-label={`Remove ${cost.description}`}
-                  onClick={() => {
-                    api.reset();
-                    setRemoving(cost);
-                  }}
-                >
-                  Remove
-                </Button>
-              </li>
+                fresh={fresh.includes(cost.id)}
+                title={cost.description}
+                sub={`${dateLabel(cost.incurred_on)} · ${
+                  cost.amount_basis === "per_person"
+                    ? "Each person"
+                    : cost.prep_task_name || cost.activity_name || "Whole trip"
+                }`}
+                value={money(
+                  cost.amount_basis === "per_person"
+                    ? each(cost)
+                    : cost.amount_minor,
+                  cost.currency,
+                )}
+                disabled={api.pending || clearing}
+                editing={editing?.id === cost.id}
+                // Once paid or changed on the Expenses page, it is edited there.
+                onEdit={
+                  !cost.estimate
+                    ? undefined
+                    : () => {
+                        if (editing?.id === cost.id) return reset();
+                        clear();
+                        setEditing(cost);
+                        setTitle(cost.description);
+                        const person = cost.amount_basis === "per_person";
+                        setPerPerson(person);
+                        setAmount(
+                          moneyInput(
+                            (person
+                              ? each(cost)
+                              : BigInt(cost.amount_minor)
+                            ).toString(),
+                            decimals(cost.currency),
+                          ),
+                        );
+                        setOther(
+                          cost.currency === trip.currency
+                            ? null
+                            : cost.currency,
+                        );
+                        setSubject(
+                          cost.prep_task_id
+                            ? `t${cost.prep_task_id}`
+                            : cost.activity_id
+                              ? `a${cost.activity_id}`
+                              : "0",
+                        );
+                        setDate(cost.incurred_on);
+                        drawer.setOpen(true);
+                        name.current?.focus();
+                      }
+                }
+                onRemove={() => {
+                  api.reset();
+                  setRemoving(cost);
+                }}
+              />
             ))}
-          </ul>
-        )}
-        {entryRow}
-        {rows.length > 0 && (
-          <p
-            className={`mt-4 text-sm font-semibold md:mt-0 md:border-t md:bg-muted/50 ${columns} md:[&>span]:px-3 md:[&>span]:py-2.5`}
-          >
-            <span>Total</span>{" "}
-            <span className="tabular-nums">
-              {totalsByCurrency(rows)
-                .map((total) => money(total.amount_minor, total.currency))
-                .join(" · ")}
-            </span>
-          </p>
-        )}
-      </div>
+          </AddedList>
+          {copied.length > 0 && (
+            <div className="flex items-center gap-3">
+              <p className={`min-w-0 flex-1 ${noteClass}`}>
+                Estimates from the template. Nobody is marked as paying.
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0 text-muted-foreground"
+                disabled={api.pending || clearing}
+                onClick={async () => {
+                  setClearing(true);
+                  // Else Continue would save the removed cost again.
+                  if (editing?.from_template) reset();
+                  // One at a time: the API takes one removal per call.
+                  for (const cost of copied)
+                    if (!(await api.remove("expenses", cost).catch(() => null)))
+                      break;
+                  setClearing(false);
+                }}
+              >
+                Remove all
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
+        ledger.data && (
+          <NothingYet title="No costs yet" line="What you add shows up here." />
+        )
+      )}
+    </>
+  );
+  return (
+    <div className="space-y-7 laptop:space-y-4">
+      <AddStep
+        noun="cost"
+        editing={!!editing}
+        filled={rows.length > 0}
+        typed={typed}
+        drawer={drawer}
+        busy={api.pending && !removing}
+        error={api.error && !removing && <TripError error={api.error} />}
+        status={added}
+        onAdd={() => void add()}
+        // An unsaved edit is dropped; a new row keeps what was typed.
+        onDrawerClose={() => editing && reset()}
+        added={list}
+      >
+        {form}
+      </AddStep>
       <StepFooter
         step="expenses"
-        tripID={trip.id}
         filled={typed || rows.length > 0}
-        busy={api.pending}
+        busy={api.pending || clearing}
         typed={typed}
         add={() => add(false)}
         next={next}
+        back={back}
       />
       {removing && (
         <DeleteExpenseDialog
@@ -485,7 +511,10 @@ export function ExpensesStep(props: SetupStepProps) {
           onDelete={async () => {
             // The latest record: adding an estimate moves the others' versions on.
             const cost = rows.find((c) => c.id === removing.id);
-            if (cost && (await api.remove("expenses", cost))) setRemoving(null);
+            if (cost && (await api.remove("expenses", cost))) {
+              if (editing?.id === cost.id) reset();
+              setRemoving(null);
+            }
           }}
           onClose={() => {
             if (api.pending) return;

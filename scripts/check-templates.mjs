@@ -341,103 +341,44 @@ params = new URLSearchParams();
 assert.match(text(browse()), /Nothing shared yet/);
 
 // ---------- New trip from a template ----------
-assert.equal(
-  lib.inviteProblem("ana", []),
-  "Enter an email like name@example.com.",
-);
-assert.match(
-  lib.inviteProblem(" ANA@example.com ", ["ana@example.com"]),
-  /already on the list/,
-);
-assert.match(
-  lib.inviteProblem("me@example.com", [], "Me@Example.com"),
-  /That’s you/,
-);
-assert.equal(
-  lib.inviteProblem(" paolo@example.com ", ["ana@example.com"]),
-  null,
-);
-
-// The trip is made first; a failed invite keeps it and names the email.
+// Create trip copies the template, costs included; people are invited in the next step.
 const startCalls = [];
 const startLib = load("src/lib/templates.ts", {
   "@/lib/api": {
     ...apiMock,
     useApi: () => async (path, init) => {
-      const body = JSON.parse(init.body);
-      startCalls.push([path, body]);
-      if (path.endsWith("/trips")) return { trip_id: 42 };
-      if (body.email === "paolo@example.com")
-        throw new apiMock.ApiError(400, "Invalid invitation");
-      return {};
+      startCalls.push([path, JSON.parse(init.body)]);
+      return { trip_id: 42 };
     },
   },
 });
 const started = await startLib.useTemplatesApi().startTrip(9, {
   start: "2027-01-15",
   name: " Our trip ",
-  bringCosts: true,
-  emails: ["ana@example.com", "paolo@example.com"],
 });
-assert.deepEqual(plain(started), {
-  trip_id: 42,
-  failed: ["paolo@example.com"],
-});
+assert.deepEqual(plain(started), { trip_id: 42 });
 assert.deepEqual(plain(startCalls), [
   [
     "/api/v1/templates/9/trips",
     { start_date: "2027-01-15", name: "Our trip", bring_costs: true },
   ],
-  [
-    "/api/v1/trips/42/invitations",
-    { email: "ana@example.com", role: "member" },
-  ],
-  [
-    "/api/v1/trips/42/invitations",
-    { email: "paolo@example.com", role: "member" },
-  ],
 ]);
 
-let step = 1;
 let mutation;
-let companions = {};
-const pushed = [];
 const toasts = [];
 const { NewTripFromTemplate, StartFromTemplate } = load(
   "src/components/features/templates/template-new-trip.tsx",
   {
     ...uiMocks,
-    // Static rendering can't click Next, so the step's first state is set here.
-    react: {
-      ...React,
-      useState: (init) => React.useState(init === 1 ? step : init),
-    },
-    "@auth0/auth0-react": {
-      useAuth0: () => ({ user: { email: "me@example.com" } }),
-    },
-    "next/navigation": {
-      ...uiMocks["next/navigation"],
-      useRouter: () => ({ push: (href) => pushed.push(href) }),
-    },
     "@tanstack/react-query": {
       ...uiMocks["@tanstack/react-query"],
-      useQuery: (options) =>
-        options.queryKey[0] === "travel-companions"
-          ? companions
-          : uiMocks["@tanstack/react-query"].useQuery(options),
       useMutation: (options) => {
         mutation = options;
         return { mutate() {}, isPending: false, isSuccess: false, error: null };
       },
       useQueryClient: () => ({ invalidateQueries: async () => {} }),
     },
-    sonner: {
-      toast: {
-        success: (message, options) =>
-          toasts.push(["success", message, options]),
-        error: (message, options) => toasts.push(["error", message, options]),
-      },
-    },
+    sonner: { toast: { success: (message) => toasts.push(message) } },
   },
 );
 const newTrip = (t, start = "2027-01-15") => {
@@ -446,67 +387,28 @@ const newTrip = (t, start = "2027-01-15") => {
     React.createElement(NewTripFromTemplate, { id: t.id, start }),
   );
 };
-// Step 1: the template sets the length, so the start picks the end too.
+// One step: the template sets the place and the length, so the start picks the end too.
 const stepOne = newTrip(template);
-assert.match(text(stepOne), /When are you going\?/);
+assert.match(text(stepOne), /Trip People Plan Prep Costs When are you going\?/);
 assert.match(text(stepOne), /Kyoto winter 3 days in Kyoto · By Mika Change/);
+assert.match(
+  text(stepOne),
+  /Comes with \d+ activit(y|ies).* You can change them in the next steps\./,
+);
 assert.match(text(stepOne), /Dates\s*Jan 15 – 17, 2027\s*3 days/);
-assert.match(text(stepOne), /3 days in Kyoto Trip name/);
+assert.match(
+  text(stepOne),
+  /The template is 3 days, so picking the first day sets the last\./,
+);
 assert.match(stepOne, /value="Kyoto winter"/);
-assert.match(text(stepOne), /Step 1 of 2/);
-assert.match(text(stepOne), /Kyoto · Jan 15 – 17, 2027 · 3 days/);
-assert.match(text(newTrip(template, "next week")), /Step 1 of 2/);
-// Step 2: invites and the costs switch, which only shows when there are costs.
-step = 2;
-const stepTwo = newTrip(template);
-assert.match(text(stepTwo), /Who’s coming\? Optional/);
-assert.match(text(stepTwo), /They’ll join as Members/);
-assert.match(
-  text(stepTwo),
-  /Bring the estimated costs About JPY 23,000 each\. You can edit them later\./,
-);
-assert.match(text(stepTwo), /Step 2 of 2 .* Back Create trip/);
-assert.doesNotMatch(text(stepTwo), /People you’ve travelled with/);
-// Past travel companions are offered, never yourself.
-companions = {
-  data: [
-    { user_id: 8, display_name: "Me", email: "ME@example.com" },
-    { user_id: 9, display_name: "Maria Cruz", email: "maria@example.com" },
-  ],
-};
-const withCompanions = text(newTrip(template));
-assert.match(
-  withCompanions,
-  /People you’ve travelled with MC Maria Cruz maria@example\.com/,
-);
-assert.doesNotMatch(withCompanions, /ME@example\.com/);
-companions = {};
-assert.doesNotMatch(
-  newTrip({
-    ...template,
-    cost_each: [],
-    content: { ...template.content, costs: [] },
-  }),
-  /Bring the estimated costs/,
-);
-// Results: the trip opens either way; a failed invite says which email and links to People.
-await mutation.onSuccess({ trip_id: 42, failed: [] }, ["a@x.co", "b@x.co"]);
-await mutation.onSuccess({ trip_id: 43, failed: ["b@x.co"] }, [
-  "a@x.co",
-  "b@x.co",
-]);
-assert.deepEqual(pushed, ["/trips/42", "/trips/43"]);
-assert.equal(toasts[0][1], "Your trip is ready. 2 people invited.");
-assert.equal(toasts[1][0], "error");
-assert.equal(
-  toasts[1][1],
-  "Your trip is ready, but we couldn’t invite b@x.co.",
-);
-assert.match(
-  renderToStaticMarkup(toasts[1][2].action),
-  /href="\/trips\/43\?people=open"[^>]*>Open People/,
-);
-step = 1;
+assert.match(text(stepOne), /Next: who’s coming .*Cancel Create trip/);
+assert.doesNotMatch(text(stepOne), /Step 1 of 2|Bring the estimated costs/);
+assert.match(text(newTrip(template, "next week")), /Create trip/);
+// The saved trip opens the same setup steps as a plain new trip.
+replaced.length = 0;
+await mutation.onSuccess({ trip_id: 42 });
+assert.deepEqual(replaced, ["/trips/42/setup?step=people"]);
+assert.deepEqual(toasts, ["Trip created."]);
 
 // Under plain New trip: three Discover templates, or nothing when none are shared.
 query = {

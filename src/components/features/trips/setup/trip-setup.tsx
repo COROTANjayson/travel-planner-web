@@ -1,15 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, MapPinIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
+import { useFinance } from "@/components/features/expenses/use-finance";
+import { useInvitationsApi } from "@/components/features/memberships/invitation-support";
 import { NewTripCard } from "@/components/features/templates/template-new-trip";
 import { ActivitiesStep } from "@/components/features/trips/setup/activities-step";
 import { ExpensesStep } from "@/components/features/trips/setup/expenses-step";
 import { PeopleStep } from "@/components/features/trips/setup/people-step";
 import { PrepStep } from "@/components/features/trips/setup/prep-step";
+import { ReviewStep } from "@/components/features/trips/setup/review-step";
+import type { SetupStepProps } from "@/components/features/trips/setup/setup-parts";
+import { StepTrack } from "@/components/features/trips/setup/step-track";
+import { TripStep } from "@/components/features/trips/setup/trip-step";
 import {
   TripError,
   TripLoading,
@@ -17,39 +23,49 @@ import {
 } from "@/components/shared/trip-states";
 import { Button } from "@/components/ui/button";
 import { ApiError, useApi, type ApiUser } from "@/lib/api";
-import { useMembershipsApi } from "@/lib/memberships";
+import { allActivities, allActivitiesKey } from "@/lib/itinerary";
+import {
+  invitationStatus,
+  useMembershipsApi,
+  type Participant,
+} from "@/lib/memberships";
+import { prepKey, usePrepApi } from "@/lib/prep";
 import {
   setupHref,
   setupStep,
   setupSteps,
   stepAfter,
+  stepBefore,
   type SetupStep,
 } from "@/lib/trip-setup";
-import { useTripsApi } from "@/lib/trips";
-import { cn } from "@/lib/utils";
+import { useTripsApi, type Trip } from "@/lib/trips";
 
 const copy: Record<
   SetupStep,
-  { title: string; lead: string; Step: typeof PeopleStep }
+  {
+    title: string;
+    lead: string;
+    Step: (props: SetupStepProps) => React.ReactNode;
+  }
 > = {
   people: {
     title: "Who’s coming?",
     lead: "Optional. You can also invite people later.",
     Step: PeopleStep,
   },
+  activities: {
+    title: "What’s the plan?",
+    lead: "Optional. Start with what you already know.",
+    Step: ActivitiesStep,
+  },
   prep: {
     title: "What needs doing first?",
     lead: "Optional. Things to book, pack or sort out before you go.",
     Step: PrepStep,
   },
-  activities: {
-    title: "What’s the plan?",
-    lead: "Optional. A name, a day and a time is enough for now.",
-    Step: ActivitiesStep,
-  },
   expenses: {
     title: "What will it cost?",
-    lead: "Optional. Split evenly. The split updates as people join.",
+    lead: "Optional. Rough numbers are fine. Choose who pays later.",
     Step: ExpensesStep,
   },
 };
@@ -57,13 +73,10 @@ const copy: Record<
 /** Optional steps right after Create trip. The trip is already saved, and so is every row added here. */
 export function TripSetup({ id }: { id: number }) {
   const router = useRouter();
-  const step = setupStep(useSearchParams().get("step"));
   const queryClient = useQueryClient();
   const request = useApi();
   const trips = useTripsApi();
   const memberships = useMembershipsApi(id);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const shown = useRef(step);
   const trip = useQuery({
     queryKey: ["trip", id],
     queryFn: ({ signal }) => trips.get(id, signal),
@@ -86,11 +99,6 @@ export function TripSetup({ id }: { id: number }) {
     // Only the owner can invite, so everyone else goes straight to the trip.
     if (ready && !owner) router.replace(`/trips/${id}`);
   }, [ready, owner, router, id]);
-  useEffect(() => {
-    // Move focus to the new step's heading, but not on first load.
-    if (shown.current !== step) heading.current?.focus();
-    shown.current = step;
-  }, [step]);
   // A lost trip or role shows up when these reload.
   const onFailure = useCallback(
     async (error: Error) => {
@@ -122,100 +130,165 @@ export function TripSetup({ id }: { id: number }) {
       />
     );
   if (!trip.data || !members.data || !current || !owner) return <TripLoading />;
+  return (
+    <SetupPages
+      trip={trip.data}
+      current={current}
+      participants={members.data}
+      onFailure={onFailure}
+    />
+  );
+}
 
-  const { title, lead, Step } = copy[step];
-  const at = setupSteps.findIndex((s) => s.key === step);
+function SetupPages({
+  trip,
+  current,
+  participants,
+  onFailure,
+}: {
+  trip: Trip;
+  current: Participant;
+  participants: Participant[];
+  onFailure: (error: Error) => void | Promise<void>;
+}) {
+  const id = trip.id;
+  const router = useRouter();
+  const read = useApi();
+  const step = setupStep(useSearchParams().get("step"));
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(step);
+  useEffect(() => {
+    // Move focus to the new step's heading, but not on first load.
+    if (shown.current !== step) heading.current?.focus();
+    shown.current = step;
+  }, [step]);
+
+  // What each step has saved: a step left empty keeps its ring on the track.
+  const invites = useInvitationsApi(id, onFailure);
+  const prep = usePrepApi(id, onFailure);
+  const { ledger } = useFinance({ trip, onFailure });
+  const invitations = useQuery({
+    queryKey: ["trip", id, "invitations"],
+    queryFn: ({ signal }) => invites.invitations(signal),
+    retry: false,
+  });
+  const activities = useQuery({
+    queryKey: allActivitiesKey(id),
+    queryFn: ({ signal }) => allActivities(read, id, signal),
+    retry: false,
+  });
+  const tasks = useQuery({
+    queryKey: prepKey(id),
+    queryFn: ({ signal }) => prep.list(signal),
+    retry: false,
+  });
+  const any = (list: unknown[] | undefined) => !list || list.length > 0;
+  const done = [
+    true,
+    participants.length > 1 ||
+      any(invitations.data?.filter((i) => invitationStatus(i) === "pending")),
+    any(activities.data),
+    any(tasks.data),
+    any(ledger.data?.expenses),
+  ];
+
+  const back = () => {
+    const before = stepBefore(step);
+    if (before) router.push(setupHref(id, before));
+  };
+  const review = step === "review";
+  const first = step === "trip";
+  const at = review
+    ? setupSteps.length + 1
+    : setupSteps.findIndex((s) => s.key === step) + 1;
+  // The way the last change went, so the new step comes in from that side.
+  const [move, setMove] = useState<{ at: number; from?: "left" | "right" }>({
+    at,
+  });
+  if (move.at !== at) setMove({ at, from: at > move.at ? "right" : "left" });
+  const ready = done.slice(1).some(Boolean);
+  const { title, lead, Step } = review
+    ? {
+        title: `${trip.destination} is ready`,
+        lead: trip.source_template_id
+          ? "The template is on your dates. Check the details, or go straight to your trip."
+          : ready
+            ? "Check the details, or go straight to your trip."
+            : "Your trip is saved. Fill in the rest whenever you like.",
+        Step: null,
+      }
+    : first
+      ? {
+          title: "Where to next?",
+          lead: "Pick a place and your dates. We’ll set up your days.",
+          Step: null,
+        }
+      : copy[step];
+  // Phones only; desktop leaves through the sidebar. People listed but not invited stay uninvited.
+  const close = (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Close and go to trip"
+      render={<Link href={`/trips/${id}`} />}
+      nativeButton={false}
+    >
+      <XIcon aria-hidden="true" />
+    </Button>
+  );
   return (
     <NewTripCard
-      wide
+      wide={!review && !first}
+      from={move.from}
       headingRef={heading}
+      topTitle={trip.name}
       top={
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Close and go to trip"
-          render={<Link href={`/trips/${id}`} />}
-          nativeButton={false}
-        >
-          <XIcon aria-hidden="true" />
-        </Button>
+        first ? (
+          close
+        ) : (
+          <Button variant="ghost" size="icon" aria-label="Back" onClick={back}>
+            <ArrowLeftIcon aria-hidden="true" />
+          </Button>
+        )
       }
+      topEnd={!review && !first && close}
       nav={
-        <nav aria-label="Trip setup">
-          {/* A route: stops joined by a line, solid where you've been and
-              dashed ahead, with a pin on the current step. */}
-          <ol className="grid grid-cols-4">
-            {setupSteps.map(({ key, label }, index) => {
-              const done = index < at;
-              const here = key === step;
-              return (
-                <li key={key} className="relative min-w-0">
-                  {index < setupSteps.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute top-[15px] right-[calc(-50%+18px)] left-[calc(50%+18px)] border-t-2",
-                        done
-                          ? "border-primary"
-                          : "border-dashed border-muted-foreground/40",
-                      )}
-                    />
-                  )}
-                  <Link
-                    href={setupHref(id, key)}
-                    aria-current={here ? "step" : undefined}
-                    className={cn(
-                      "group/stop flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-lg pb-1 text-[13px] leading-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                      here
-                        ? "font-semibold text-primary"
-                        : done
-                          ? "text-foreground hover:text-primary"
-                          : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <span className="grid h-8 w-9 place-items-center">
-                      {here ? (
-                        // Drops onto the stop each time the step changes.
-                        <MapPinIcon
-                          aria-hidden="true"
-                          weight="fill"
-                          className="size-8 -translate-y-1 text-primary drop-shadow-[0_3px_3px_rgb(0_0_0/0.18)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-3 motion-safe:duration-500 motion-safe:ease-out"
-                        />
-                      ) : done ? (
-                        <span className="grid size-6 place-items-center rounded-full bg-primary text-primary-foreground transition-transform group-hover/stop:scale-110">
-                          <CheckIcon
-                            aria-hidden="true"
-                            weight="bold"
-                            className="size-3.5"
-                          />
-                        </span>
-                      ) : (
-                        <span className="size-3 rounded-full border-2 border-muted-foreground/50 bg-card transition-colors group-hover/stop:border-foreground" />
-                      )}
-                    </span>
-                    <span className="max-w-full truncate">{label}</span>
-                    {done && <span className="sr-only">, done</span>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+        <StepTrack
+          at={at}
+          done={done}
+          hrefs={[
+            setupHref(id, "trip"),
+            ...setupSteps.map((s) => setupHref(id, s.key)),
+          ]}
+        />
       }
       title={title}
       lead={lead}
     >
-      <Step
-        key={step}
-        trip={trip.data}
-        current={current}
-        participants={members.data}
-        onFailure={onFailure}
-        next={() => {
-          const following = stepAfter(step);
-          router.push(following ? setupHref(id, following) : `/trips/${id}`);
-        }}
-      />
+      {first ? (
+        <TripStep
+          trip={trip}
+          onFailure={onFailure}
+          next={() => router.push(setupHref(id, "people"))}
+        />
+      ) : Step && !review ? (
+        <Step
+          key={step}
+          trip={trip}
+          current={current}
+          participants={participants}
+          onFailure={onFailure}
+          next={() => router.push(setupHref(id, stepAfter(step) ?? "review"))}
+          back={back}
+        />
+      ) : (
+        <ReviewStep
+          trip={trip}
+          participants={participants}
+          onFailure={onFailure}
+          back={back}
+        />
+      )}
     </NewTripCard>
   );
 }

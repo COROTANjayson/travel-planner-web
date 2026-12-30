@@ -11,6 +11,7 @@ import { personalExpensesKey } from "@/lib/personal-expenses";
 import type { Trip } from "@/lib/trips";
 import type { Participant } from "@/lib/memberships";
 const trip: Trip = {
+  currency: "PHP",
   id: 999999,
   name: "Cebu beach getaway",
   destination_place_id: null,

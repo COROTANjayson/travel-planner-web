@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ClockIcon, PlusIcon, SunIcon } from "@phosphor-icons/react";
+import { ClockIcon, PlusIcon } from "@phosphor-icons/react";
 import { ApiError, useApi } from "@/lib/api";
 import { instantToLocal, localToInstant } from "@/lib/activity-time";
 import { type Place, type PlaceCandidate } from "@/lib/places";
 import {
   tripInput,
-  formatTripDates,
   tripDayCount,
   validateTrip,
   type Trip,
@@ -90,7 +89,6 @@ export function TripForm({
   const end = times.end.value.slice(0, 10);
   const days =
     creating && start && end && end >= start ? tripDayCount(start, end) : 0;
-  const duration = `${days} ${days === 1 ? "day" : "days"}`;
   const destinationBasedName = destination ? `Trip to ${destination.name}` : "";
   const suggestion =
     [...destinationBasedName].length <= 200 ? destinationBasedName : "My trip";
@@ -115,6 +113,7 @@ export function TripForm({
       setTimes={setTimes}
       pending={pending}
       setValidationError={setValidationError}
+      dated={creating}
     />
   );
 
@@ -272,7 +271,7 @@ export function TripForm({
       onSubmit={submit}
       className={
         creating
-          ? "max-w-[40rem] space-y-6"
+          ? "max-w-[40rem] space-y-7"
           : "flex min-h-full flex-col space-y-6"
       }
     >
@@ -295,6 +294,7 @@ export function TripForm({
           </div>
         )}
         <DestinationSearch
+          creating={creating}
           destination={destination}
           changing={changing}
           setChanging={setChanging}
@@ -317,13 +317,14 @@ export function TripForm({
         />
         {creating ? (
           <>
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <TripRangeFields dates={{ start, end }} onChange={changeDates} />
+              {exactTimes && exactTimesFields}
               <Button
                 type="button"
                 variant="link"
                 aria-expanded={exactTimes}
-                className="min-h-11 px-0 whitespace-normal text-left"
+                className="min-h-11 text-left whitespace-normal md:min-h-9"
                 onClick={() => {
                   setExactTimes(!exactTimes);
                   setValidationError(undefined);
@@ -336,16 +337,6 @@ export function TripForm({
                   ? "Remove times"
                   : "Add arrival and departure times"}
               </Button>
-              {exactTimes && exactTimesFields}
-              {!!days && destination && (
-                <p className="flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-sm">
-                  <SunIcon
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-primary"
-                  />
-                  {duration} in {destination.name}
-                </p>
-              )}
             </div>
             <div className="space-y-2">
               <FormField
@@ -361,7 +352,7 @@ export function TripForm({
               />
               <LengthHint value={name} max={200} label="Trip names" />
               {destination && !name.trim() && (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-[13px] leading-5 text-muted-foreground">
                   Leave blank to use “{suggestion}”.
                 </p>
               )}
@@ -414,18 +405,29 @@ export function TripForm({
           <AlertDescription>{validationError}</AlertDescription>
         </Alert>
       )}
-      {!!error && <TripError error={error} />}
+      {!!error &&
+        (creating ? (
+          // What was typed is still in the form; the reason follows for screen readers.
+          <p
+            role="alert"
+            className="rounded-xl bg-[#e5ddbf] px-3 py-2.5 text-xs leading-5 font-semibold text-[#625333] md:px-4 md:py-3 md:text-[13px] md:leading-[21px]"
+          >
+            Your trip wasn’t saved. Everything you entered is still here.
+            <span className="sr-only">
+              {" "}
+              {error instanceof ApiError ? error.message : ""}
+            </span>
+          </p>
+        ) : (
+          <TripError error={error} />
+        ))}
       {creating ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 grid gap-2 border-t bg-card px-5 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:static md:flex md:items-center md:justify-end md:gap-3 md:border-0 md:p-0">
+        <div className="fixed inset-x-0 bottom-0 z-30 grid gap-2 border-t bg-card px-5 pt-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:static md:flex md:items-center md:justify-end md:gap-3 md:border-0 md:p-0">
           <p
             aria-live="polite"
             className="text-center text-xs text-muted-foreground md:mr-auto md:text-left md:text-sm"
           >
-            {createHint || (
-              <span className="block truncate md:hidden">
-                {destination?.name} · {formatTripDates(start, end)} · {duration}
-              </span>
-            )}
+            {createHint || "Next: who’s coming"}
           </p>
           <div className="hidden md:block">{cancel}</div>
           <Button
@@ -434,7 +436,7 @@ export function TripForm({
             className="w-full md:w-auto"
             disabled={pending || searchPending || changing || !!createHint}
           >
-            {pending ? "Saving…" : submitLabel}
+            {pending ? "Saving…" : error ? "Try again" : submitLabel}
           </Button>
         </div>
       ) : (

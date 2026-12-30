@@ -1560,8 +1560,11 @@ assert.equal(calls.length, 1);
 assert.equal(calls[0][0], "/api/v1/places/search?scope=destination&q=Cebu");
 await new Promise((resolve) => setTimeout(resolve));
 assert.ok(
-  destinationForm().some(
-    (node) => node.props.children === "No destinations found.",
+  destinationForm().some((node) =>
+    [node.props.children]
+      .flat()
+      .join("")
+      .startsWith("No place matches “Cebu”. Check the spelling"),
   ),
 );
 typeDestination("Tokyo");

@@ -83,6 +83,11 @@ const dump = async (page, name) => {
         await page.getByRole("button", { name: "Create trip" }).click();
         await page.waitForURL(/\/trips\/\d+\/setup/, { timeout: 30000 });
         // The optional steps have their own phase.
+        // Every optional step can be skipped; this phase fills the trip in later.
+        for (const next of ["activities", "prep", "expenses", "review"]) {
+          await page.getByRole("button", { name: "Skip for now" }).click();
+          await page.waitForURL(new RegExp(`step=${next}`));
+        }
         await page.getByRole("button", { name: "Go to trip" }).click();
         await page.waitForURL(/\/trips\/\d+$/, { timeout: 30000 });
       });

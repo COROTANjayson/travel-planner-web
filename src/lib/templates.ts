@@ -328,27 +328,7 @@ export function dateStrip(leave: string, dayCount: number, wide: boolean) {
   });
 }
 
-export type NewTripInput = {
-  start: string;
-  name: string;
-  bringCosts: boolean;
-  emails: string[];
-};
-
-/** Why an email can't be added to the invite list, or null when it can. */
-export function inviteProblem(
-  email: string,
-  added: string[],
-  me?: string,
-): string | null {
-  const value = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-    return "Enter an email like name@example.com.";
-  if (value === me?.toLowerCase())
-    return "That’s you. You’re already on the trip.";
-  if (added.includes(value)) return "That email is already on the list.";
-  return null;
-}
+export type NewTripInput = { start: string; name: string };
 
 export const templateNameMax = 200;
 export const templateDescriptionMax = 500;
@@ -418,31 +398,15 @@ export function useTemplatesApi() {
       ),
     remove: (id: number) =>
       api<void>(`/api/v1/templates/${id}`, { method: "DELETE" }),
-    /**
-     * Makes the trip, then invites each email as a Member. A failed invite
-     * keeps the trip; its email comes back in `failed`.
-     */
-    startTrip: async (id: number, input: NewTripInput) => {
-      const { trip_id } = await read<{ trip_id: number }>(
+    /** Copies the template's activities, prep tasks and costs onto the dates; the costs arrive as estimates. */
+    startTrip: (id: number, input: NewTripInput) =>
+      read<{ trip_id: number }>(
         `/api/v1/templates/${id}/trips`,
         json("POST", {
           start_date: input.start,
           name: input.name.trim(),
-          bring_costs: input.bringCosts,
+          bring_costs: true,
         }),
-      );
-      const failed: string[] = [];
-      for (const email of input.emails) {
-        try {
-          await api(
-            `/api/v1/trips/${trip_id}/invitations`,
-            json("POST", { email, role: "member" }),
-          );
-        } catch {
-          failed.push(email);
-        }
-      }
-      return { trip_id, failed };
-    },
+      ),
   };
 }

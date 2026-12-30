@@ -56,18 +56,27 @@ async function open({ mobile = false } = {}) {
         }
       : { viewport: { width: 1366, height: 900 } },
   );
-  if (API)
-    await context.route(
-      (url) => url.toString().startsWith(WEB + "/api/"),
-      async (route) => {
+  // The API refuses a token in its first moment when this machine's clock runs
+  // slightly behind Auth0's, and the app then signs out. Let each new token age.
+  const aged = new Map();
+  await context.route(
+    (url) => url.toString().startsWith(WEB + "/api/"),
+    async (route) => {
+      const token = route.request().headers().authorization;
+      if (token) {
+        if (!aged.has(token))
+          aged.set(token, new Promise((done) => setTimeout(done, 1500)));
+        await aged.get(token);
+      }
+      try {
+        if (!API) return await route.continue();
         const url = route.request().url().replace(WEB, API);
-        try {
-          route.fulfill({ response: await route.fetch({ url }) });
-        } catch {
-          route.abort();
-        }
-      },
-    );
+        await route.fulfill({ response: await route.fetch({ url }) });
+      } catch {
+        await route.abort().catch(() => {});
+      }
+    },
+  );
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   return { browser, context, page };
@@ -113,6 +122,28 @@ async function login(page, account, to = "/trips") {
   await page.waitForURL((u) => u.toString().startsWith(WEB), {
     timeout: 30000,
   });
+  await settle(page);
+}
+
+/** Waits for the app's own page: accepts a late consent screen, and presses Try again. */
+async function settle(page) {
+  for (let i = 0; i < 20; i++) {
+    await consent(page).catch(() => {});
+    const inApp = page.url().startsWith(WEB);
+    const again = page.getByRole("button", { name: "Try again" }).first();
+    if (inApp && (await again.isVisible().catch(() => false)))
+      await again.click().catch(() => {});
+    else if (
+      inApp &&
+      (await page
+        .getByRole("heading", { level: 1 })
+        .first()
+        .isVisible()
+        .catch(() => false))
+    )
+      return;
+    await page.waitForTimeout(1000);
+  }
 }
 
 // Full page loads re-run Auth0 and may stop on its consent screen.
@@ -126,6 +157,7 @@ async function nav(page, to) {
   await page.waitForURL((u) => u.toString().startsWith(WEB), {
     timeout: 30000,
   });
+  await settle(page);
 }
 
 async function shot(page, name) {

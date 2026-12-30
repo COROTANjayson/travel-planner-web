@@ -2797,11 +2797,22 @@ refs = [];
   assert.equal(
     ledger.expenseInput(input).estimate,
     undefined,
-    "The API refuses estimate on an update",
+    "An ordinary update leaves estimate out",
   );
   assert.equal(
     ledger.expenseInput({ ...input, version: undefined }).estimate,
     true,
+  );
+  assert.equal(
+    ledger.expenseInput({ ...input, replace_estimate: true }).estimate,
+    true,
+    "Setup replaces an estimate and keeps it one",
+  );
+  assert.ok(
+    !(
+      "replace_estimate" in
+      ledger.expenseInput({ ...input, replace_estimate: true })
+    ),
   );
 }
 

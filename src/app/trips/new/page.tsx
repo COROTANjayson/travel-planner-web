@@ -14,6 +14,7 @@ import {
   NewTripFromTemplate,
   StartFromTemplate,
 } from "@/components/features/templates/template-new-trip";
+import { StepTrack } from "@/components/features/trips/setup/step-track";
 import { setupHref } from "@/lib/trip-setup";
 import { validTemplateID } from "@/lib/templates";
 import { XIcon } from "@phosphor-icons/react";
@@ -67,6 +68,7 @@ function PlainNewTrip() {
             <XIcon aria-hidden="true" />
           </Button>
         }
+        nav={<StepTrack at={0} />}
         title="Where to next?"
         lead="Pick a place and your dates. We’ll set up your days."
       >

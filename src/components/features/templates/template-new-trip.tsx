@@ -2,23 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAuth0 } from "@auth0/auth0-react";
 import { Temporal } from "@js-temporal/polyfill";
 import { toast } from "sonner";
+import { ArrowRightIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { ApiError, useApi } from "@/lib/api";
+import { localToInstant } from "@/lib/activity-time";
+import { setupHref } from "@/lib/trip-setup";
 import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  SunIcon,
-  UserIcon,
-  XIcon,
-} from "@phosphor-icons/react";
-import { ApiError } from "@/lib/api";
-import { costEachLabel } from "@/lib/money";
-import { formatTripDates } from "@/lib/trips";
-import {
-  inviteProblem,
   lastDay,
   templateCover,
   templateKey,
@@ -29,14 +21,13 @@ import {
 } from "@/lib/templates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { FormField } from "@/components/shared/form-field";
 import { LengthHint } from "@/components/shared/length-hint";
 import { TripError, TripLoading } from "@/components/shared/trip-states";
+import { ExactTimesSection } from "@/components/features/trips/exact-times-section";
 import { TripRangeFields } from "@/components/features/trips/trip-range-fields";
-import { CompanionPicker } from "@/components/features/memberships/companion-picker";
+import type { LocalDraft } from "@/components/shared/date-time-field";
+import { StepTrack } from "@/components/features/trips/setup/step-track";
 import {
   TemplateScene,
   authorName,
@@ -56,8 +47,15 @@ export function NewTripCard({
   headingRef,
   nav,
   wide = false,
+  from,
+  topTitle = "New trip",
+  topEnd,
 }: {
   top: ReactNode;
+  /** Beside the phone top bar's button: the trip's name once it is saved. */
+  topTitle?: string;
+  /** At the end of the phone top bar. */
+  topEnd?: ReactNode;
   title: string;
   lead: string;
   children: ReactNode;
@@ -66,28 +64,46 @@ export function NewTripCard({
   nav?: ReactNode;
   /** Room for a row of fields on desktop. */
   wide?: boolean;
+  /** Which side a new step's content comes in from. Left out: no motion. */
+  from?: "left" | "right";
 }) {
   return (
     <section
       className={cn(
-        "new-trip mx-auto w-full space-y-7 md:rounded-[28px] md:border md:bg-card md:p-8 lg:mt-8",
-        wide ? "max-w-[60rem]" : "max-w-[40rem]",
+        // Field labels are 14/20 and fields 48px tall in this flow's design (the
+        // destination search is 44px); the shared Label and Input are tighter.
+        "new-trip mx-auto w-full space-y-7 md:rounded-[28px] md:border md:bg-card lg:mt-8 laptop:mt-0 laptop:space-y-4 [&_#trip-range-label]:pb-0.5 [&_#trip-range-label]:leading-5 [&_[data-slot=label]]:leading-5 md:[&_.setup-field]:min-h-12 md:[&_[data-slot=input]:not(#trip-destination-search)]:min-h-12 md:[&_[data-slot=select-trigger][data-size=default]:not(.border-0)]:min-h-12 laptop:[&_.setup-field]:min-h-11 laptop:[&_[data-slot=input]:not(#trip-destination-search)]:min-h-11 laptop:[&_[data-slot=select-trigger][data-size=default]:not(.border-0)]:min-h-11",
+        wide
+          ? // The setup steps share a minimum height, so a short one doesn't leave the page
+            // half empty; the step fills the card and its footer sits at the bottom.
+            "max-w-[60rem] md:p-8 lg:flex lg:min-h-[45rem] lg:flex-col lg:[&>:last-child]:flex lg:[&>:last-child]:flex-1 lg:[&>:last-child]:flex-col laptop:min-h-[calc(100dvh-2rem)] laptop:p-6"
+          : "max-w-[40rem] md:p-10 laptop:px-10 laptop:py-6",
+        // Everything but the footer, which stays put (and is fixed on phones).
+        from && "[&>:last-child>:not(:last-child)]:animate-step-in",
+        from === "right" && "[--step-from:8px]",
+        from === "left" && "[--step-from:-8px]",
       )}
     >
       <div className="sticky top-0 z-20 -mx-5 flex items-center gap-1 bg-background px-3 pt-[env(safe-area-inset-top,0px)] md:hidden">
         {top}
-        <span className="font-semibold">New trip</span>
+        <span className="min-w-0 flex-1 truncate text-[15px] leading-5 font-semibold">
+          {topTitle}
+        </span>
+        {topEnd}
       </div>
       {nav}
-      <div className="space-y-3">
+      <div
+        key={title}
+        className={cn("space-y-3 laptop:space-y-1", from && "animate-step-in")}
+      >
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="page-title text-3xl font-[650] leading-[1.2] tracking-[-0.03em] text-balance outline-none md:[&]:[font-size:2.25rem]"
+          className="page-title text-[1.75rem] leading-[1.25] font-semibold tracking-[-0.025em] text-balance outline-none md:leading-[1.2] md:tracking-[-0.03em] md:[&]:[font-size:2.25rem] laptop:[&]:[font-size:1.75rem]"
         >
           {title}
         </h1>
-        <p className="text-sm leading-6 text-muted-foreground">{lead}</p>
+        <p className="leading-6 text-muted-foreground">{lead}</p>
       </div>
       {children}
     </section>
@@ -100,14 +116,18 @@ export function Actions({
   mobileHint,
   secondary,
   primary,
+  back,
 }: {
+  /** Desktop only, before the hint: phones go back from the top bar. */
+  back?: ReactNode;
   hint: string;
   mobileHint: string;
   secondary: ReactNode;
   primary: ReactNode;
 }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 grid gap-2 border-t bg-card px-5 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] md:static md:flex md:items-center md:justify-end md:gap-3 md:border-0 md:p-0">
+    <div className="fixed inset-x-0 bottom-0 z-30 grid gap-2 border-t bg-card px-5 pt-2.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:static md:mt-auto md:flex md:items-center md:justify-end md:gap-3 md:border-0 md:p-0">
+      {back && <div className="hidden md:block">{back}</div>}
       <p className="text-center text-xs text-muted-foreground md:mr-auto md:text-left md:text-sm">
         <span className="max-md:hidden">{hint}</span>
         <span className="block truncate md:hidden">{mobileHint}</span>
@@ -153,7 +173,7 @@ function ChosenTemplate({ template: t }: { template: TripTemplate }) {
   );
 }
 
-/** New trip, filled from a template: dates and name, then who's coming. */
+/** New trip, filled from a template: dates and name. The same setup steps follow, with the template's plans listed. */
 export function NewTripFromTemplate({
   id,
   start,
@@ -200,106 +220,160 @@ function Steps({
   start: string | null;
 }) {
   const api = useTemplatesApi();
+  const request = useApi();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const me = useAuth0().user?.email;
-  const [step, setStep] = useState<1 | 2>(1);
   const [start, setStart] = useState(() => firstDay(link, t.time_zone));
   const [name, setName] = useState(t.name);
-  const [emails, setEmails] = useState<string[]>([]);
-  const [email, setEmail] = useState("");
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [bringCosts, setBringCosts] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
   const end = lastDay(start, t.day_count);
-  const each = costEachLabel(t.cost_each);
-  const summary = `${t.destination} · ${formatTripDates(start, end)} · ${dayCount(t.day_count)}`;
-
-  useEffect(() => {
-    // Move focus to the new step's heading, but not on first load.
-    if (moved.current) heading.current?.focus();
-    moved.current = true;
-  }, [step]);
-
+  // Arrival and departure clock times, "HH:MM"; the dates come from the range above.
+  const [exactTimes, setExactTimes] = useState(false);
+  const [clock, setClock] = useState({
+    start: { value: "T", occurrence: "" } as LocalDraft,
+    end: { value: "T", occurrence: "" } as LocalDraft,
+  });
+  const times = {
+    start: { ...clock.start, value: `${start}T${clock.start.value.slice(11)}` },
+    end: { ...clock.end, value: `${end}T${clock.end.value.slice(11)}` },
+  };
+  const place = t.destination_place_id;
+  const timesMissing =
+    exactTimes && (!times.start.value.slice(11) || !times.end.value.slice(11));
   const create = useMutation({
-    mutationFn: (list: string[]) =>
-      api.startTrip(t.id, { start, name, bringCosts, emails: list }),
-    onSuccess: async ({ trip_id, failed }, list) => {
-      await queryClient.invalidateQueries({ queryKey: ["trips"] });
-      const invited = list.length - failed.length;
-      if (failed.length)
-        toast.error(
-          `Your trip is ready, but we couldn’t invite ${failed.join(", ")}.`,
-          {
-            action: (
-              <Link
-                href={`/trips/${trip_id}?people=open`}
-                className="font-medium underline"
-              >
-                Open People
-              </Link>
+    mutationFn: async () => {
+      const made = await api.startTrip(t.id, { start, name });
+      if (!exactTimes || !place) return made;
+      try {
+        // The template's own endpoint takes dates only, so the times follow.
+        await request(`/api/v1/trips/${made.trip_id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim() || t.name,
+            destination_place_id: place,
+            start_date: start,
+            end_date: end,
+            starts_at: localToInstant(
+              times.start.value,
+              t.time_zone,
+              times.start.occurrence,
             ),
-          },
+            ends_at: localToInstant(
+              times.end.value,
+              t.time_zone,
+              times.end.occurrence,
+            ),
+          }),
+        });
+      } catch {
+        toast.error(
+          "Your trip is saved, but not its times. Activities need to fit between them.",
         );
-      else
-        toast.success(
-          `Your trip is ready.${invited ? ` ${invited} ${invited === 1 ? "person" : "people"} invited.` : ""}`,
-        );
-      router.push(`/trips/${trip_id}`);
+      }
+      return made;
+    },
+    onSuccess: async ({ trip_id }) => {
+      await queryClient.invalidateQueries({ queryKey: ["trips"] });
+      toast.success("Trip created.");
+      // Replaces the form, so Back can't return to it and create the trip twice.
+      router.replace(setupHref(trip_id, "people"));
     },
   });
   const busy = create.isPending || create.isSuccess;
+  const brings = [
+    [t.content?.activities.length, "activity", "activities"],
+    [t.content?.prep.length, "prep task", "prep tasks"],
+    [t.content?.costs.length, "estimated cost", "estimated costs"],
+  ]
+    .filter(([count]) => count)
+    .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
 
-  function add() {
-    const problem = inviteProblem(email, emails, me);
-    setEmailError(problem);
-    if (problem) return false;
-    setEmails([...emails, email.trim().toLowerCase()]);
-    setEmail("");
-    return true;
-  }
-
-  if (step === 1)
-    return (
-      <NewTripCard
-        headingRef={heading}
-        top={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Close new trip"
-            render={<Link href={`/templates/${t.id}`} />}
-            nativeButton={false}
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
-        }
-        title="When are you going?"
-        lead="Pick your first day. We’ll fit the whole plan to your dates."
-      >
-        <form
-          noValidate
-          className="space-y-7"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setStep(2);
-          }}
+  return (
+    <NewTripCard
+      top={
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Close new trip"
+          render={<Link href={`/templates/${t.id}`} />}
+          nativeButton={false}
+          disabled={busy}
         >
-          <ChosenTemplate template={t} />
-          <div className="space-y-3">
+          <XIcon aria-hidden="true" />
+        </Button>
+      }
+      nav={<StepTrack at={0} />}
+      title="When are you going?"
+      lead="Pick your first day. We’ll fit the whole plan to your dates."
+    >
+      <form
+        noValidate
+        className="space-y-7 laptop:space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy && !timesMissing) create.mutate();
+        }}
+      >
+        <fieldset
+          disabled={busy}
+          className="min-w-0 space-y-7 laptop:space-y-4"
+        >
+          <div className="space-y-2">
+            <ChosenTemplate template={t} />
+            {brings.length > 0 && (
+              <p className="text-xs leading-4 text-muted-foreground md:text-[13px] md:leading-5">
+                Comes with{" "}
+                {[brings.slice(0, -1).join(", "), brings.at(-1)]
+                  .filter(Boolean)
+                  .join(" and ")}
+                . You can change them in the next steps.
+              </p>
+            )}
+          </div>
+          <div className="space-y-2.5">
             <TripRangeFields
               dates={{ start, end }}
               onChange={(dates) => setStart(dates.start)}
               length={t.day_count}
             />
-            <p className="flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-sm">
-              <SunIcon
-                aria-hidden="true"
-                className="size-4 shrink-0 text-primary"
+            {exactTimes && (
+              <ExactTimesSection
+                destination={{
+                  id: place ?? 0,
+                  name: t.destination,
+                  address: "",
+                  kind: "city",
+                  time_zone: t.time_zone,
+                }}
+                times={times}
+                setTimes={(next) =>
+                  setClock(typeof next === "function" ? next(times) : next)
+                }
+                pending={busy}
+                setValidationError={() => {}}
+                dated
               />
-              {dayCount(t.day_count)} in {t.destination}
+            )}
+            <p className="text-xs leading-4 text-muted-foreground md:text-[13px] md:leading-5">
+              The template is {dayCount(t.day_count)}, so picking the first day
+              sets the last.
             </p>
+            {place !== null && (
+              <Button
+                type="button"
+                variant="link"
+                aria-expanded={exactTimes}
+                className="min-h-11 text-left whitespace-normal md:min-h-9"
+                onClick={() => setExactTimes(!exactTimes)}
+              >
+                {!exactTimes && (
+                  <PlusIcon aria-hidden="true" className="size-4" />
+                )}
+                {exactTimes
+                  ? "Remove times"
+                  : "Add arrival and departure times"}
+              </Button>
+            )}
           </div>
           <div className="space-y-2">
             <FormField
@@ -314,7 +388,7 @@ function Steps({
             />
             <p
               id="trip-name-hint"
-              className="text-[13px] text-muted-foreground"
+              className="text-[13px] leading-5 text-muted-foreground"
             >
               {name.trim()
                 ? "Taken from the template. Change it anytime."
@@ -322,174 +396,38 @@ function Steps({
             </p>
             <LengthHint value={name} max={templateNameMax} label="Trip names" />
           </div>
-          <Actions
-            hint="Step 1 of 2"
-            mobileHint={summary}
-            secondary={
-              <Button
-                variant="ghost"
-                render={<Link href={`/templates/${t.id}`} />}
-                nativeButton={false}
-              >
-                Cancel
-              </Button>
-            }
-            primary={
-              <Button type="submit" size="lg" className="w-full md:w-auto">
-                Next
-              </Button>
-            }
-          />
-        </form>
-      </NewTripCard>
-    );
-
-  return (
-    <NewTripCard
-      headingRef={heading}
-      top={
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Back to dates"
-          disabled={busy}
-          onClick={() => setStep(1)}
-        >
-          <ArrowLeftIcon aria-hidden="true" />
-        </Button>
-      }
-      title="Who’s coming?"
-      lead="Optional. You can also invite people later."
-    >
-      <form
-        noValidate
-        className="space-y-7"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (busy) return;
-          // An email typed but not added yet is still meant to be invited.
-          if (email.trim() && !add()) return;
-          const list = email.trim()
-            ? [...emails, email.trim().toLowerCase()]
-            : emails;
-          create.mutate(list);
-        }}
-      >
-        <fieldset disabled={busy} className="space-y-7">
-          <div className="space-y-2">
-            <Label htmlFor="invite-email">Email they sign in with</Label>
-            <div className="flex items-start gap-2.5">
-              <Input
-                id="invite-email"
-                type="email"
-                autoComplete="off"
-                placeholder="name@example.com"
-                className="min-h-12 flex-1"
-                aria-invalid={!!emailError}
-                aria-describedby={
-                  emailError ? "invite-email-error invite-help" : "invite-help"
-                }
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setEmailError(null);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter") return;
-                  event.preventDefault();
-                  add();
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-12 rounded-full px-4"
-                onClick={add}
-              >
-                Add
-              </Button>
-            </div>
-            {emailError && (
-              <p
-                id="invite-email-error"
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {emailError}
-              </p>
-            )}
-            <p id="invite-help" className="text-[13px] text-muted-foreground">
-              They’ll join as Members, and you can change that later. No email
-              is sent; they’ll find the invite in the app.
-            </p>
-          </div>
-          <CompanionPicker
-            query={email}
-            exclude={[...emails, me]}
-            onPick={(picked) => {
-              setEmails([...emails, picked.toLowerCase()]);
-              setEmail("");
-              setEmailError(null);
-            }}
-          />
-          {emails.length > 0 && (
-            <ul aria-label="People to invite" className="space-y-1">
-              {emails.map((address) => (
-                <li key={address} className="flex items-center gap-3 py-1">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-primary">
-                    <UserIcon aria-hidden="true" className="size-[18px]" />
-                  </span>
-                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                    {address}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="min-h-11 px-1"
-                    aria-label={`Remove ${address}`}
-                    onClick={() => {
-                      setEmails(emails.filter((e) => e !== address));
-                      document.getElementById("invite-email")?.focus();
-                    }}
-                  >
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {each && (
-            <div className="flex items-center gap-4 rounded-xl border bg-card p-4">
-              <div className="min-w-0 flex-1">
-                <Label htmlFor="bring-costs">Bring the estimated costs</Label>
-                <p
-                  id="bring-costs-hint"
-                  className="mt-1 text-sm text-muted-foreground"
-                >
-                  About {each} each. You can edit them later.
-                </p>
-              </div>
-              <Switch
-                id="bring-costs"
-                aria-describedby="bring-costs-hint"
-                checked={bringCosts}
-                onCheckedChange={setBringCosts}
-              />
-            </div>
-          )}
         </fieldset>
-        {create.error && <TripError error={create.error} />}
+        {create.error && (
+          <p
+            role="alert"
+            className="rounded-xl bg-[#e5ddbf] px-3 py-2.5 text-xs leading-5 font-semibold text-[#625333] md:px-4 md:py-3 md:text-[13px] md:leading-[21px]"
+          >
+            Your trip wasn’t saved. Everything you entered is still here.
+            <span className="sr-only">
+              {" "}
+              {create.error instanceof ApiError ? create.error.message : ""}
+            </span>
+          </p>
+        )}
         <Actions
-          hint="Step 2 of 2"
-          mobileHint={summary}
+          hint={
+            timesMissing
+              ? "Add arrival and departure times"
+              : "Next: who’s coming"
+          }
+          mobileHint={
+            timesMissing
+              ? "Add arrival and departure times"
+              : "Next: who’s coming"
+          }
           secondary={
             <Button
-              type="button"
               variant="ghost"
               disabled={busy}
-              onClick={() => setStep(1)}
+              render={<Link href={`/templates/${t.id}`} />}
+              nativeButton={false}
             >
-              Back
+              Cancel
             </Button>
           }
           primary={
@@ -497,9 +435,9 @@ function Steps({
               type="submit"
               size="lg"
               className="w-full md:w-auto"
-              disabled={busy}
+              disabled={busy || timesMissing}
             >
-              {busy ? "Creating trip…" : "Create trip"}
+              {busy ? "Saving…" : create.error ? "Try again" : "Create trip"}
             </Button>
           }
         />
