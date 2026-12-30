@@ -70,10 +70,13 @@ task, are ordinary Group rows with the usual permissions. Owners and editors can
 one on an activity later: edit it on the Expenses page, or choose **Add expense →
 Existing expense** inside the activity.
 
-**Create trip** saves the trip, then offers four optional steps at
-`/trips/{id}/setup`: people, prep tasks, activities and expenses. Each row saves when
-it is added. Expenses added there are estimates that re-split as people join.
-This needs an API that accepts `estimate` and unpaid costs without an activity, so
+**Create trip** is step 1 of 5 (Trip, People, Plan, Prep, Costs). It saves the
+trip, then opens the optional steps at `/trips/{id}/setup`, ending in a review. A
+trip started from a template takes the same steps, with the template's plans, tasks
+and costs already listed. Each row saves when it is added; people are invited when
+People continues. Costs added there are estimates, split evenly by everyone on the
+trip and split again as people join. This needs the trip field `currency` (API
+migration `00032`) and an API that lets an estimate be replaced, so
 release the API first. `scripts/check-setup.mjs` covers the steps.
 
 Members, owners, and editors can **Record money lent** to one other active trip

@@ -72,75 +72,8 @@ async function templateFlow(page) {
   });
   await page.waitForTimeout(2000);
   await dump(page, "p6-step1");
-  await step("template step 1 → 2", async () => {
-    await page.getByRole("button", { name: /^(Next|Continue)/ }).click();
-    await page.getByRole("heading", { name: /Who’s coming/ }).waitFor();
-  });
-  await page.waitForTimeout(2500);
-  await dump(page, "p6-step2");
-  const list = page.getByRole("list", { name: FRIENDS });
-  await step("friends list: shows both travel companions, not me", async () => {
-    await page.getByText(FRIENDS).waitFor({ timeout: 15000 });
-    const text = await list.innerText();
-    if (!text.includes(editor.email) || !text.includes(member.email))
-      throw new Error("missing companion: " + text);
-    if (text.includes(owner.email)) throw new Error("lists myself");
-  });
-  await step("friends list: typing filters by email", async () => {
-    await page
-      .getByRole("textbox", { name: "Email they sign in with" })
-      .fill("trequeus");
-    await page.waitForTimeout(500);
-    const text = await list.innerText();
-    if (!text.includes(member.email) || text.includes(editor.email))
-      throw new Error("filter wrong: " + text);
-  });
-  await step(
-    "friends list: typing filters by name (no match hides list)",
-    async () => {
-      await page
-        .getByRole("textbox", { name: "Email they sign in with" })
-        .fill("zzz-nobody");
-      await page.waitForTimeout(500);
-      if (await page.getByText(FRIENDS).count())
-        throw new Error("list shown with no match");
-      await page
-        .getByRole("textbox", { name: "Email they sign in with" })
-        .fill("");
-    },
-  );
-  await step(
-    "friends list: click adds to People to invite and leaves the list",
-    async () => {
-      await list
-        .getByRole("button", {
-          name: new RegExp(member.email.replace(/[.]/g, "\\.")),
-        })
-        .click();
-      const invite = page.getByRole("list", { name: "People to invite" });
-      await invite.getByText(member.email).waitFor();
-      if ((await list.innerText()).includes(member.email))
-        throw new Error("still suggested after adding");
-      if (
-        await page
-          .getByRole("textbox", { name: "Email they sign in with" })
-          .inputValue()
-      )
-        throw new Error("email box not cleared");
-    },
-  );
-  await step(
-    "friends list: removing them from People to invite brings them back",
-    async () => {
-      await page
-        .getByRole("button", { name: `Remove ${member.email}` })
-        .click();
-      await list.getByText(member.email).waitFor();
-    },
-  );
-  await dump(page, "p6-step2-after");
   await step("template: leave without creating a trip", async () => {
-    await page.getByRole("button", { name: "Back", exact: true }).click();
+    // Create trip saves it and opens setup; phase 8 covers both.
     await page.getByRole("heading", { name: "When are you going?" }).waitFor();
     await page
       .getByRole("button", { name: "Cancel", exact: true })

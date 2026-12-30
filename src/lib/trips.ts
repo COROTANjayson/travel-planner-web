@@ -53,6 +53,8 @@ export interface Trip {
   time_zone: string;
   /** The template this trip was started from, if any. */
   source_template_id?: number | null;
+  /** The currency new costs start in, from the destination. */
+  currency: string;
   created_at: string;
   updated_at: string;
 }

@@ -20,8 +20,10 @@ export interface Share {
   amount_minor: string;
 }
 export interface ExpenseInput {
-  /** Only when adding an unpaid equal split; the API refuses it on an update. */
+  /** Only when adding an unpaid equal split; left out of an update. */
   estimate?: boolean;
+  /** Only on an update of an estimate: replaces it whole, and it stays one. */
+  replace_estimate?: boolean;
   record_planned_payment?: boolean;
   planned_coverer_user_id?: number;
   planned_cover_amount_minor?: string;
@@ -67,6 +69,8 @@ export interface Expense
   prep_task_name?: string;
   /** Copied from a template or planned during setup: nobody has paid, and it re-splits as people join until edited or paid. */
   estimate?: boolean;
+  /** Copied from the template the trip started from. */
+  from_template?: boolean;
   shares: Share[];
 }
 export interface Settlement
@@ -173,7 +177,8 @@ export function canManageExpense(
 }
 export function expenseInput(input: ExpenseInput): ExpenseInput {
   return {
-    ...(input.estimate && input.version === undefined
+    ...(input.replace_estimate ||
+    (input.estimate && input.version === undefined)
       ? { estimate: true }
       : {}),
     ...(input.record_planned_payment ? { record_planned_payment: true } : {}),

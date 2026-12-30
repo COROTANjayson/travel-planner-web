@@ -1,23 +1,37 @@
 import { instantToLocal, localDate } from "@/lib/activity-time";
 import type { TripWindow } from "@/lib/trip-moves";
 
-/** The optional steps after Create trip, in order. `?step=` holds the key. */
+/**
+ * The optional steps after Create trip, in order, then the review. `?step=`
+ * holds the key. Plan comes before Prep and Costs, so a task or a cost can be
+ * linked to an activity.
+ */
 export const setupSteps = [
   { key: "people", label: "People" },
+  { key: "activities", label: "Plan" },
   { key: "prep", label: "Prep" },
-  { key: "activities", label: "Activities" },
-  { key: "expenses", label: "Expenses" },
+  { key: "expenses", label: "Costs" },
 ] as const;
 export type SetupStep = (typeof setupSteps)[number]["key"];
+/** "trip" is step 1 again, for a trip that is already saved. */
+export type SetupPage = "trip" | SetupStep | "review";
+const pages: SetupPage[] = ["trip", ...setupSteps.map((s) => s.key), "review"];
 
-export const setupStep = (value: string | null): SetupStep =>
-  setupSteps.find((step) => step.key === value)?.key ?? "people";
+/** Every stop on the track: creating the trip is the first. */
+export const trackLabels = ["Trip", ...setupSteps.map((s) => s.label)];
 
-/** The next step's key; null after the last one, which opens the trip. */
-export const stepAfter = (step: SetupStep): SetupStep | null =>
-  setupSteps[setupSteps.findIndex((s) => s.key === step) + 1]?.key ?? null;
+export const setupStep = (value: string | null): SetupPage =>
+  pages.find((page) => page === value) ?? "people";
 
-export const setupHref = (tripID: number, step: SetupStep) =>
+/** The next page's key; null after the review, which opens the trip. */
+export const stepAfter = (step: SetupPage): SetupPage | null =>
+  pages[pages.indexOf(step) + 1] ?? null;
+
+/** The page before; null before the trip's own details. */
+export const stepBefore = (step: SetupPage): SetupPage | null =>
+  pages[pages.indexOf(step) - 1] ?? null;
+
+export const setupHref = (tripID: number, step: SetupPage) =>
   `/trips/${tripID}/setup?step=${step}`;
 
 /** 9:00 AM, or the arrival time on the first day when that is later. */

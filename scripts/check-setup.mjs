@@ -14,10 +14,26 @@ const setup = load("src/lib/trip-setup.ts");
 assert.equal(setup.setupStep(null), "people");
 assert.equal(setup.setupStep("nonsense"), "people");
 assert.equal(setup.setupStep("expenses"), "expenses");
+assert.equal(setup.setupStep("review"), "review");
+// Plan comes before Prep and Costs, so a task or a cost can be for an activity.
+// "trip" is step 1 again, for a saved trip: Back from People lands there.
+const order = ["trip", "people", "activities", "prep", "expenses", "review"];
+assert.equal(setup.setupStep("trip"), "trip");
 assert.deepEqual(
-  ["people", "prep", "activities", "expenses"].map((s) => setup.stepAfter(s)),
-  ["prep", "activities", "expenses", null],
+  order.map((s) => setup.stepAfter(s)),
+  [...order.slice(1), null],
 );
+assert.deepEqual(
+  order.map((s) => setup.stepBefore(s)),
+  [null, ...order.slice(0, -1)],
+);
+assert.deepEqual(plain(setup.trackLabels), [
+  "Trip",
+  "People",
+  "Plan",
+  "Prep",
+  "Costs",
+]);
 assert.equal(setup.setupHref(7, "prep"), "/trips/7/setup?step=prep");
 
 const zone = "Asia/Manila"; // UTC+8, no clock changes
@@ -102,7 +118,7 @@ const react = {
 const Actions = () => null;
 const parts = load("src/components/features/trips/setup/setup-parts.tsx", {
   react,
-  "next/link": { __esModule: true, default: "a" },
+  "@/components/shared/trip-dialog": { TripDialog: () => null },
   "@/components/features/templates/template-new-trip": { Actions },
 });
 const fresh = () => {
@@ -168,27 +184,37 @@ const footer = (props) => {
   const log = [];
   const { props: actions } = parts.StepFooter({
     step: "prep",
-    tripID: 7,
     filled: false,
     busy: false,
     typed: false,
     add: async () => log.push("add") > 0,
     next: () => log.push("next"),
+    back: () => log.push("back"),
     ...props,
   });
   return { ...actions, log, button: actions.primary.props };
 };
-assert.equal(footer().button.children, "Skip");
+assert.equal(footer().button.children, "Skip for now");
 assert.equal(footer({ filled: true }).button.children, "Continue");
-assert.equal(footer({ busy: true }).button.disabled, true);
-assert.equal(footer().hint, "Step 2 of 4");
-assert.equal(footer().secondary.props.children, "Go to trip");
-assert.equal(footer({ step: "expenses" }).button.children, "Go to trip");
 assert.equal(
-  footer({ step: "expenses" }).secondary,
-  null,
-  "The last step has one way to the trip",
+  footer({ filled: true, label: "Invite 2 and continue" }).button.children,
+  "Invite 2 and continue",
 );
+assert.equal(footer().button.children, "Skip for now", "A label needs a row");
+assert.equal(footer({ busy: true }).button.disabled, true);
+// One solid button at a time: Add until something is saved and nothing is typed.
+assert.equal(footer().button.variant, "outline");
+assert.equal(footer({ filled: true, typed: true }).button.variant, "outline");
+assert.equal(footer({ filled: true }).button.variant, "default");
+assert.equal(footer({ step: "people" }).hint, "Step 2 of 5");
+assert.equal(footer({ step: "expenses" }).hint, "Step 5 of 5");
+{
+  const { back, secondary, log } = footer();
+  assert.equal(back.props.children, "Back");
+  assert.equal(secondary, null, "One way forward");
+  back.props.onClick();
+  assert.deepEqual(log, ["back"]);
+}
 for (const [props, expected] of [
   [{}, ["next"]],
   [{ filled: true }, ["next"]],

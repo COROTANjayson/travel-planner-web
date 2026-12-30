@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldRequired } from "@/components/shared/field-required";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -31,7 +32,9 @@ export function PrepSelect({
   options,
   value,
   onChange,
+  required = false,
 }: {
+  required?: boolean;
   id: string;
   label: string;
   options: PrepOption[];
@@ -40,7 +43,9 @@ export function PrepSelect({
 }) {
   return (
     <div className="min-w-0 space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={required ? fieldRequired : undefined}>
+        {label}
+      </Label>
       <Select
         value={value}
         onValueChange={(next) => {

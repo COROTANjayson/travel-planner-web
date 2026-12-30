@@ -32,7 +32,13 @@ export function DateTimeField({
   hideDate = false,
   required = false,
   timeWheel = false,
+  bareLabel = false,
+  invalid = false,
 }: {
+  /** The time can't be used; the caller says why. */
+  invalid?: boolean;
+  /** The time input's label is `label` as given, without "time" after it. */
+  bareLabel?: boolean;
   id: string;
   label: string;
   zone: string;
@@ -98,7 +104,7 @@ export function DateTimeField({
       {split && (
         <div className="min-w-0 space-y-2">
           <Label htmlFor={`${id}-time`} className={labelClass}>
-            {label} time
+            {bareLabel ? label : `${label} time`}
           </Label>
           <div
             className="space-y-2"
@@ -127,6 +133,7 @@ export function DateTimeField({
                 ref={timeInput}
                 id={`${id}-time`}
                 type="time"
+                aria-invalid={invalid || undefined}
                 className={
                   timeWheel
                     ? "pl-9 md:min-h-12 [&::-webkit-calendar-picker-indicator]:hidden"

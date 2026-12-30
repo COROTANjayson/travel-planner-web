@@ -18,7 +18,10 @@ export function CategoryField({
   setCategoryChoice,
   customCategory,
   setCustomCategory,
+  small = false,
 }: {
+  /** The phone size at every width, so the five fit a narrow column. */
+  small?: boolean;
   prefix: string;
   categoryChoice: string;
   setCategoryChoice: (choice: string) => void;
@@ -27,7 +30,12 @@ export function CategoryField({
 }) {
   return (
     <div className="space-y-2">
-      <fieldset className="activity-category-chips flex min-w-0 flex-wrap gap-x-2 gap-y-2 max-md:gap-x-1.5">
+      <fieldset
+        className={cn(
+          "activity-category-chips flex min-w-0 flex-wrap gap-x-2 gap-y-2 max-md:gap-x-1.5",
+          small && "gap-x-1.5",
+        )}
+      >
         <legend className="mb-2 text-sm leading-5 font-medium">
           What kind of plan?
         </legend>
@@ -44,6 +52,7 @@ export function CategoryField({
               className={cn(
                 // One text size in both states, so choosing a chip never shrinks it.
                 "activity-category activity-category-chip inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-sm leading-5 whitespace-nowrap text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default has-disabled:opacity-50 max-md:h-10 max-md:gap-1 max-md:px-2.5 max-md:text-xs max-md:leading-4",
+                small && "h-10 gap-1 px-2.5 text-xs leading-4",
                 selected
                   ? cn(
                       // Selected chips take their itinerary badge colours.
@@ -74,6 +83,7 @@ export function CategoryField({
                 weight={selected && category !== "Custom" ? "fill" : "regular"}
                 className={cn(
                   "size-4 shrink-0 max-md:size-3.5",
+                  small && "size-3.5",
                   !selected && "text-muted-foreground",
                 )}
               />

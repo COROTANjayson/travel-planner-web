@@ -7,6 +7,8 @@
 @import "@ncdai/react-wheel-picker/style.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Wide but short windows, such as a 1366x768 or 1440x900 laptop. */
+@custom-variant laptop (@media (min-width: 64rem) and (max-height: 860px));
 
 @theme inline {
   --color-background: var(--background);
@@ -48,6 +50,33 @@
        and the stroke would flip whole at the midpoint instead of being drawn. */
     to {
       clip-path: inset(0 0 0 0);
+    }
+  }
+  /* Create-trip steps: a step comes in from the side it was reached from. */
+  --animate-step-in: step-in 200ms ease-out;
+  @keyframes step-in {
+    from {
+      opacity: 0;
+      translate: var(--step-from, 0) 0;
+    }
+  }
+  /* A row just added: the list opens a gap, and the row slides into it. */
+  --animate-row-in: row-in 320ms cubic-bezier(0.33, 1, 0.68, 1)
+    var(--row-wait, 0ms) backwards;
+  --animate-row-slide: row-slide 320ms cubic-bezier(0.33, 1, 0.68, 1)
+    calc(var(--row-wait, 0ms) + 120ms) backwards;
+  @keyframes row-in {
+    from {
+      grid-template-rows: 0fr;
+    }
+    to {
+      grid-template-rows: 1fr;
+    }
+  }
+  @keyframes row-slide {
+    from {
+      opacity: 0;
+      translate: -20px 0;
     }
   }
   /* Empty trip list: the blank pass slides in and settles; its cursor blinks. */
