@@ -1,4 +1,4 @@
-// Phase 7: a repayment, a personal expense, duplicate-template cleanup, mobile views.
+// Phase 7: a repayment, the trip fund, a personal expense, duplicate-template cleanup, mobile views.
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -117,6 +117,55 @@ async function ownerMoney() {
   }
 }
 
+// The refusal must stay readable: the page used to remount the dialog and drop it.
+async function fundKeepsMember() {
+  const { browser, page } = await open();
+  try {
+    await login(page, owner, `/trips/${TRIP}/expenses?mode=fund`);
+    const dialog = page.getByRole("dialog").last();
+    let name;
+    await step("fund: a member with money left can’t be removed", async () => {
+      await page
+        .getByRole("button", { name: "Add money" })
+        .filter({ visible: true })
+        .click();
+      await dialog.getByRole("combobox", { name: /Who gave/ }).click();
+      const option = page.getByRole("option").last();
+      name = await option.innerText();
+      await option.click();
+      await dialog.getByRole("textbox", { name: /Amount given/ }).fill("100");
+      await dialog.getByRole("button", { name: "Save", exact: true }).click();
+      await dialog.waitFor({ state: "hidden" });
+      await page
+        .getByRole("button", { name: /People/ })
+        .first()
+        .click();
+      await dialog.getByRole("button", { name: `Role for ${name}` }).click();
+      await page.getByRole("menuitem", { name: /Remove/ }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: /Remove/ })
+        .click();
+      await dialog
+        .getByText("Return the trip fund money first")
+        .waitFor({ timeout: 15000 });
+    });
+    await step("fund: delete the unused money", async () => {
+      await nav(page, `/trips/${TRIP}/expenses?mode=fund`);
+      await page.getByRole("button", { name: `View ${name}’s money` }).click();
+      await dialog.getByRole("button", { name: /^Edit ₱100 given/ }).click();
+      await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Delete money" })
+        .click();
+      await page.getByRole("alertdialog").waitFor({ state: "hidden" });
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
 async function memberPersonal() {
   const { browser, page } = await open();
   try {
@@ -128,7 +177,7 @@ async function memberPersonal() {
       if (await page.getByText("Siargao souvenir shirt").count())
         return console.log("  exists");
       await page
-        .getByRole("button", { name: "Add expense", exact: true })
+        .getByRole("button", { name: /^Add (personal )?expense$/ })
         .click();
       await page.waitForTimeout(1500);
       await dump(page, "p7-personal-form");
@@ -157,16 +206,13 @@ async function memberPersonal() {
         .first()
         .waitFor({ timeout: 15000 });
     });
-    await step(
-      "personal: spending includes the shirt (₱18,516.66)",
-      async () => {
-        const totals = await page
-          .getByRole("region", { name: "Personal totals" })
-          .innerText();
-        if (!/₱18,516\.6[67]/.test(totals))
-          throw new Error(totals.replace(/\n/g, " | "));
-      },
-    );
+    await step("personal: total is my shares plus the shirt", async () => {
+      const totals = await page
+        .getByRole("region", { name: "Personal totals" })
+        .innerText();
+      if (!/₱18,516\.6[67]/.test(totals))
+        throw new Error(totals.replace(/\n/g, " | "));
+    });
     await step(
       "personal: the shirt stays out of the group totals",
       async () => {
@@ -219,6 +265,7 @@ async function mobile() {
 
 (async () => {
   if (!process.env.ONLY_MOBILE) await ownerMoney();
+  if (!process.env.ONLY_MOBILE) await fundKeepsMember();
   if (!process.env.ONLY_MOBILE) await memberPersonal();
   await mobile();
   console.log(JSON.stringify(results.filter((r) => r[0] === "FAIL")));

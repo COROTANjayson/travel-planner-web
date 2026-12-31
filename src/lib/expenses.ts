@@ -74,7 +74,10 @@ export interface Expense
   shares: Share[];
 }
 export interface Settlement
-  extends Omit<SettlementInput, "version">, RecordBase {}
+  extends Omit<SettlementInput, "version">, RecordBase {
+  /** Paid from the trip fund: it changes only with its business payment. */
+  fund_contribution_id?: number;
+}
 export interface Transfer {
   from_user_id: number;
   to_user_id: number;
@@ -110,6 +113,8 @@ export interface Loan extends RecordBase {
   paid_on: string;
 }
 export interface TransactionInput {
+  /** Business payments only: take each member's share from their trip fund money. */
+  from_fund?: boolean;
   member_user_id?: number;
   correction_reason?: string;
   payment_id?: number;
@@ -240,6 +245,7 @@ export function useExpensesApi(
     (previews: "active" | "none" = "active") =>
       Promise.all([
         client.invalidateQueries({ queryKey: ["trip", tripID, "ledger"] }),
+        client.invalidateQueries({ queryKey: ["trip", tripID, "fund"] }),
         client.invalidateQueries({
           queryKey: ["trip", tripID, "expense-status"],
         }),
@@ -436,6 +442,8 @@ export interface PaymentPreview {
   reimbursements: Share[];
   business_remaining_minor: string;
   after: PaymentStatus;
+  /** With `from_fund`: one entry per other member in the payment. */
+  fund?: { user_id: number; used_minor: string; owes_minor: string }[];
 }
 
 export interface CostPreview {

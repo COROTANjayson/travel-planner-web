@@ -707,22 +707,32 @@ there and delete it from here. The Figma Screens page shows these designs.
   both in one transaction. Preserve drafts on errors,
   submission keys across retries, and focus when dialogs close. Review paid-cost
   balance changes before saving; retain payments and show resulting credits.
-- The `/trips/{id}/expenses` page has two modes, switched by a full-pill Group /
-  Personal control: a pill inside the totals panel (top right from 768px; a small text-only pill at the panel's bottom right below that, on the same line as View breakdown; on its own while there is nothing to total). On mobile the panel shows only the headline figure and a **View breakdown** link, which opens a bottom sheet (the panel's label as its title) with the headline, its breakdown line and the smaller figures as label-left, amount-right rows. From 768px the page header reads
-  "Expenses" as its title with the trip name and dates as one small line under it; on mobile the
-  bar carries "Expenses" and the header keeps the trip name and dates. The page's own Expenses heading is for screen readers and focus only. The panel leads with one large
-  figure per currency; the mode's add actions sit on the filter row, right-aligned,
-  from 768px. Group is the default. Mode and filter live in
-  the URL (`?mode=personal&filter=...`), so details, Prep links, browser Back and
-  reload keep the same list; changing mode resets the filter.
+- The `/trips/{id}/expenses` page has three sections: Group (the default), Personal
+  and Trip fund. From 768px the switch is three stacked 200px buttons to the right
+  of the totals panel, each with its own figure ("₱8,800 to pay", "₱4,730 total",
+  "₱3,100 left"): solid teal when selected, pale sea otherwise. On phones it is
+  three equal 44px name-only cards right under the panel, where the panel shows
+  only the headline figure and a **View breakdown** link. That opens a bottom sheet
+  (the panel's label as its title) with the headline, its breakdown line and the
+  smaller figures as label-left, amount-right rows. From 768px the page header reads
+  "Expenses" as its title with the trip name and dates as one small line under it,
+  and the section's add buttons on the right of that row; on mobile the bar carries
+  "Expenses", the header keeps the trip name and dates, and adding is a floating
+  pill. The panel leads with one large figure per currency. Section and filter live
+  in the URL (`?mode=personal&filter=...`, `?mode=fund`), so details, Prep links,
+  browser Back and reload keep the same list; changing section resets the filter.
+  The first visit to a section shows one line on what it is for, until **Got it**
+  (remembered per section in this browser).
 - Group lists every live expense, newest first, including single-person, unassigned
   and removed-activity costs and ones you have no share in. A dark green (`--ocean`) panel with white figures shows
   Balance (everything the group still has to pay, with one line under it splitting it into
   "to vendors" and "to members"; a share stays pending until its member pays, even once
-  someone covered the business), then, under a hairline, Total expenses, Total paid and Your share per currency (even columns from 768px; label-left, amount-right rows below). Inside the panel the switch is a translucent pill whose selected side is white.
+  someone covered the business), then, under a hairline, Total expenses, Total paid and Your share per currency (even columns from 768px; label-left, amount-right rows below),
   independent of the filter. Use "You pay" and "You get back" everywhere instead of owe/owed. These cover expenses only: loans and unallocated receipts never reach
   them. Filter chips are Needs payment (anyone still owes the business or a
-  person), Settled and All, in that order (All stays the default); the desktop add button reads Add payment. Settled means nothing
+  person), Settled and All, in that order (All stays the default); the add button reads Add expense and opens Add group expense.
+  Above 8 expenses a search by expense name joins the filter row (a 280px field, or a round
+  44px button on phones). Settled means nothing
   remaining and no credit. Below 768px, Group and Personal filters use one
   full-width dropdown showing the selected filter, instead of wrapping chips.
   Desktop keeps the chips. Choices keep 44px touch targets and filter changes
@@ -750,21 +760,51 @@ there and delete it from here. The Figma Screens page shows these designs.
   activity field, so it can be put on one later; it can be moved but not taken off
   again. Costs saved with their payer before payments were separate keep their
   older form, which has the field too.
-- Personal shows your share of group expenses, private expenses (visible only to
-  their creator), and money you lent. Group costs with no share for you stay out
-  of this list. Shared rows show your share as their amount and open the Group
-  details. The same panel leads with Total expenses (private amounts plus group shares),
-  then Owed to you and To pay (everything you still owe, loans included) per currency; lending is never spending. Filters
-  are All, Expenses and Lent. Desktop
+- Personal shows your shares of group expenses, private expenses (visible only to
+  their creator) and money you lent. A group row shows your share, with "Your
+  share" or "₱X owed to you" under it, and opens its Group details. The panel leads
+  with Total expenses (your shares plus private amounts), then Owed to you and To
+  pay per currency; lending is never spending. Filters are All, Expenses and Owed
+  to you. Desktop
   has Money I lent and Add expense; mobile has a floating Add pill that opens both
-  choices as a sheet. In both modes the pill folds to its icon while scrolling down and
+  choices as a sheet. In every section the pill folds to its icon while scrolling down and
   opens again on the way up (no animation with reduced motion). Viewers manage private expenses but cannot lend, so their pill
   opens the expense form directly. The private form has a name, amount, optional
   activity and date, and says "Only you can see personal expenses." A private expense
   keeps its last activity title, marked "(removed)", once that link is gone. Loan
   details offer Record repayment and, before any repayment, Remove. Money lent
   always needs an activity.
-- See balances replaces either list with one row per person and currency; each
+- Trip fund is money members gave ahead to one holder: the owner or editor who adds
+  the first amount. Everyone on the trip can read it; only the holder adds, edits,
+  returns or pays with it, and the holder cannot give to their own fund. It is in the
+  trip currency only.
+  - The panel shows Left in the trip fund ("₱2,400 used of ₱5,500"), Money given,
+    Paid from it and Members who gave. Below it, one flat row per member: name over
+    "For 3 expenses", "Any group expense" or "Nothing given yet", and "₱1,900 left"
+    over "of ₱3,100". There are no filters, balances or history here. The empty state
+    is one line, "No money in the trip fund yet", with **Add money** for owners and
+    editors.
+  - **Add money** asks who gave it, the amount, what to use it for and the date. Use
+    for opens "Use for which expenses?": unpaid group expenses under folding day
+    headings, with search, Select all and a sand line with the selected total. No
+    tick means any group expense.
+  - A member's row opens a drawer (tall sheet on mobile) with Given, Used and Left,
+    then "Expenses this money is for" with "Paid Nov 12" or "Not paid yet" on each,
+    then Money given, one row per amount. Its pencil opens the same form filled in,
+    with Delete only while none of that amount is used or returned. **Return money**
+    starts at everything left.
+  - The payment form (titled Record payment then) shows the holder a **Pay from trip fund** checkbox on
+    trip-currency expenses, ticked when someone has money for that expense. A
+    Member / Share / Used / Owes you table and a sand line come from the API preview.
+    A short member's money covers what it can, and the rest is a payback to the
+    holder. Such a payment can be undone, which puts the money back, but not
+    changed.
+  - Money left in the fund never counts in See balances or Personal.
+  - Deleting an expense keeps the money set aside for it, and the confirmation says
+    so: "Money set aside for this expense stays in the trip fund."
+  - Removing someone who has money left, or removing or lowering the holder while they
+    hold any, is refused with "Return the trip fund money first".
+- See balances (Group and Personal) replaces the list with one row per person and currency; each
   row opens a right-hand balance drawer (tall sheet on mobile) for that person
   and currency. Group lists the member's To pay (unpaid business parts and
   paybacks) and To get back, one line per expense. Owners/editors get **Mark
@@ -775,7 +815,7 @@ there and delete it from here. The Figma Screens page shows these designs.
   is no settle-all, and a balance paid to zero keeps the drawer open on "All
   settled". Closing it returns focus to the row, or to See balances once the row
   is gone.
-- Balances and history, under either list, opens a drawer with money you borrowed,
+- Balances and history, under the Group and Personal lists, opens a drawer with money you borrowed,
   reimbursements you get back, repayment history with receipt corrections and
   reversals, and unallocated or reversed receipts. Viewers read it only.
 - Activity pickers on this page are one searchable list grouped by trip day.
@@ -791,7 +831,12 @@ there and delete it from here. The Figma Screens page shows these designs.
   field above the remaining balance. Invalid or excessive amounts show an inline
   error and disable confirmation. Record today in the trip timezone without a date
   control. Viewers, other rows, and credit-review entries remain read-only. Prefer
-  display names and wrap fallback emails.
+  display names and wrap fallback emails. On the Expenses page it is a drawer with
+  no person icon, and Confirm received stays at the bottom edge.
+- Money I lent on the Expenses page opens Add money I lent in the shared 480px
+  expense modal (phone sheet): Who borrowed?, Amount lent ("Paolo Cruz will owe you
+  ₱500"), What for?, Activity, Date, then Cancel and Save. Inside an activity it
+  stays Record money lent.
 - Inside an activity, My Expenses summarizes own expense shares and shows outstanding
   business balances, reimbursements and loans. Fully paid expense rows remain in
   All expenses. Paid means the settled

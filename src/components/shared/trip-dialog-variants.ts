@@ -75,7 +75,8 @@ export const expenseModalProps = {
 // Repayment drawer overrides on top of the expense variant.
 export const repaymentSlots = {
   header:
-    "not-has-[p]:pb-2 [&>div]:mx-auto [&>div]:max-w-lg [&_h2]:text-2xl [&_h2]:leading-[1.3] [&_h2]:font-semibold [&_h2]:tracking-[-0.025em] max-md:not-has-[p]:px-4 max-md:not-has-[p]:pt-4 max-md:not-has-[p]:pb-2 max-md:[&_h2]:text-[1.375rem]",
-  body: "pt-3 max-md:px-4 max-md:pb-0 max-md:has-[>.activity-form]:pb-0 max-md:has-[>.ledger-form]:pb-0",
+    "not-has-[p]:pb-2 [&_h2]:text-2xl [&_h2]:leading-[1.3] [&_h2]:font-semibold [&_h2]:tracking-[-0.025em] max-md:not-has-[p]:px-4 max-md:not-has-[p]:pt-4 max-md:not-has-[p]:pb-2 max-md:[&_h2]:text-[1.375rem]",
+  reader: "flex flex-col",
+  body: "flex flex-1 flex-col pt-3 pb-0 has-[>.ledger-form]:pb-0 md:pb-0",
   nav: "max-md:px-4 max-md:after:inset-x-4",
 };

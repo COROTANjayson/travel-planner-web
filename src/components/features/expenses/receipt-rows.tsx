@@ -39,12 +39,13 @@ export function ReceiptRows({
           <p>
             {name(s.to_user_id)} received {money(s.amount_minor, s.currency)}{" "}
             from {name(s.from_user_id)} · {paidOnLabel(s.paid_on)}
+            {!!s.fund_contribution_id && " · from the trip fund"}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" onClick={() => void showHistory(s.id)}>
               Receipt history
             </Button>
-            {canCorrect(s) && (
+            {canCorrect(s) && !s.fund_contribution_id && (
               <>
                 <Button
                   variant="ghost"

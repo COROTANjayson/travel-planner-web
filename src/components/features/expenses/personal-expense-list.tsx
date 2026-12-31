@@ -17,7 +17,6 @@ import { categoryOf } from "@/lib/expense-views";
 
 type Money = (amount: string | bigint, currency: string) => string;
 
-/** Shown under the loan's amount; while it's open that amount is what's left. */
 export const loanStatus = (left: bigint) =>
   left > 0n ? "Borrowed" : left < 0n ? "Credit for review" : "Paid back";
 
@@ -45,8 +44,7 @@ export function PersonalExpenseList({
         const detail =
           row.kind === "loan"
             ? `Lent to ${name(row.record.to_user_id)}`
-            : (record.activity_id || record.activity_name) &&
-              activityPlace(record, activities);
+            : activityPlace(record, activities);
         return (
           <li
             key={`${row.kind}-${record.id}`}
@@ -74,26 +72,24 @@ export function PersonalExpenseList({
             <span className="pointer-events-none grid min-w-0 gap-0.5 text-right">
               <span className={rowAmountClass}>
                 {money(
-                  row.kind === "loan" && row.left > 0n
-                    ? row.left
-                    : row.kind !== "shared"
-                      ? record.amount_minor
-                      : row.owed > 0n
-                        ? row.owed
-                        : row.share,
+                  row.kind === "shared" ? row.share : record.amount_minor,
                   record.currency,
                 )}
               </span>
-              <span className={`${rowStatusClass} text-muted-foreground`}>
-                {/* While someone owes you, the amount above is what they still owe. */}
-                {row.kind === "loan"
-                  ? loanStatus(row.left)
-                  : row.kind === "shared"
-                    ? row.owed > 0n
-                      ? "Owed to you"
-                      : "Your share"
-                    : "Only you"}
-              </span>
+              {row.kind === "shared" && (
+                <span className={rowStatusClass}>
+                  {row.owed > 0n
+                    ? `${money(row.owed, record.currency)} owed to you`
+                    : "Your share"}
+                </span>
+              )}
+              {row.kind === "loan" && (
+                <span className={rowStatusClass}>
+                  {row.left > 0n
+                    ? `${money(row.left, record.currency)} left`
+                    : loanStatus(row.left)}
+                </span>
+              )}
             </span>
             {/* The same trailing cell as a Group row's menu, so amounts line up across modes. */}
             <span className="pointer-events-none grid size-11 place-items-center text-muted-foreground max-md:hidden">

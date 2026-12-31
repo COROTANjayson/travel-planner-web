@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 
 /** The floating mobile Add pill: it shrinks to its icon while scrolling down so it covers less of the list. */
-export function useAddPill() {
+export function useAddPill(label = "Add") {
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
@@ -27,7 +27,9 @@ export function useAddPill() {
         <span
           className={`grid transition-[grid-template-columns,margin,opacity] duration-200 ease-out motion-reduce:transition-none ${compact ? "ml-0 grid-cols-[0fr] opacity-0" : "ml-2 grid-cols-[1fr]"}`}
         >
-          <span className="min-w-0 overflow-hidden">Add</span>
+          <span className="min-w-0 overflow-hidden whitespace-nowrap">
+            {label}
+          </span>
         </span>
       </>
     ),

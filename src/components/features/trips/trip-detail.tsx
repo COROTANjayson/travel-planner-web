@@ -80,7 +80,9 @@ export function TripDetail({
       if (error.status === 404) setAccessError(error);
       if (error.status === 403 || error.status === 409) {
         setAccessError(error);
-        setPermissionBlocked(true);
+        // A conflict is stale data, not lost access: hiding the manager tools
+        // would remount the open dialog and drop its message.
+        if (error.status === 403) setPermissionBlocked(true);
         return queryClient
           .refetchQueries({ queryKey: ["trip", id, "members"] })
           .then(() => {
@@ -239,31 +241,11 @@ export function TripDetail({
           // The plan has its own heading. Still mounted: the phone's trip
           // options open the dialogs that live in the tools below.
           planView && "hidden",
+          expenseView && "max-md:hidden",
         )}
       >
-        <div className="min-w-0 flex-1">
-          {expenseView ? (
-            <div className="grid gap-1 [overflow-wrap:anywhere]">
-              {/* Screen readers get this from the page's own "Expenses" heading. */}
-              <p
-                aria-hidden="true"
-                className="text-2xl leading-8 font-semibold tracking-[-0.02em] max-md:hidden"
-              >
-                Expenses
-              </p>
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] text-muted-foreground md:text-sm">
-                <h1 className="text-xl leading-6 font-semibold tracking-[-0.025em] text-foreground max-md:basis-full md:text-sm md:font-medium md:tracking-normal">
-                  {trip.data.name}
-                </h1>
-                <span aria-hidden="true" className="max-md:hidden">
-                  ·
-                </span>
-                <p>
-                  {formatTripDates(trip.data.start_date, trip.data.end_date)}
-                </p>
-              </div>
-            </div>
-          ) : planView ? null : view ? (
+        <div className="min-w-0 flex-1 empty:hidden">
+          {expenseView || planView ? null : view ? (
             <div className="trip-summary-compact [display:flex] [flex-wrap:wrap] [align-items:baseline] [gap:0.25rem_0.75rem] [overflow-wrap:anywhere] [&_h1]:[font-size:1.25rem] [&_h1]:[line-height:1.25] [&_h1]:[font-weight:600] [&_h1]:[letter-spacing:-0.025em] [&_p]:[font-size:0.8125rem] [&_p]:[color:var(--muted-foreground)]">
               <h1>{trip.data.name}</h1>
               <p>{formatTripDates(trip.data.start_date, trip.data.end_date)}</p>
@@ -352,6 +334,26 @@ export function TripDetail({
       </header>
       <Expenses
         active={expenseView}
+        title={
+          <div className="grid gap-1 [overflow-wrap:anywhere]">
+            {/* Screen readers get this from the page's own "Expenses" heading. */}
+            <p
+              aria-hidden="true"
+              className="text-[22px] leading-[30px] font-semibold tracking-[-0.02em] max-md:hidden"
+            >
+              Expenses
+            </p>
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] text-muted-foreground md:text-sm">
+              <h1 className="text-xl leading-6 font-semibold tracking-[-0.025em] text-foreground max-md:basis-full md:text-sm md:font-medium md:tracking-normal">
+                {trip.data.name}
+              </h1>
+              <span aria-hidden="true" className="max-md:hidden">
+                ·
+              </span>
+              <p>{formatTripDates(trip.data.start_date, trip.data.end_date)}</p>
+            </div>
+          </div>
+        }
         trip={trip.data}
         participants={members.data}
         current={current}

@@ -14,6 +14,8 @@ export const cardRowClass =
 // Title and detail text: the shared list-row scale.
 export const rowTitle = listTitleClass;
 export const rowDetail = listMetaClass;
+// A heading above a list inside a drawer (Figma: Card title).
+export const drawerHeading = "text-lg leading-[26px] font-semibold";
 
 export function CardRowContent({
   title,

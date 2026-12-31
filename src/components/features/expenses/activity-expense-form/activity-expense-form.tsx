@@ -26,6 +26,7 @@ import {
 import {
   costAmountInput,
   costTotal,
+  expenseMoney,
   equalShares,
   formatMoney,
   moneyInput,
@@ -72,6 +73,7 @@ export function ActivityExpenseForm({
   onReload,
   canChooseLender = false,
   simpleRepayment = false,
+  pinnedFooter = false,
   currentUserIDs = people.map((p) => p.user_id),
 }: {
   editor: ExpenseEditor;
@@ -87,6 +89,8 @@ export function ActivityExpenseForm({
   currentUserIDs?: number[];
   canChooseLender?: boolean;
   simpleRepayment?: boolean;
+  /** Fill the drawer and keep the actions at its bottom edge. */
+  pinnedFooter?: boolean;
   pending: boolean;
   error: Error | null;
   onDirty: () => void;
@@ -296,7 +300,7 @@ export function ActivityExpenseForm({
   };
   return (
     <form
-      className={`ledger-form space-y-5${isCost ? " expense-cost-form" : ""}`}
+      className={`ledger-form space-y-5${isCost ? " expense-cost-form" : ""}${pinnedFooter ? " flex flex-1 flex-col" : ""}`}
       onChange={changed}
       onSubmit={async (event) => {
         event.preventDefault();
@@ -415,7 +419,10 @@ export function ActivityExpenseForm({
         }
       }}
     >
-      <fieldset disabled={pending || reviewing} className="min-w-0 space-y-5">
+      <fieldset
+        disabled={pending || reviewing}
+        className={`min-w-0 space-y-5${pinnedFooter ? " flex flex-1 flex-col" : ""}`}
+      >
         {editor.receipt &&
           !editor.receipt.payment_id &&
           !editor.receipt.loan_id && (
@@ -503,6 +510,7 @@ export function ActivityExpenseForm({
         {!isCost &&
           (simpleRepayment && debt ? (
             <RepaymentConfirmation
+              wide={pinnedFooter}
               debt={debt}
               person={expenseName(
                 people.find((p) => p.user_id === debt.from_user_id),
@@ -525,6 +533,11 @@ export function ActivityExpenseForm({
               setActivity={setActivity}
               activityOptions={activityOptions}
               pickActivities={pickActivities}
+              owes={
+                borrower && !previewError
+                  ? `${expenseName(people.find((p) => p.user_id === borrower))} will owe you ${expenseMoney(total, meta)}`
+                  : undefined
+              }
               zone={zone}
               description={description}
               setDescription={setDescription}
@@ -611,7 +624,7 @@ export function ActivityExpenseForm({
           </div>
         )}
         <div
-          className={`expense-form-actions sticky bottom-0 -mx-4 flex justify-end gap-3 bg-card px-4 py-4 md:-mx-6 md:px-6 max-md:[&>*]:flex-1${simpleRepayment ? "" : " border-t"}`}
+          className={`expense-form-actions sticky bottom-0 -mx-4 flex justify-end gap-3 px-4 py-4 md:-mx-6 md:px-6 max-md:[&>*]:flex-1 ${pinnedFooter || pickActivities ? "bg-background" : "bg-card"}${pinnedFooter ? " mt-auto" : ""}${simpleRepayment && !pinnedFooter ? "" : " border-t"}`}
         >
           {!simpleRepayment && (
             <Button type="button" variant="ghost" onClick={onCancel}>
@@ -636,7 +649,9 @@ export function ActivityExpenseForm({
                       : editor.type === "payment"
                         ? "Confirm payment"
                         : editor.type === "loan"
-                          ? "Record money lent"
+                          ? pickActivities
+                            ? "Save"
+                            : "Record money lent"
                           : "Save expense"}
           </Button>
         </div>

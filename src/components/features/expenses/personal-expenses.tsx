@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { PlusIcon, ReceiptIcon, UserIcon } from "@phosphor-icons/react";
 import type { ExpenseEditor } from "@/components/features/expenses/activity-expense-form/activity-expense-form";
 import { ConfirmRemovalDialog } from "@/components/features/expenses/dialogs/confirm-removal-dialog";
@@ -17,7 +17,7 @@ import {
 } from "@/components/features/expenses/expense-list-parts";
 import {
   ExpensesHeading,
-  type ExpenseMode,
+  type HeadingProps,
 } from "@/components/features/expenses/mode-switch";
 import { PersonalExpenseList } from "@/components/features/expenses/personal-expense-list";
 import { BalancesList } from "@/components/features/expenses/balances-list";
@@ -28,7 +28,6 @@ import type {
 } from "@/components/features/expenses/use-finance";
 import { OptionsMenu } from "@/components/shared/options-menu";
 import { Button } from "@/components/ui/button";
-import { personalTotals } from "@/lib/activity-expenses";
 import { ApiError } from "@/lib/api";
 import {
   counterpartBalances,
@@ -71,6 +70,8 @@ const emptyLedger: ActivityLedger = {
 export function PersonalExpenses({
   headingRef,
   onModeChange,
+  title,
+  figures,
   errors,
   expenses,
   ledger: loaded,
@@ -83,23 +84,23 @@ export function PersonalExpenses({
   setFilter,
   onOpenShared,
   ...context
-}: Context & {
-  headingRef: RefObject<HTMLHeadingElement | null>;
-  onModeChange: (mode: ExpenseMode) => void;
-  /** Parts of the page that couldn't load, with their retries. */
-  errors: ReactNode;
-  /** Undefined when they couldn't load. */
-  expenses?: PersonalExpense[];
-  ledger?: ActivityLedger;
-  activities: Activity[];
-  activitiesError: boolean;
-  currencies: Currency[];
-  api: ReturnType<typeof usePersonalExpensesApi>;
-  loans: ReturnType<typeof useFinance>["api"];
-  filter: PersonalFilter;
-  setFilter: (filter: PersonalFilter) => void;
-  onOpenShared: (id: number) => void;
-}) {
+}: Context &
+  HeadingProps & {
+    /** Parts of the page that couldn't load, with their retries. */
+    errors: ReactNode;
+    /** Undefined when they couldn't load. */
+    expenses?: PersonalExpense[];
+    ledger?: ActivityLedger;
+    activities: Activity[];
+    activitiesError: boolean;
+    currencies: Currency[];
+    api: ReturnType<typeof usePersonalExpensesApi>;
+    loans: ReturnType<typeof useFinance>["api"];
+    filter: PersonalFilter;
+    setFilter: (filter: PersonalFilter) => void;
+    /** A group expense keeps its own details, in Group. */
+    onOpenShared: (id: number) => void;
+  }) {
   const { trip, participants, current } = context;
   const ledger = loaded ?? emptyLedger;
   const me = current?.user_id ?? 0;
@@ -146,6 +147,8 @@ export function PersonalExpenses({
     selectedFilter.current ??
     headingRef.current;
   const complete = !!expenses && !!loaded;
+  const totals = personalSummary(all, ledger, me);
+  const owing = counterpartBalances(ledger, me);
 
   // Dialogs opened from inside a drawer return to it rather than to the list.
   const returnTo = (id?: string) =>
@@ -239,35 +242,48 @@ export function PersonalExpenses({
         headingRef={headingRef}
         mode="personal"
         onModeChange={onModeChange}
+        title={title}
+        figures={figures}
+        actions={
+          all.length > 0 && (
+            <>
+              {canLend && (
+                <Button variant="outline" onClick={() => lend()}>
+                  <UserIcon aria-hidden="true" />
+                  Money I lent
+                </Button>
+              )}
+              <Button size="lg" onClick={() => edit()}>
+                <PlusIcon aria-hidden="true" />
+                Add expense
+              </Button>
+            </>
+          )
+        }
         label="Personal totals"
-        groups={personalSummary(all).map((t) => ({
+        groups={(totals.length
+          ? totals
+          : [{ currency: trip.currency, total: 0n, lent: 0n, toPay: 0n }]
+        ).map((t) => ({
           currency: t.currency,
           cells: [
-            ["Total expenses", money(t.spent, t.currency)],
+            ["Total expenses", money(t.total, t.currency)],
             // Both need the shared ledger, so they go when it couldn't load.
             ...(loaded
               ? ([
                   ["Owed to you", money(t.lent, t.currency), "owed"],
-                  [
-                    "To pay",
-                    money(
-                      personalTotals(ledger, me, t.currency).remaining,
-                      t.currency,
-                    ),
-                    "owe",
-                  ],
+                  ["To pay", money(t.toPay, t.currency), "owe"],
                 ] as [string, string, "owe" | "owed"][])
               : []),
           ],
         }))}
       />
       {errors}
-      <div
-        className={`flex flex-wrap items-center gap-2 ${all.length ? "" : "max-md:hidden"}`}
-      >
-        {all.length > 0 && (
-          <>
-            <div className="min-w-0 max-md:flex-1">
+      {/* Group paybacks can leave a balance with nothing recorded here yet. */}
+      {(all.length > 0 || owing.some((g) => g.rows.length)) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {all.length > 0 && (
+            <div className="min-w-0">
               <ExpenseFilters
                 options={personalFilters}
                 value={filter}
@@ -279,33 +295,21 @@ export function PersonalExpenses({
                 inactive={balances && !!loaded}
               />
             </div>
-            {loaded && (
-              <Button
-                ref={seeBalances}
-                type="button"
-                variant="ghost"
-                aria-pressed={balances}
-                className={balancesChipClass}
-                onClick={() => setBalances((on) => !on)}
-              >
-                See balances
-              </Button>
-            )}
-          </>
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-2 max-md:hidden">
-          {canLend && (
-            <Button variant="outline" onClick={() => lend()}>
-              <UserIcon aria-hidden="true" />
-              Money I lent
+          )}
+          {loaded && (
+            <Button
+              ref={seeBalances}
+              type="button"
+              variant="ghost"
+              aria-pressed={balances}
+              className={balancesChipClass}
+              onClick={() => setBalances((on) => !on)}
+            >
+              See balances
             </Button>
           )}
-          <Button size="lg" onClick={() => edit()}>
-            <PlusIcon aria-hidden="true" />
-            Add expense
-          </Button>
         </div>
-      </div>
+      )}
       <p role="status" className="sr-only">
         {all.length > 0 &&
           `${rows.length} of ${all.length} personal records shown`}
@@ -313,7 +317,7 @@ export function PersonalExpenses({
       {balances && loaded ? (
         <BalancesList
           wording="personal"
-          groups={counterpartBalances(ledger, me)}
+          groups={owing}
           name={name}
           money={money}
           me={me}
@@ -337,7 +341,7 @@ export function PersonalExpenses({
           detail={
             filter === "lent"
               ? "No one owes you right now."
-              : "You haven’t added any personal expenses."
+              : "No expenses of yours yet."
           }
           action={
             <Button
@@ -360,40 +364,49 @@ export function PersonalExpenses({
               : "Add what you paid for yourself. Only you can see it."
           }
           action={
-            <Button variant="outline" onClick={() => edit()}>
-              <PlusIcon aria-hidden="true" />
-              Add personal expense
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="outline" onClick={() => edit()}>
+                <PlusIcon aria-hidden="true" />
+                Add personal expense
+              </Button>
+              {canLend && (
+                <Button variant="ghost" onClick={() => lend()}>
+                  Money I lent
+                </Button>
+              )}
+            </div>
           }
         />
       ) : null}
-      <div className="mobile-add-activity fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
-        {canLend ? (
-          <OptionsMenu
-            name="Add"
-            trigger={<Button ref={addPill} className={pill.className} />}
-            triggerContent={pill.content}
-            items={[
-              {
-                label: "Expense",
-                detail: "Something you paid for yourself",
-                icon: <ReceiptIcon aria-hidden="true" />,
-                onClick: () => edit(undefined, true),
-              },
-              {
-                label: "Money I lent",
-                detail: "Someone borrowed from you",
-                icon: <UserIcon aria-hidden="true" />,
-                onClick: () => lend(true),
-              },
-            ]}
-          />
-        ) : (
-          <Button className={pill.className} onClick={() => edit()}>
-            {pill.content}
-          </Button>
-        )}
-      </div>
+      {all.length > 0 && (
+        <div className="mobile-add-activity fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
+          {canLend ? (
+            <OptionsMenu
+              name="Add"
+              trigger={<Button ref={addPill} className={pill.className} />}
+              triggerContent={pill.content}
+              items={[
+                {
+                  label: "Expense",
+                  detail: "Something you paid for yourself",
+                  icon: <ReceiptIcon aria-hidden="true" />,
+                  onClick: () => edit(undefined, true),
+                },
+                {
+                  label: "Money I lent",
+                  detail: "Someone borrowed from you",
+                  icon: <UserIcon aria-hidden="true" />,
+                  onClick: () => lend(true),
+                },
+              ]}
+            />
+          ) : (
+            <Button className={pill.className} onClick={() => edit()}>
+              {pill.content}
+            </Button>
+          )}
+        </div>
+      )}
       {opened?.kind === "expense" && (
         <PersonalExpenseDetails
           record={opened.record}

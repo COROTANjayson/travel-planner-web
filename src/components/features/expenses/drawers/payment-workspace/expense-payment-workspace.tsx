@@ -18,7 +18,7 @@ import {
   BookingLine,
   PaymentListScreen,
 } from "@/components/features/expenses/drawers/payment-workspace/payment-list-screen";
-import { rowTitle } from "@/components/features/expenses/card-row";
+import { drawerHeading } from "@/components/features/expenses/card-row";
 import { TripDialog } from "@/components/shared/trip-dialog";
 import { TripError } from "@/components/shared/trip-states";
 
@@ -152,7 +152,7 @@ export function ExpensePaymentWorkspace(
             name={name}
             canReserve={canReserve}
             setScreen={openScreen}
-            heading={details && <h3 className={rowTitle}>Who’s in</h3>}
+            heading={details && <h3 className={drawerHeading}>Who’s in</h3>}
             showBooking={!details}
             payable={
               details &&

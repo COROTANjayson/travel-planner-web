@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
@@ -10,8 +10,10 @@ import { GroupExpenses } from "@/components/features/expenses/group-expenses";
 import {
   ExpensesHeading,
   type ExpenseMode,
+  type ModeFigures,
 } from "@/components/features/expenses/mode-switch";
 import { PersonalExpenses } from "@/components/features/expenses/personal-expenses";
+import { TripFund } from "@/components/features/expenses/trip-fund";
 import {
   useFinance,
   type Context,
@@ -21,19 +23,30 @@ import { Button } from "@/components/ui/button";
 import { ApiError, useApi } from "@/lib/api";
 import {
   groupFilters,
+  groupTotals,
   personalFilters,
+  personalRows,
+  personalSummary,
   type GroupFilter,
   type PersonalFilter,
 } from "@/lib/expense-views";
 import { allActivities, allActivitiesKey } from "@/lib/itinerary";
+import { moneyIn } from "@/lib/money";
 import {
   personalExpensesKey,
   usePersonalExpensesApi,
 } from "@/lib/personal-expenses";
+import { fundLeft, useTripFund } from "@/lib/trip-fund";
 
-/** The trip Expenses page: Group (shared) and Personal (private) modes. */
-export function Expenses(props: Context & { active: boolean }) {
-  const { trip, active, participants, current, onFailure } = props;
+/** The trip Expenses page: Group (shared), Personal (private) and Trip fund modes. */
+export function Expenses(
+  props: Context & {
+    active: boolean;
+    /** The page title, with the trip name and dates. */
+    title?: ReactNode;
+  },
+) {
+  const { trip, active, title, participants, current, onFailure } = props;
   const context = { trip, participants, current, onFailure };
   const { api, ledger, currencies } = useFinance(props, active);
   const personalApi = usePersonalExpensesApi(trip.id, onFailure);
@@ -43,6 +56,7 @@ export function Expenses(props: Context & { active: boolean }) {
     enabled: active,
     retry: false,
   });
+  const fund = useTripFund(trip.id, active);
   const read = useApi();
   const activities = useQuery({
     queryKey: allActivitiesKey(trip.id),
@@ -63,8 +77,9 @@ export function Expenses(props: Context & { active: boolean }) {
   // Mode and filter live in the URL, so returning from Prep or an itinerary
   // page, or reloading, shows the same list.
   const params = useSearchParams();
+  const wanted = params.get("mode");
   const mode: ExpenseMode =
-    params.get("mode") === "personal" ? "personal" : "group";
+    wanted === "personal" || wanted === "fund" ? wanted : "group";
   const filter = params.get("filter") ?? "";
   function show(nextMode: ExpenseMode, nextFilter: string, expenseID?: number) {
     const next = new URLSearchParams(params);
@@ -90,18 +105,64 @@ export function Expenses(props: Context & { active: boolean }) {
     currencies.isPending ||
     (group
       ? ledger.isPending
-      : personal.isPending || (ledger.isPending && !ledger.error));
+      : mode === "fund"
+        ? ledger.isPending || fund.isPending
+        : personal.isPending || (ledger.isPending && !ledger.error));
   const ready = group
     ? ledger.data && currencyList
-    : currencyList && (personal.data || ledger.data);
+    : mode === "fund"
+      ? ledger.data && currencyList && fund.data
+      : currencyList && (personal.data || ledger.data);
+  const money = moneyIn(currencyList ?? []);
+  const me = current?.user_id ?? 0;
+  // Currencies are never combined: "₱8,800 + JPY 500 to pay".
+  const figure = (
+    parts: { amount: bigint; currency: string }[],
+    of: string,
+  ) => {
+    const some = parts.filter((p) => p.amount > 0n);
+    return some.length
+      ? `${some.map((p) => money(p.amount, p.currency)).join(" + ")} ${of}`
+      : money(0n, trip.currency);
+  };
+  const figures: ModeFigures = {};
+  if (currencyList && ledger.data)
+    figures.group = figure(
+      groupTotals(ledger.data, me).map((t) => ({
+        amount: t.balance,
+        currency: t.currency,
+      })),
+      "to pay",
+    );
+  if (currencyList && personal.data && ledger.data)
+    figures.personal = figure(
+      personalSummary(
+        personalRows(personal.data, ledger.data, me),
+        ledger.data,
+        me,
+      ).map((t) => ({ amount: t.total, currency: t.currency })),
+      "total",
+    );
+  if (currencyList && fund.data)
+    figures.fund = figure(
+      [{ amount: fundLeft(fund.data), currency: fund.data.currency }],
+      "left",
+    );
+  const heading = { headingRef, onModeChange: changeMode, title, figures };
   // A failed half is reported next to the half that loaded.
   const errors = [
     ledger.error && {
       key: "ledger",
-      title: group ? undefined : "Money you lent couldn’t load",
+      title: mode === "personal" ? "Money you lent couldn’t load" : undefined,
       query: ledger,
     },
-    !group &&
+    mode === "fund" &&
+      fund.error && {
+        key: "fund",
+        title: "The trip fund couldn’t load",
+        query: fund,
+      },
+    mode === "personal" &&
       personal.error && {
         key: "personal",
         title: "Your personal expenses couldn’t load",
@@ -112,11 +173,12 @@ export function Expenses(props: Context & { active: boolean }) {
       title: undefined,
       query: currencies,
     },
-    activities.error && {
-      key: "activities",
-      title: "Activities couldn’t load",
-      query: activities,
-    },
+    mode !== "fund" &&
+      activities.error && {
+        key: "activities",
+        title: "Activities couldn’t load",
+        query: activities,
+      },
   ].filter((e) => !!e);
   const errorList = errors.map((e) => (
     <TripError
@@ -132,20 +194,13 @@ export function Expenses(props: Context & { active: boolean }) {
       className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6"
       aria-labelledby="trip-expenses-heading"
     >
-      {!ready && (
-        <ExpensesHeading
-          headingRef={headingRef}
-          mode={mode}
-          onModeChange={changeMode}
-        />
-      )}
+      {!ready && <ExpensesHeading {...heading} mode={mode} />}
       {!ready && errorList}
       {!ready && loading && <ExpenseListLoading label="Loading expenses…" />}
       {group && ledger.data && currencyList && (
         <GroupExpenses
           {...context}
-          headingRef={headingRef}
-          onModeChange={changeMode}
+          {...heading}
           errors={errorList}
           ledger={ledger.data}
           activities={activities.data ?? []}
@@ -161,11 +216,10 @@ export function Expenses(props: Context & { active: boolean }) {
           onCloseExpense={() => show("group", filter || "all")}
         />
       )}
-      {!group && ready && currencyList && (
+      {mode === "personal" && ready && currencyList && (
         <PersonalExpenses
           {...context}
-          headingRef={headingRef}
-          onModeChange={changeMode}
+          {...heading}
           errors={errorList}
           expenses={personal.data}
           ledger={ledger.data}
@@ -183,7 +237,17 @@ export function Expenses(props: Context & { active: boolean }) {
           onOpenShared={(id) => show("group", "all", id)}
         />
       )}
-      {ledger.data && currencyList && (
+      {mode === "fund" && ledger.data && currencyList && fund.data && (
+        <TripFund
+          {...context}
+          {...heading}
+          errors={errorList}
+          fund={fund.data}
+          ledger={ledger.data}
+          currencies={currencyList}
+        />
+      )}
+      {mode !== "fund" && ledger.data && currencyList && (
         <Button
           ref={historyTrigger}
           variant="ghost"

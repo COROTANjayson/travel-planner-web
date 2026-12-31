@@ -15,6 +15,7 @@ export function RepaymentConfirmation({
   setAmount,
   remaining,
   error,
+  wide = false,
 }: {
   debt: Debt;
   person: string;
@@ -23,14 +24,20 @@ export function RepaymentConfirmation({
   setAmount: (value: string) => void;
   remaining: bigint | null;
   error: string;
+  /** Fill the Expenses page drawer, without the person icon. */
+  wide?: boolean;
 }) {
   const money = (value: string) => expenseMoney(value, currency);
   return (
-    <div className="repayment-confirmation mx-auto max-w-lg space-y-6">
+    <div
+      className={`repayment-confirmation space-y-6${wide ? "" : " mx-auto max-w-lg"}`}
+    >
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
-          <UserIcon className="size-5" aria-hidden="true" />
-        </span>
+        {!wide && (
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+            <UserIcon className="size-5" aria-hidden="true" />
+          </span>
+        )}
         <div className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
           <div>
             <p className="text-xs leading-5 text-muted-foreground">From</p>
@@ -61,11 +68,17 @@ export function RepaymentConfirmation({
             </p>
             <p
               id="repayment-balance"
-              className="mt-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm leading-6"
+              className={
+                wide
+                  ? "flex flex-wrap justify-center gap-x-1 leading-6"
+                  : "mt-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm leading-6"
+              }
               role="status"
             >
               <span>Left to receive:</span>
-              <strong className="text-lg font-semibold tabular-nums">
+              <strong
+                className={`tabular-nums ${wide ? "font-normal" : "text-lg font-semibold"}`}
+              >
                 {money(
                   remaining !== null && remaining >= 0n
                     ? String(remaining)

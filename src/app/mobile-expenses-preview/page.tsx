@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { allActivitiesKey, type Activity } from "@/lib/itinerary";
 import type { ActivityLedger } from "@/lib/expenses";
 import { personalExpensesKey } from "@/lib/personal-expenses";
+import { tripFundKey, type TripFund } from "@/lib/trip-fund";
 import type { Trip } from "@/lib/trips";
 import type { Participant } from "@/lib/memberships";
 const trip: Trip = {
@@ -136,6 +137,25 @@ const ledger: ActivityLedger = {
     },
   ],
 };
+const fund: TripFund = {
+  currency: "PHP",
+  holder_user_id: 1,
+  people,
+  contributions: [
+    {
+      id: 1,
+      member_user_id: 2,
+      holder_user_id: 1,
+      currency: "PHP",
+      amount_minor: "310000",
+      used_minor: "0",
+      returned_minor: "0",
+      given_on: "2026-10-20",
+      expense_ids: [],
+      version: 1,
+    },
+  ],
+};
 export default function Preview() {
   const [client] = useState(() => {
     const q = new QueryClient({
@@ -151,6 +171,7 @@ export default function Preview() {
     q.setQueryData(["expense-currencies"], [{ code: "PHP", decimals: 2 }]);
     q.setQueryData(allActivitiesKey(trip.id), activities);
     q.setQueryData(personalExpensesKey(trip.id), []);
+    q.setQueryData(tripFundKey(trip.id), fund);
     return q;
   });
   return (

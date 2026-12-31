@@ -16,6 +16,7 @@ export function ExpenseSelect({
   onChange,
   disabled,
   required,
+  placeholder,
 }: {
   id: string;
   label: string;
@@ -24,6 +25,7 @@ export function ExpenseSelect({
   onChange: (value: string) => void;
   disabled?: boolean;
   required?: boolean;
+  placeholder?: string;
 }) {
   return (
     <div className="min-w-0 space-y-2">
@@ -39,7 +41,8 @@ export function ExpenseSelect({
       >
         <SelectTrigger id={id} className="w-full">
           <SelectValue>
-            {options.find((option) => option.value === value)?.label}
+            {options.find((option) => option.value === value)?.label ??
+              placeholder}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

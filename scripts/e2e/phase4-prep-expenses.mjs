@@ -89,7 +89,10 @@ async function addTask(page, t) {
 }
 
 async function addExpense(page, e) {
-  await page.getByRole("button", { name: "Add payment" }).first().click();
+  await page
+    .getByRole("button", { name: /^Add (group )?expense$/ })
+    .first()
+    .click();
   const d = page.getByRole("dialog", { name: "Add group expense" });
   await d.getByRole("combobox", { name: /Activity/ }).fill(e.activity);
   await page
@@ -111,9 +114,7 @@ async function addExpense(page, e) {
     "₱" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   const want = e.perPerson
     ? `${peso(Number(e.price) * 3)} total · 3 people`
-    : Number(e.price) % 3 === 0
-      ? `${peso(Number(e.price) / 3)} each · 3 people`
-      : `${peso(Number(e.price))} total · custom split · 3 people`; // known: uneven centavo split is labelled "custom"
+    : `${peso(Number(e.price) / 3)} each · 3 people`;
   if (share !== want) throw new Error(`share text "${share}", want "${want}"`);
   if (e.payer) {
     await d.getByRole("button", { name: /^Who’s paying/ }).click();
