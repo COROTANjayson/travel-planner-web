@@ -1,6 +1,6 @@
 "use client";
 
-import type { TZDate } from "react-day-picker";
+import { TZDate } from "react-day-picker";
 import { CalendarDotsIcon } from "@phosphor-icons/react";
 import type { LocalDraft } from "@/components/shared/date-time-field";
 import { TripDialog } from "@/components/shared/trip-dialog";
@@ -19,6 +19,12 @@ import {
 
 const dateKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+const monthOf = (date: string | undefined, zone: string) => {
+  if (!date) return undefined;
+  const [year, month] = date.split("-").map(Number);
+  return new TZDate(year, month - 1, 1, zone);
+};
 
 export function DateTimePickerSheet({
   id,
@@ -84,6 +90,9 @@ export function DateTimePickerSheet({
           selected={selected}
           defaultMonth={selected}
           captionLayout="dropdown"
+          // Without these the dropdowns end at this year, hiding later trips.
+          startMonth={monthOf(minDate, zone)}
+          endMonth={monthOf(maxDate, zone)}
           disabled={(day) =>
             (minDate !== undefined && dateKey(day) < minDate) ||
             (maxDate !== undefined && dateKey(day) > maxDate)

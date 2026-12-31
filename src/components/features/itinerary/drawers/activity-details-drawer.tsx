@@ -36,6 +36,7 @@ export function ActivityDetailsDrawer({
   onDismissRequest,
   finalFocus,
   expenseView,
+  planning,
   navigateExpenses,
   detailActivity,
   editedActivity,
@@ -60,6 +61,8 @@ export function ActivityDetailsDrawer({
   onOpenChange: (open: boolean) => void;
   onDismissRequest?: () => boolean;
   finalFocus: ComponentProps<typeof TripDialog>["finalFocus"];
+  /** Opened from the Edit plan board. */
+  planning: boolean;
   expenseView: ActivityExpenseView;
   navigateExpenses: (next: ActivityExpenseView) => void;
   detailActivity?: Activity | null;
@@ -88,7 +91,9 @@ export function ActivityDetailsDrawer({
       backCloses={false}
       backLabel={
         expenseView === "overview"
-          ? "Back to itinerary"
+          ? planning
+            ? "Back to plan"
+            : "Back to itinerary"
           : expenseView === "loans"
             ? "Back to expenses"
             : "Back to activity"

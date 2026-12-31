@@ -298,11 +298,11 @@ It signs in to the running app with the Auth0 test accounts in `account.md`
 (next to this repository; `E2E_ACCOUNTS` overrides it), builds a sample
 5-day Siargao trip with two invited people, prep tasks and expenses, then
 checks invitations, roles, prep, expense totals, repayments, personal expenses,
-templates, the "People you’ve travelled with" list, mobile People and the optional
-steps after Create trip. Every
+templates, the "People you’ve travelled with" list, mobile People, the optional
+steps after Create trip and the Edit plan board. Every
 phase skips sample data that already exists, so it can be re-run; each run
-removes and re-invites the sample member once, and the last phase deletes the trips
-it makes. It needs the API running
+removes and re-invites the sample member once, and the setup and Edit plan phases delete
+the trips and activities they make. It needs the API running
 (`E2E_API=http://127.0.0.1:8081` reroutes `/api` to another API) and the
 bundled Chromium. Screenshots and snapshots go to the Git-ignored
 `.scratch/e2e/`. Run one phase with `node scripts/e2e/phase<N>-*.mjs`.

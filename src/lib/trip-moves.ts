@@ -217,3 +217,49 @@ export function suggestMoves(
   }
   return suggestions;
 }
+
+/**
+ * Where an activity lands when dropped before `others[index]` on `date` (the
+ * day's other activities, in start order). Its own clock time if that gap fits
+ * it, else right after the one above, or ending as the first one starts. The
+ * length never changes. Other activities happen during a stay, so only a
+ * stay's start counts. Null when that leaves the day or the trip's times.
+ */
+export function dropTime(
+  moved: Interval,
+  date: string,
+  others: Interval[],
+  index: number,
+  trip: TripWindow & { time_zone: string },
+): Interval | null {
+  const zone = trip.time_zone;
+  const length = ms(moved.ends_at) - ms(moved.starts_at);
+  const needed = isStay(moved, zone) ? 0 : length;
+  const floor = Math.max(
+    ...others
+      .slice(0, index)
+      .map((a) => ms(isStay(a, zone) ? a.starts_at : a.ends_at)),
+  );
+  const ceiling =
+    index < others.length ? ms(others[index].starts_at) : Infinity;
+  const clock = instantToLocal(moved.starts_at, zone).value.split("T")[1];
+  // Its own day keeps the exact instant, so a repeated clock hour can't shift it.
+  const own =
+    localDate(moved.starts_at, zone) === date
+      ? moved.starts_at
+      : inspectLocalTime(`${date}T${clock}`, zone).choices[0]?.instant;
+  const start =
+    own && ms(own) >= floor && ms(own) + needed <= ceiling
+      ? ms(own)
+      : index > 0
+        ? floor
+        : ceiling - needed;
+  if (!Number.isFinite(start)) return null;
+  const slot = {
+    starts_at: new Date(start).toISOString(),
+    ends_at: new Date(start + length).toISOString(),
+  };
+  return localDate(slot.starts_at, zone) === date && fitsTrip(slot, trip, zone)
+    ? slot
+    : null;
+}

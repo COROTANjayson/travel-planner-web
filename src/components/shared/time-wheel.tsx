@@ -76,7 +76,8 @@ export function TimeWheel({
     <div
       role="group"
       aria-label="Time"
-      className="rounded-xl border border-border bg-card p-3"
+      // Wider than a narrow time field, so "00" and "AM" are never cut off.
+      className="min-w-64 rounded-xl border border-border bg-card p-3"
     >
       <WheelPickerWrapper className="gap-6">
         <WheelPicker

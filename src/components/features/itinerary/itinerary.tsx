@@ -18,7 +18,7 @@ import {
 } from "@/lib/itinerary";
 import { usePrepApi } from "@/lib/prep";
 import { toast } from "sonner";
-import { plural } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 import {
   boundary,
   fullDateLabel,
@@ -27,7 +27,8 @@ import {
   runsOnDate,
 } from "@/lib/activity-time";
 import type { Participant } from "@/lib/memberships";
-import { type Trip } from "@/lib/trips";
+import { tripDays } from "@/lib/trip-moves";
+import { formatTripDates, type Trip } from "@/lib/trips";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ActivityTimeline } from "@/components/features/itinerary/activity-timeline";
 import { DayRail } from "@/components/features/itinerary/day-rail";
+import { PlanBoard } from "@/components/features/itinerary/plan-board";
 import { DayTools } from "@/components/features/itinerary/day-tools";
 import { ActivityForm } from "@/components/features/itinerary/activity-form/activity-form";
 import { DayConflictsDialog } from "@/components/features/itinerary/dialogs/day-conflicts-dialog";
@@ -48,6 +50,12 @@ import { DayOptionsDialog } from "@/components/features/itinerary/dialogs/day-op
 import { DeleteActivityDialog } from "@/components/features/itinerary/dialogs/delete-activity-dialog";
 import { ActivityDetailsDrawer } from "@/components/features/itinerary/drawers/activity-details-drawer";
 import { AddActivityDrawer } from "@/components/features/itinerary/drawers/add-activity-drawer";
+import {
+  currentPhase,
+  tripTones,
+  zoneLabel,
+} from "@/components/features/trips/trip-phase";
+import { TripScene } from "@/components/features/trips/trip-scene";
 import { TripError } from "@/components/shared/trip-states";
 import { TripPagesMenu } from "@/components/features/itinerary/trip-pages-menu";
 
@@ -81,6 +89,7 @@ export function Itinerary({
   const router = useRouter();
   const params = useSearchParams();
   const requestedActivity = Number(params.get("activity")) || null;
+  const planning = canEdit && params.get("view") === "plan";
   const api = useItineraryApi(trip.id, onFailure);
   const prepApi = usePrepApi(trip.id, onFailure);
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -169,7 +178,13 @@ export function Itinerary({
       : selectedDate > trip.end_date
         ? trip.end_date
         : selectedDate;
-  const dates = visibleDates(trip.start_date, trip.end_date, selected);
+  const dates = planning
+    ? tripDays(trip)
+    : visibleDates(trip.start_date, trip.end_date, selected);
+  const showPlan = (open: boolean) =>
+    router.push(`/trips/${trip.id}${open ? "?view=plan" : ""}`, {
+      scroll: false,
+    });
   useEffect(() => {
     const rail = dayRail.current;
     const current = rail?.querySelector<HTMLElement>('[aria-current="date"]');
@@ -322,6 +337,7 @@ export function Itinerary({
       dayConflictCount={dayConflicts.length}
       dayToolTriggerRef={dayToolTrigger}
       dayOptionsTriggerRef={dayOptionsTrigger}
+      onEditPlan={canEdit ? () => showPlan(true) : undefined}
     />
   );
   const dayToolDialogs = (
@@ -446,7 +462,8 @@ export function Itinerary({
             setEditing(null);
             setSelected(localDate(payload.starts_at, trip.time_zone));
             if (saved !== true) {
-              setViewing(saved.id);
+              // On the plan the new card shows in its day, ready to add the next one.
+              if (!planning) setViewing(saved.id);
               await addPrepTasks(saved.id, prepTasks, requestKey);
             } else if (editedActivity) setViewing(editedActivity.id);
             if (editedActivity) focusSection();
@@ -685,70 +702,125 @@ export function Itinerary({
       </AlertDialog>
       <section
         aria-labelledby="itinerary-heading"
-        className="itinerary-workspace min-w-0 max-md:flex max-md:flex-col max-md:gap-4 lg:[&]:[display:grid] lg:[&]:[grid-template-columns:10rem_minmax(0,_1fr)] lg:[&]:[gap:1.75rem] lg:[&]:[align-items:start]"
+        className={cn(
+          "itinerary-workspace min-w-0",
+          !planning &&
+            "max-md:flex max-md:flex-col max-md:gap-4 lg:[&]:[display:grid] lg:[&]:[grid-template-columns:10rem_minmax(0,_1fr)] lg:[&]:[gap:1.75rem] lg:[&]:[align-items:start]",
+        )}
       >
-        <DayRail
-          trip={trip}
-          dates={dates}
-          selected={selected}
-          today={today}
-          setSelected={setSelected}
-          activitiesQuery={activities}
-          dayRail={dayRail}
-        />
+        {!planning && (
+          <DayRail
+            trip={trip}
+            dates={dates}
+            selected={selected}
+            today={today}
+            setSelected={setSelected}
+            activitiesQuery={activities}
+            dayRail={dayRail}
+          />
+        )}
         <div className="itinerary-agenda [min-width:0] [display:flex] [flex-direction:column] [gap:1rem]">
-          <div className="itinerary-toolbar [background:var(--background)] flex flex-wrap items-center justify-between gap-2 md:[&_>_[data-slot='button']]:[min-height:2.75rem]">
-            <h2 id="itinerary-heading" className="sr-only">
-              Daily itinerary
-            </h2>
-            <div className="itinerary-day-heading [flex:1] [min-width:0] md:[&]:[flex:1_1_14rem]">
-              <h3
-                id={`day-${selected}-heading`}
-                ref={selectedHeading}
-                tabIndex={-1}
-                className="day-summary text-lg leading-[1.625rem] font-semibold md:text-xl md:leading-7 outline-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <time dateTime={selected}>{fullDateLabel(selected)}</time>
-              </h3>
-              <p
-                role="status"
-                aria-live="polite"
-                className="itinerary-day-meta text-xs leading-4 [color:var(--muted-foreground)] [margin-top:0.25rem]"
-              >
-                Day {dayNumber} of {dayCount} ·{" "}
-                {activities.isPending
-                  ? "Loading activities…"
-                  : activities.isError || missing
-                    ? "Activities unavailable"
-                    : `${selectedActivities.length} ${selectedActivities.length === 1 ? "activity" : "activities"} planned`}
-              </p>
-            </div>
-            <div className="itinerary-day-summary [display:flex] [flex-direction:column] [gap:0.25rem] [&_nav_[data-slot='button']]:[color:var(--muted-foreground)] [&_nav_[data-slot='button']:hover]:[color:var(--foreground)] [&_nav_[data-slot='button']_>_svg]:[display:none] [&_nav_.day-tool-overlaps[data-slot='button']]:[color:#625333] max-md:[&]:[display:none] md:[&]:[flex-direction:row] md:[&]:[align-items:center] md:[&]:[justify-content:flex-end] md:[&]:[gap:0.75rem]">
-              <div className="hidden md:block">{dayTools}</div>
-            </div>
-            <div className="md:hidden">
-              <DayOptionsDialog
-                dayOptionsOpen={dayOptionsOpen}
-                setDayOptionsOpen={setDayOptionsOpen}
-                mapOpen={mapOpen}
-                conflictsOpen={conflictsOpen}
-                dayOptionsTrigger={dayOptionsTrigger}
-                dayTools={dayTools}
+          {planning ? (
+            <div
+              className={cn(
+                "flex items-center gap-3 md:relative md:isolate md:mt-2 md:overflow-hidden md:rounded-2xl md:px-6 md:py-4",
+                tripTones[currentPhase(trip).phase].card,
+                "max-md:bg-transparent",
+              )}
+            >
+              <TripScene
+                phase={currentPhase(trip).phase}
+                className="absolute right-0 -bottom-3 -z-10 w-[34rem] max-md:hidden"
               />
-            </div>
-            {canEdit && !missing && activities.isSuccess && (
+              {/* The trip's name comes first for screen readers; phones show it in the bar above. */}
+              <div className="flex min-w-0 flex-1 flex-col-reverse gap-0.5">
+                <p className="text-xs leading-4 text-muted-foreground md:hidden">
+                  Hold and drag to move. Tap to edit.
+                </p>
+                <div className="flex min-w-0 gap-1 text-[0.8125rem] leading-5 max-md:sr-only">
+                  <h1 className="truncate">{trip.name}</h1>
+                  <p className="shrink-0">
+                    · {formatTripDates(trip.start_date, trip.end_date)} ·{" "}
+                    {zoneLabel(trip.time_zone)}
+                    <span className="max-xl:hidden">
+                      {" "}
+                      · Drag to move, click to edit
+                    </span>
+                  </p>
+                </div>
+                <h2
+                  id="itinerary-heading"
+                  ref={selectedHeading}
+                  tabIndex={-1}
+                  className="text-lg leading-[1.625rem] font-semibold outline-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-ring md:text-xl md:leading-7"
+                >
+                  Edit plan
+                </h2>
+              </div>
               <Button
                 type="button"
-                size="lg"
-                className="hidden md:inline-flex"
-                disabled={api.pending || editing !== null}
-                onClick={(event) => addActivity(selected, event.currentTarget)}
+                variant="outline"
+                onClick={() => showPlan(false)}
               >
-                <PlusIcon aria-hidden="true" />
-                Add activity
+                Done
               </Button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="itinerary-toolbar [background:var(--background)] flex flex-wrap items-center justify-between gap-2 md:[&_>_[data-slot='button']]:[min-height:2.75rem]">
+              <h2 id="itinerary-heading" className="sr-only">
+                Daily itinerary
+              </h2>
+              <div className="itinerary-day-heading [flex:1] [min-width:0] md:[&]:[flex:1_1_14rem]">
+                <h3
+                  id={`day-${selected}-heading`}
+                  ref={selectedHeading}
+                  tabIndex={-1}
+                  className="day-summary text-lg leading-[1.625rem] font-semibold md:text-xl md:leading-7 outline-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <time dateTime={selected}>{fullDateLabel(selected)}</time>
+                </h3>
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="itinerary-day-meta text-xs leading-4 [color:var(--muted-foreground)] [margin-top:0.25rem]"
+                >
+                  Day {dayNumber} of {dayCount} ·{" "}
+                  {activities.isPending
+                    ? "Loading activities…"
+                    : activities.isError || missing
+                      ? "Activities unavailable"
+                      : `${selectedActivities.length} ${selectedActivities.length === 1 ? "activity" : "activities"} planned`}
+                </p>
+              </div>
+              <div className="itinerary-day-summary [display:flex] [flex-direction:column] [gap:0.25rem] [&_nav_[data-slot='button']]:[color:var(--muted-foreground)] [&_nav_[data-slot='button']:hover]:[color:var(--foreground)] [&_nav_[data-slot='button']_>_svg]:[display:none] [&_nav_.day-tool-overlaps[data-slot='button']]:[color:#625333] max-md:[&]:[display:none] md:[&]:[flex-direction:row] md:[&]:[align-items:center] md:[&]:[justify-content:flex-end] md:[&]:[gap:0.75rem]">
+                <div className="hidden md:block">{dayTools}</div>
+              </div>
+              <div className="md:hidden">
+                <DayOptionsDialog
+                  dayOptionsOpen={dayOptionsOpen}
+                  setDayOptionsOpen={setDayOptionsOpen}
+                  mapOpen={mapOpen}
+                  conflictsOpen={conflictsOpen}
+                  dayOptionsTrigger={dayOptionsTrigger}
+                  dayTools={dayTools}
+                />
+              </div>
+              {canEdit && !missing && activities.isSuccess && (
+                <Button
+                  type="button"
+                  size="lg"
+                  className="hidden md:inline-flex"
+                  disabled={api.pending || editing !== null}
+                  onClick={(event) =>
+                    addActivity(selected, event.currentTarget)
+                  }
+                >
+                  <PlusIcon aria-hidden="true" />
+                  Add activity
+                </Button>
+              )}
+            </div>
+          )}
           {dayToolDialogs}
           {api.error && !editing && !deleting && (
             <TripError error={api.error} />
@@ -756,6 +828,7 @@ export function Itinerary({
           <AddActivityDrawer
             open={!!editing && !editedActivity && canEdit}
             date={newDate ?? selected}
+            planning={planning}
             busy={api.pending}
             titleInput={titleInput}
             finalFocus={() => returnFocus(editTrigger.current)}
@@ -780,6 +853,19 @@ export function Itinerary({
                 error={activities.error}
                 retry={() => void activities.refetch()}
                 pending={activities.isFetching}
+              />
+            ) : planning ? (
+              <PlanBoard
+                trip={trip}
+                activities={activities.data ?? []}
+                selected={selected}
+                today={today}
+                api={api}
+                addActivity={addActivity}
+                adding={editing !== null}
+                viewing={viewing}
+                setViewing={setViewing}
+                detailTriggerRef={detailTrigger}
               />
             ) : (
               <>
@@ -811,22 +897,27 @@ export function Itinerary({
               </>
             ))}
           {/* Phones: Expenses and Prep unfold from a button above Add activity. */}
-          <div className="itinerary-fab-stack fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] pointer-events-none z-30 grid justify-items-end gap-3 md:hidden">
-            <TripPagesMenu tripID={trip.id} />
-            {canEdit && !missing && activities.isSuccess && (
-              <Button
-                size="lg"
-                className="pointer-events-auto"
-                disabled={api.pending || editing !== null}
-                onClick={(event) => addActivity(selected, event.currentTarget)}
-              >
-                <PlusIcon aria-hidden="true" />
-                Add activity
-              </Button>
-            )}
-          </div>
+          {!planning && (
+            <div className="itinerary-fab-stack fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] pointer-events-none z-30 grid justify-items-end gap-3 md:hidden">
+              <TripPagesMenu tripID={trip.id} />
+              {canEdit && !missing && activities.isSuccess && (
+                <Button
+                  size="lg"
+                  className="pointer-events-auto"
+                  disabled={api.pending || editing !== null}
+                  onClick={(event) =>
+                    addActivity(selected, event.currentTarget)
+                  }
+                >
+                  <PlusIcon aria-hidden="true" />
+                  Add activity
+                </Button>
+              )}
+            </div>
+          )}
           <ActivityDetailsDrawer
             trip={trip}
+            planning={planning}
             participants={participants}
             current={current}
             canEdit={canEdit}
