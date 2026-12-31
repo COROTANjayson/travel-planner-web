@@ -5,6 +5,7 @@ import {
   CalendarCheckIcon,
   CalendarDotsIcon,
   MapPinIcon,
+  PencilSimpleIcon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { dateLabel } from "@/lib/activity-time";
@@ -23,6 +24,7 @@ export function DayTools({
   dayConflictCount,
   dayToolTriggerRef,
   dayOptionsTriggerRef,
+  onEditPlan,
 }: {
   trip: Trip;
   selected: string;
@@ -36,6 +38,8 @@ export function DayTools({
   dayConflictCount: number;
   dayToolTriggerRef: RefObject<HTMLButtonElement | null>;
   dayOptionsTriggerRef: RefObject<HTMLButtonElement | null>;
+  /** Editors and owners only. */
+  onEditPlan?: () => void;
 }) {
   return (
     <nav
@@ -89,6 +93,19 @@ export function DayTools({
           <span className="rounded-full px-2 py-0.5 text-xs">
             {conflictsFailed ? "Unavailable" : dayConflictCount}
           </span>
+        </Button>
+      )}
+      {onEditPlan && (
+        <Button
+          variant="ghost"
+          className="min-h-11 px-2"
+          onClick={() => {
+            setDayOptionsOpen(false);
+            onEditPlan();
+          }}
+        >
+          <PencilSimpleIcon aria-hidden="true" />
+          Edit plan
         </Button>
       )}
     </nav>

@@ -52,6 +52,102 @@ const time = load("src/lib/activity-time.ts");
     false,
   );
 }
+// The date picker reaches the whole trip, whatever year it is now.
+{
+  let calendar;
+  const { DateTimePickerSheet } = load(
+    "src/components/shared/date-time-picker-sheet.tsx",
+    {
+      "@/components/shared/trip-dialog": {
+        TripDialog: ({ children }) => children,
+      },
+      "@/components/ui/calendar": {
+        Calendar: (props) => {
+          calendar = props;
+          return null;
+        },
+      },
+      "@/components/ui/button": { Button: "button" },
+    },
+  );
+  renderToStaticMarkup(
+    React.createElement(DateTimePickerSheet, {
+      id: "start",
+      label: "Start",
+      zone: "Asia/Manila",
+      draft: { value: "2098-12-30T09:00", occurrence: "" },
+      minDate: "2098-12-30",
+      maxDate: "2099-01-03",
+      date: "2098-12-30",
+      time: "09:00",
+      split: true,
+      open: true,
+      inspected: { choices: [] },
+    }),
+  );
+  const month = (day) => [day.getFullYear(), day.getMonth() + 1].join("-");
+  assert.equal(month(calendar.startMonth), "2098-12");
+  assert.equal(month(calendar.endMonth), "2099-1");
+}
+// Edit plan drops. Manila is UTC+8: 9:00 AM is 01:00Z.
+{
+  const { dropTime } = load("src/lib/trip-moves.ts");
+  const trip = {
+    start_date: "2026-11-12",
+    end_date: "2026-11-14",
+    time_zone: "Asia/Manila",
+  };
+  const at = (day, from, to) => ({
+    starts_at: `2026-11-${day}T${from}:00.000Z`,
+    ends_at: `2026-11-${day}T${to}:00.000Z`,
+  });
+  const moved = at(12, "07:00", "08:00"); // 3–4 PM on the 12th
+  const day = [at(13, "01:00", "03:30"), at(13, "10:30", "12:00")];
+  const drop = (others, index, item = moved, on = trip) =>
+    JSON.parse(JSON.stringify(dropTime(item, "2026-11-13", others, index, on)));
+  assert.deepEqual(drop([], 0), at(13, "07:00", "08:00"), "Empty day");
+  assert.deepEqual(drop(day, 1), at(13, "07:00", "08:00"), "Its time is free");
+  assert.deepEqual(drop(day, 2), at(13, "12:00", "13:00"), "After the last");
+  assert.deepEqual(drop(day, 0), at(13, "00:00", "01:00"), "Before the first");
+  assert.deepEqual(
+    drop([at(13, "01:00", "07:30"), day[1]], 1),
+    at(13, "07:30", "08:30"),
+    "Time taken: right after the one above, same length",
+  );
+  // A hotel from 3 PM on the 13th to 11 AM on the 14th.
+  const hotel = {
+    starts_at: "2026-11-13T07:00:00.000Z",
+    ends_at: "2026-11-14T03:00:00.000Z",
+  };
+  const dinner = at(12, "11:00", "12:00");
+  assert.deepEqual(
+    drop([hotel], 1, dinner),
+    at(13, "11:00", "12:00"),
+    "During a stay",
+  );
+  assert.deepEqual(
+    drop([at(13, "11:00", "12:00")], 0, {
+      starts_at: "2026-11-12T07:00:00.000Z",
+      ends_at: "2026-11-13T03:00:00.000Z",
+    }),
+    hotel,
+    "A stay moved above that day's dinner",
+  );
+  assert.equal(
+    drop([at(13, "01:00", "02:00")], 0, at(12, "02:00", "13:00")),
+    null,
+    "Too long to fit before the first activity that day",
+  );
+  assert.equal(
+    drop([], 0, moved, {
+      ...trip,
+      starts_at: "2026-11-12T00:00:00Z",
+      ends_at: "2026-11-13T07:30:00Z",
+    }),
+    null,
+    "Past the trip's exact end",
+  );
+}
 assert.equal(
   time.formatActivityDuration("2026-10-24T02:00:00Z", "2026-10-24T03:30:00Z"),
   "1h 30m",

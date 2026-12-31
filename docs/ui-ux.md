@@ -348,6 +348,25 @@ design.
   Non-blank titles become unassigned one-person tasks on the new activity after
   it saves; if any fail, a toast says the activity was saved without them.
   To-do items are added from the saved activity's To do section.
+- Edit plan (Figma "Edit plan" frames) is `/trips/{id}?view=plan`, for owners and
+  editors; anyone else gets the itinerary. It opens from the day toolbar, or Day
+  options on phones, and Done closes it. It drops the trip banner and tools for one
+  slim band in the trip's phase colour and artwork: Edit plan over the trip's
+  name, dates, zone and a short hint, with Done at the end (phones keep it plain
+  and show the name in the top bar). The board fills
+  the rest of the screen and scrolls inside itself with the day headings pinned.
+  Columns have no box: the day heading sits on the page, and each activity's
+  time and handle sit above its white card. Only the category badge has colour (its icon on phones).
+  Every trip day is a column at least 232px wide; days share the width and scroll
+  sideways only when they don't fit, opening on the itinerary's day. On phones
+  the days stack as flat rows. Each day has its own
+  quiet Add activity (a plus button in the day heading on phones). It opens the
+  same Add activity drawer as the itinerary, headed by that day, and saving stays
+  on the plan. A card opens Activity details. Drag
+  a card, hold and drag on phones, or use its handle with the keyboard. A drop
+  keeps the card's clock time when the gap fits it, else starts right after the
+  card above, or ends as the day's first card starts; its length never changes,
+  and only the start of an overnight stay counts (`dropTime` in `src/lib/trip-moves.ts`). It saves at once and offers Undo.
 - Activity details shows Prep above Expenses (Figma "Activity details"): a
   small muted "Prep" label with an "Add task" link for owners and editors, a
   96px progress bar with "N of M done", and the activity's open tasks as Prep

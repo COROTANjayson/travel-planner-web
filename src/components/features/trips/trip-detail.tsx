@@ -13,6 +13,7 @@ import { Prep } from "@/components/features/prep/prep";
 import { Itinerary } from "@/components/features/itinerary/itinerary";
 import { formatTripDates, type TripInput, useTripsApi } from "@/lib/trips";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeftIcon,
   ListChecksIcon,
@@ -39,8 +40,6 @@ export function TripDetail({
 }) {
   const expenseView = view === "expenses";
   const prepView = view === "prep";
-  const backHref = view ? `/trips/${id}` : "/trips";
-  const backLabel = view ? "Back to itinerary" : "Back to trips";
   const [itineraryDate, setItineraryDate] = useState<string>();
   const api = useTripsApi();
   const queryClient = useQueryClient();
@@ -65,6 +64,16 @@ export function TripDetail({
       ? members.data.find((person) => person.user_id === me.data?.id)
       : undefined;
   const allowed = permissions(current?.role);
+  const params = useSearchParams();
+  // Edit plan drops the trip banner so the board gets the screen. Assumed
+  // allowed while the role loads, so the banner doesn't flash first.
+  const planView =
+    !view &&
+    params.get("view") === "plan" &&
+    (allowed.edit || me.isPending || members.isPending);
+  const compact = !!view || planView;
+  const backHref = compact ? `/trips/${id}` : "/trips";
+  const backLabel = compact ? "Back to itinerary" : "Back to trips";
   const handleFailure = useCallback(
     (error: Error) => {
       if (!(error instanceof ApiError)) return;
@@ -87,7 +96,6 @@ export function TripDetail({
   );
   const [editing, setEditing] = useState(false);
   // "?people=open" comes from the failed-invite message after New trip.
-  const params = useSearchParams();
   const openPeople = params.get("people") === "open";
   const [peopleOpen, setPeopleOpen] = useState(openPeople);
   // The message shows on this page already, so the flag can arrive after mount.
@@ -166,11 +174,11 @@ export function TripDetail({
 
   return (
     <div
-      className={`trip-detail mx-auto flex w-full max-w-6xl flex-col ${view ? "gap-3" : "trip-itinerary gap-4 lg:gap-6"}`}
+      className={`trip-detail mx-auto flex w-full ${planView ? "" : "max-w-6xl"} flex-col ${compact ? "gap-3" : "trip-itinerary gap-4 lg:gap-6"}`}
     >
       {/* The itinerary has no title bar on mobile: its controls float over the full-bleed hero. */}
       <div
-        className={`${view ? "mobile-trip-header fixed min-h-[var(--app-top)] border-b bg-background pr-[max(0.75rem,env(safe-area-inset-right,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))]" : "trip-hero-controls absolute justify-between pr-[max(0.375rem,env(safe-area-inset-right,0px))] pl-[max(0.375rem,env(safe-area-inset-left,0px))]"} inset-x-0 top-0 z-40 flex items-center gap-2 pt-[env(safe-area-inset-top,0px)] md:hidden`}
+        className={`${compact ? "mobile-trip-header fixed min-h-[var(--app-top)] border-b bg-background pr-[max(0.75rem,env(safe-area-inset-right,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))]" : "trip-hero-controls absolute justify-between pr-[max(0.375rem,env(safe-area-inset-right,0px))] pl-[max(0.375rem,env(safe-area-inset-left,0px))]"} inset-x-0 top-0 z-40 flex items-center gap-2 pt-[env(safe-area-inset-top,0px)] md:hidden`}
       >
         <Button
           variant="ghost"
@@ -182,18 +190,22 @@ export function TripDetail({
         >
           <ArrowLeftIcon
             aria-hidden="true"
-            className={view ? undefined : "size-5"}
+            className={compact ? undefined : "size-5"}
           />
         </Button>
-        {view && (
+        {compact && (
           <p className="min-w-0 flex-1 truncate text-sm font-medium">
-            {expenseView ? "Expenses" : `Trip ${view}`}
+            {expenseView
+              ? "Expenses"
+              : planView
+                ? trip.data.name
+                : `Trip ${view}`}
           </p>
         )}
         <TripOptionsDialog
           tripID={id}
           tripName={trip.data.name}
-          itineraryStyle={!view}
+          itineraryStyle={!compact}
           memberCount={members.data?.length}
           canEdit={allowed.edit}
           menuOpen={menuOpen}
@@ -221,7 +233,14 @@ export function TripDetail({
           pending={me.isFetching}
         />
       )}
-      <header className="planning-header flex flex-col gap-3 [&>nav]:order-first [&>nav]:w-full [&>nav]:items-center max-lg:has-[.trip-summary]:gap-6 md:mb-3 lg:has-[.trip-summary]:mb-0">
+      <header
+        className={cn(
+          "planning-header flex flex-col gap-3 [&>nav]:order-first [&>nav]:w-full [&>nav]:items-center max-lg:has-[.trip-summary]:gap-6 md:mb-3 lg:has-[.trip-summary]:mb-0",
+          // The plan has its own heading. Still mounted: the phone's trip
+          // options open the dialogs that live in the tools below.
+          planView && "hidden",
+        )}
+      >
         <div className="min-w-0 flex-1">
           {expenseView ? (
             <div className="grid gap-1 [overflow-wrap:anywhere]">
@@ -244,7 +263,7 @@ export function TripDetail({
                 </p>
               </div>
             </div>
-          ) : view ? (
+          ) : planView ? null : view ? (
             <div className="trip-summary-compact [display:flex] [flex-wrap:wrap] [align-items:baseline] [gap:0.25rem_0.75rem] [overflow-wrap:anywhere] [&_h1]:[font-size:1.25rem] [&_h1]:[line-height:1.25] [&_h1]:[font-weight:600] [&_h1]:[letter-spacing:-0.025em] [&_p]:[font-size:0.8125rem] [&_p]:[color:var(--muted-foreground)]">
               <h1>{trip.data.name}</h1>
               <p>{formatTripDates(trip.data.start_date, trip.data.end_date)}</p>
@@ -273,7 +292,7 @@ export function TripDetail({
               <ArrowLeftIcon aria-hidden="true" />
               {backLabel}
             </Button>
-            {!view && (
+            {!compact && (
               <>
                 <Button
                   variant="ghost"

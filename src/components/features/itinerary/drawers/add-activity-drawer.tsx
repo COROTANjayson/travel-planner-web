@@ -22,6 +22,7 @@ import { fullDateLabel } from "@/lib/activity-time";
 export function AddActivityDrawer({
   open,
   date,
+  planning,
   busy,
   titleInput,
   finalFocus,
@@ -31,6 +32,8 @@ export function AddActivityDrawer({
 }: {
   open: boolean;
   date: string;
+  /** Opened from the Edit plan board. */
+  planning: boolean;
   busy: boolean;
   titleInput: ComponentProps<typeof TripDialog>["initialFocus"];
   finalFocus: ComponentProps<typeof TripDialog>["finalFocus"];
@@ -47,7 +50,7 @@ export function AddActivityDrawer({
       className="activity-details-dialog reference-activity-dialog activity-planning-dialog md:rounded-none"
       variant="planning"
       mobilePresentation="tall-sheet"
-      backLabel="Back to itinerary"
+      backLabel={planning ? "Back to plan" : "Back to itinerary"}
       title="Add activity"
       headerContent={<h2>{fullDateLabel(date)}</h2>}
       busy={busy}
