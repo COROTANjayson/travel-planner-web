@@ -295,8 +295,16 @@ design.
   Keep itinerary/place details usable when the map fails.
 - Show destination, dates, selected day, and trip zone clearly. Render the
   itinerary and conflicts in the trip zone using existing time helpers.
-- Conflicts are advisory: show affected activities, jump to their day, and
-  offer permitted editing. Never duplicate backend conflict calculations.
+- Saving a new activity or a new time over others opens "Schedule conflict" over the form,
+  the plan board or trip setup: the same sheet as "Activities need a new spot". One line says
+  they will move later to make room, then it lists each activity that moves with its old and new time; "Move N and save" saves everything
+  together and Keep editing (Cancel after a drag) changes nothing. When one can't move later
+  that day it says "Y has no room that day" and only goes back. Undo after a drag restores
+  the pushed activities too. The form notes a conflict before saving,
+  in plain red text under the time and duration fields.
+- Overlaps lists what older data, trip date changes or templates left: show affected
+  activities, jump to their day, and offer permitted editing. Overnight stays of 12 hours
+  or more never count. Never duplicate backend conflict calculations.
 - Keep activity cards scannable: show notes, creator, and a plain bulleted to-do
   list only in the details dialog. Omit empty optional sections. All participants
   can read details; owners/editors can edit or delete. Return focus to the card
@@ -366,7 +374,8 @@ design.
   a card, hold and drag on phones, or use its handle with the keyboard. A drop
   keeps the card's clock time when the gap fits it, else starts right after the
   card above, or ends as the day's first card starts; its length never changes,
-  and only the start of an overnight stay counts (`dropTime` in `src/lib/trip-moves.ts`). It saves at once and offers Undo.
+  and only the start of an overnight stay counts (`dropTime` in `src/lib/trip-moves.ts`). It saves at once and offers Undo;
+  a drop that runs into later activities asks to move them first.
 - Activity details shows Prep above Expenses (Figma "Activity details"): a
   small muted "Prep" label with an "Add task" link for owners and editors, a
   96px progress bar with "N of M done", and the activity's open tasks as Prep

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MagnifyingGlassIcon, MapPinIcon } from "@phosphor-icons/react";
 import { CategoryField } from "@/components/features/itinerary/activity-form/category-field";
 import { DeleteActivityDialog } from "@/components/features/itinerary/dialogs/delete-activity-dialog";
+import { ScheduleConflictDialog } from "@/components/features/itinerary/dialogs/schedule-conflict-dialog";
 import { PrepSelect } from "@/components/features/prep/prep-select";
 import {
   AddStep,
@@ -461,6 +462,7 @@ export function ActivitiesStep({
         next={next}
         back={back}
       />
+      <ScheduleConflictDialog api={api} zone={zone} />
       {removing && (
         <DeleteActivityDialog
           trip={trip}

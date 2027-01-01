@@ -47,6 +47,7 @@ import { ActivityForm } from "@/components/features/itinerary/activity-form/acti
 import { DayConflictsDialog } from "@/components/features/itinerary/dialogs/day-conflicts-dialog";
 import { DayMapDialog } from "@/components/features/itinerary/dialogs/day-map-dialog";
 import { DayOptionsDialog } from "@/components/features/itinerary/dialogs/day-options-dialog";
+import { ScheduleConflictDialog } from "@/components/features/itinerary/dialogs/schedule-conflict-dialog";
 import { DeleteActivityDialog } from "@/components/features/itinerary/dialogs/delete-activity-dialog";
 import { ActivityDetailsDrawer } from "@/components/features/itinerary/drawers/activity-details-drawer";
 import { AddActivityDrawer } from "@/components/features/itinerary/drawers/add-activity-drawer";
@@ -700,6 +701,12 @@ export function Itinerary({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <ScheduleConflictDialog
+        api={api}
+        zone={trip.time_zone}
+        // A dragged card has no form to go back to.
+        cancelLabel={editing ? undefined : "Cancel"}
+      />
       <section
         aria-labelledby="itinerary-heading"
         className={cn(

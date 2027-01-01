@@ -67,7 +67,9 @@ itinerary, not saved user data.
   or that everyone does, with each person's progress shown. A task can name an
   activity, one of the trip's days, or both. Viewers can read it but aren't counted and
   can't take tasks.
-- Show schedule overlaps as advisory conflicts. Activities use the trip's IANA
+- Never save a new or retimed activity over another one. Name the conflict, offer to move the
+  other activities later, and move them only once confirmed. Hotel-like stays are exempt;
+  overlaps left by trip date changes or templates are listed. Activities use the trip's IANA
   time zone; saved exact times remain UTC instants.
 
 The API owns authorization and durable scheduling rules. Invitations appear in

@@ -113,7 +113,6 @@ export function WhenEditor({
           <p className="text-[13px] leading-5 wrap-break-word text-muted-foreground">
             {whenSummary}
           </p>
-          {notice}
         </div>
         <div className="min-w-0 space-y-2">
           <Label htmlFor={`${prefix}-duration`} className={fieldRequired}>
@@ -181,6 +180,7 @@ export function WhenEditor({
           </div>
         )}
       </div>
+      <div className="mt-2 empty:hidden">{notice}</div>
     </div>
   );
 }

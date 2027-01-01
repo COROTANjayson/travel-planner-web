@@ -52,7 +52,43 @@ export interface ActivityInput {
   checklist: ChecklistItem[];
   /** The version the editor read; required when replacing an activity. */
   version?: number;
+  /** Other activities to move in the same save, so nothing overlaps. */
+  move_activities?: { id: number; version: number; starts_at: string }[];
 }
+/** An activity in the way of a save, and where it moves to. */
+export interface ScheduleMove {
+  id: number;
+  title: string;
+  version: number;
+  starts_at: string;
+  ends_at: string;
+  new_starts_at: string;
+  new_ends_at: string;
+}
+/** A save waiting for the user to move the activities it overlaps. */
+export interface PendingConflict {
+  moves: ScheduleMove[];
+  /** The activity that can't move any later; the save needs another time. */
+  noRoom: ScheduleMove | null;
+  saving: boolean;
+  /** The list was refreshed by a save from this window. */
+  changed: boolean;
+  error: Error | null;
+  decide: (confirmed: boolean) => void;
+}
+
+/** The moves a refused save needs, if an overlap is why it failed. */
+function scheduleConflict(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const body = error.body as
+    | { schedule_conflicts?: ScheduleMove[]; no_room?: ScheduleMove | null }
+    | null
+    | undefined;
+  return body?.schedule_conflicts
+    ? { moves: body.schedule_conflicts, noRoom: body.no_room ?? null }
+    : null;
+}
+
 export interface Activity extends ActivityInput {
   id: number;
   version: number;
@@ -90,6 +126,9 @@ export function activityInput(input: ActivityInput): ActivityInput {
       done: item.done,
     })),
     ...(input.version ? { version: input.version } : {}),
+    ...(input.move_activities?.length
+      ? { move_activities: input.move_activities }
+      : {}),
   };
 }
 
@@ -130,6 +169,7 @@ export function useItineraryApi(
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [conflict, setConflict] = useState<PendingConflict | null>(null);
   const base = `/api/v1/trips/${tripID}/activities`;
   async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
     const result = await api<T>(path, { signal });
@@ -143,6 +183,83 @@ export function useItineraryApi(
       client.invalidateQueries({ queryKey: ["trip", tripID, "conflicts"] }),
     ]);
   }, [client, tripID]);
+  /**
+   * Sends a change. One that would overlap other activities waits for the user, then goes
+   * again with their moves; null when they go back instead.
+   */
+  async function send(
+    method: "POST" | "PUT" | "DELETE",
+    id?: number,
+    input?: ActivityInput,
+    requestKey?: string,
+  ) {
+    let body = input;
+    let asked: ReturnType<typeof scheduleConflict> = null;
+    try {
+      for (;;) {
+        let failed: Error | null = null;
+        let changed = false;
+        try {
+          const result = await api<Activity>(
+            id === undefined ? base : `${base}/${id}`,
+            {
+              method,
+              ...(body
+                ? {
+                    headers: {
+                      "Content-Type": "application/json",
+                      ...(requestKey ? { "Idempotency-Key": requestKey } : {}),
+                    },
+                    body: JSON.stringify(activityInput(body)),
+                  }
+                : {}),
+            },
+          );
+          return { result, moved: asked?.moves ?? [] };
+        } catch (cause) {
+          // Undo brings its own moves; other ones wouldn't undo anything, so it fails.
+          const found = input?.move_activities?.length
+            ? null
+            : scheduleConflict(cause);
+          if (found) {
+            changed = asked !== null;
+            asked = found;
+          } else if (
+            asked &&
+            (!(cause instanceof ApiError) || cause.status >= 500)
+          )
+            failed = cause as Error;
+          else throw cause;
+        }
+        const { moves, noRoom } = asked!;
+        // Whatever was in the way is gone, so there is nothing to ask.
+        const clear = !moves.length && !noRoom;
+        if (!clear) {
+          const waiting = { moves, noRoom, changed };
+          const confirmed = await new Promise<boolean>((decide) =>
+            setConflict({ ...waiting, error: failed, saving: false, decide }),
+          );
+          if (!confirmed) return null;
+          setConflict({
+            ...waiting,
+            error: null,
+            saving: true,
+            decide: () => {},
+          });
+        }
+        body = {
+          ...input!,
+          move_activities: moves.map((move) => ({
+            id: move.id,
+            version: move.version,
+            starts_at: move.new_starts_at,
+          })),
+        };
+      }
+    } finally {
+      setConflict(null);
+    }
+  }
   async function mutate(
     method: "POST" | "PUT" | "DELETE",
     id?: number,
@@ -156,21 +273,14 @@ export function useItineraryApi(
     setPending(true);
     setError(null);
     try {
-      const result = await api<Activity>(
-        id === undefined ? base : `${base}/${id}`,
-        {
-          method,
-          ...(input
-            ? {
-                headers: {
-                  "Content-Type": "application/json",
-                  ...(requestKey ? { "Idempotency-Key": requestKey } : {}),
-                },
-                body: JSON.stringify(activityInput(input)),
-              }
-            : {}),
-        },
-      );
+      const sent = await send(method, id, input, requestKey);
+      if (!sent) {
+        // What was in the way may be newer than the schedule on screen.
+        // Not awaited: the form must unlock as the question closes, to take focus back.
+        void refresh();
+        return null;
+      }
+      const { result, moved } = sent;
       if (method !== "DELETE" && result === undefined)
         throw new ApiError(
           500,
@@ -198,7 +308,7 @@ export function useItineraryApi(
             ? "Activity updated."
             : "Activity deleted.");
       if (success) toast.success(success);
-      return result ?? true;
+      return result ? { ...result, moved } : true;
     } catch (cause) {
       // Any conflict on a replace means saved data moved on; reload it either way.
       const conflict =
@@ -252,6 +362,7 @@ export function useItineraryApi(
   return {
     pending,
     error,
+    conflict,
     reset: () => setError(null),
     refresh,
     list: (offset: number, signal?: AbortSignal) =>
@@ -285,6 +396,7 @@ export function useItineraryApi(
         if (page.length < activityPageSize) return all;
       }
     },
+    /** Null when the user went back from a schedule conflict. */
     save: (
       input: ActivityInput,
       id?: number,

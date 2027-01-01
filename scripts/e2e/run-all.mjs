@@ -17,6 +17,7 @@ const phases = [
   ["phase7-money-cleanup.mjs", {}],
   ["phase8-setup.mjs", {}],
   ["phase9-plan.mjs", {}],
+  ["phase10-conflicts.mjs", {}],
 ];
 let pass = 0;
 const fails = [];

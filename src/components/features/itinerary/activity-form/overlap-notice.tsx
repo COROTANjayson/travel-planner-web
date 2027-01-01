@@ -2,7 +2,6 @@
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import { TripError } from "@/components/shared/trip-states";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function OverlapNotice({
   overlaps,
@@ -19,11 +18,9 @@ export function OverlapNotice({
   ) : overlaps.isError ? (
     <TripError error={overlaps.error} retry={() => void overlaps.refetch()} />
   ) : overlaps.data && overlaps.data.length > 0 ? (
-    <Alert>
-      <AlertDescription>
-        Overlaps {overlaps.data.map((item) => item.title).join(", ")}. Parallel
-        activities are allowed.
-      </AlertDescription>
-    </Alert>
+    <p role="alert" className="text-sm wrap-break-word text-destructive">
+      Conflicts with {overlaps.data.map((item) => item.title).join(", ")}. You
+      can move {overlaps.data.length === 1 ? "it" : "them"} when you save.
+    </p>
   ) : null;
 }

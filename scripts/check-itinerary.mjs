@@ -765,6 +765,187 @@ assert.deepEqual(
   ),
   [{ text: "Buy tickets", done: true }],
 );
+// A save that would overlap others waits for a yes, then goes again with their moves.
+{
+  const states = [];
+  let slot = 0;
+  const hook = load("src/lib/itinerary.ts", {
+    "./expenses": { expenseInput: (input) => input },
+    react: {
+      useCallback: (callback) => callback,
+      useRef: (value) => ({ current: value }),
+      useState: (value) => {
+        const at = slot++;
+        if (!(at in states)) states[at] = value;
+        return [states[at], (next) => (states[at] = next)];
+      },
+    },
+    "@/lib/api": apiMock,
+    "@tanstack/react-query": { useQueryClient: () => client },
+  });
+  const current = () => {
+    slot = 0;
+    return hook.useItineraryApi(7, () => {});
+  };
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  const move = (version = 2) => ({
+    id: 5,
+    title: "Museum",
+    version,
+    starts_at: "2026-10-01T01:30:00Z",
+    ends_at: "2026-10-01T02:30:00Z",
+    new_starts_at: "2026-10-01T02:00:00Z",
+    new_ends_at: "2026-10-01T03:00:00Z",
+  });
+  const refuse = (schedule_conflicts, no_room = null) =>
+    new ApiError(409, "Overlaps", { schedule_conflicts, no_room });
+  let replies;
+  const bodies = [];
+  const keys = [];
+  response = (path, init) => {
+    bodies.push(JSON.parse(init.body));
+    keys.push(init.headers["Idempotency-Key"]);
+    const reply = replies.shift();
+    if (reply instanceof Error) throw reply;
+    return reply;
+  };
+  const begin = async (list) => {
+    replies = list;
+    bodies.length = keys.length = 0;
+    const saving = current().save(activity, undefined, "key");
+    await settle();
+    return saving;
+  };
+  // Not awaited through begin: the save stays open until someone decides.
+  const start = (list) => {
+    const result = begin(list);
+    return { result, ready: settle().then(settle) };
+  };
+
+  // Keep editing: nothing more is sent and no error shows.
+  let save = start([refuse([move()])]);
+  await save.ready;
+  assert.equal(current().conflict.moves[0].title, "Museum");
+  assert.equal(current().pending, true, "The form stays locked while asking");
+  current().conflict.decide(false);
+  assert.equal(await save.result, null);
+  assert.equal(bodies.length, 1);
+  assert.equal(current().conflict, null);
+  assert.equal(current().error, null);
+  assert.equal(current().pending, false);
+
+  // Confirm, with the list changing and the connection dropping on the way.
+  save = start([
+    refuse([move()]),
+    refuse([move(3)]),
+    new Error("offline"),
+    activity,
+  ]);
+  await save.ready;
+  assert.equal(current().conflict.changed, false);
+  current().conflict.decide(true);
+  await settle();
+  assert.equal(current().conflict.changed, true, "A new list says so");
+  current().conflict.decide(true);
+  await settle();
+  assert.equal(current().conflict.error.message, "offline");
+  assert.equal(current().conflict.moves[0].version, 3, "The list stays");
+  current().conflict.decide(true);
+  const saved = await save.result;
+  assert.deepEqual(
+    bodies.map((body) => body.move_activities?.[0].version),
+    [undefined, 2, 3, 3],
+  );
+  assert.equal(
+    bodies[3].move_activities[0].starts_at,
+    "2026-10-01T02:00:00Z",
+    "The proposed time is sent back",
+  );
+  assert.deepEqual(keys, ["key", "key", "key", "key"]);
+  assert.equal(saved.moved[0].id, 5, "Undo learns what else moved");
+  assert.equal(current().conflict, null);
+
+  // The overlap went away by itself: save without asking again.
+  save = start([refuse([]), activity]);
+  await save.ready;
+  assert.equal((await save.result).id, 1);
+  assert.equal(bodies[1].move_activities, undefined);
+
+  // Undo names its own moves, so a refusal never saves just part of it.
+  replies = [refuse([])];
+  await assert.rejects(
+    current().save(
+      {
+        ...activity,
+        move_activities: [{ id: 5, version: 3, starts_at: activity.starts_at }],
+      },
+      1,
+    ),
+    /Overlaps/,
+  );
+  assert.equal(replies.length, 0);
+
+  // Any other refusal closes the question and shows its own error.
+  save = start([refuse([move()]), new ApiError(400, "Outside the trip")]);
+  await save.ready;
+  current().conflict.decide(true);
+  await assert.rejects(save.result, /Outside the trip/);
+  assert.equal(current().conflict, null);
+  successToasts.length = 0;
+
+  const { ScheduleConflictDialog } = load(
+    "src/components/features/itinerary/dialogs/schedule-conflict-dialog.tsx",
+    {
+      "@/components/ui/alert-dialog": Object.fromEntries(
+        ["", "Cancel", "Content", "Description", "Footer", "Header", "Title"]
+          .map((part) => [
+            `AlertDialog${part}`,
+            ({ children }) => React.createElement("div", null, children),
+          ])
+          .concat([["AlertDialogAction", "button"]]),
+      ),
+      "@/components/shared/trip-states": { TripError: () => "Failed" },
+    },
+  );
+  const dialog = (conflict) =>
+    renderToStaticMarkup(
+      React.createElement(ScheduleConflictDialog, {
+        zone: "Asia/Manila",
+        api: {
+          conflict: {
+            moves: [move()],
+            noRoom: null,
+            saving: false,
+            changed: false,
+            error: null,
+            decide: () => {},
+            ...conflict,
+          },
+        },
+      }),
+    );
+  const asking = dialog();
+  assert.match(
+    asking,
+    /Schedule conflict<[^]*This activity will move later[^]*Museum/,
+  );
+  assert.match(asking, /9:30.AM – 10:30.AM/);
+  assert.match(asking, /10:00.AM – 11:00.AM/);
+  assert.match(asking, /Move 1 and save/);
+  const pushed = { ...move(), id: 6, title: "Coffee" };
+  pushed.starts_at = "2026-10-01T02:30:00Z";
+  pushed.ends_at = "2026-10-01T03:30:00Z";
+  assert.match(
+    dialog({ moves: [move(), pushed] }),
+    /Museum<[^]*Coffee[^]*Move 2 and save/,
+    "Activities that are only pushed along are listed too",
+  );
+  const full = dialog({ moves: [], noRoom: move() });
+  assert.match(full, /Museum has no room that day/);
+  assert.doesNotMatch(full, /and save/, "No room leaves only the way back");
+  calls = [];
+  console.log("Schedule conflicts ask first, then move and save together.");
+}
 const denied = [];
 const api = itinerary.useItineraryApi(7, (error) => denied.push(error.status));
 const signal = new AbortController().signal;

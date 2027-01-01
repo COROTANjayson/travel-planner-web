@@ -242,7 +242,10 @@ feature compositions belong outside that directory.
   daylight-saving times, repeated-hour choices, and saved precision.
 - The itinerary groups activities by their start date in the trip zone and
   loads every page within its requested date window. Owners/editors can write;
-  all participants can read. Overlaps are advisory and do not prevent saves.
+  all participants can read. Adding an activity or changing its time never overlaps
+  another: the API answers 409 with `schedule_conflicts` (or `no_room`), the user confirms
+  the later times, and the save goes again with `move_activities`. Stays of 12 hours or
+  more overnight are exempt. Trip date changes and templates can still leave overlaps.
 - Send input fields only. IDs, creator identity, and audit fields come from
   the API; retain the existing cancellation and cache invalidation behavior.
 - Activities have a category and an ordered to-do list. The activity form

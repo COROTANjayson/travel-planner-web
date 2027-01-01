@@ -28,7 +28,7 @@ import { ActivityCard } from "@/components/features/itinerary/activity-card";
 import { CategoryBadge } from "@/components/features/itinerary/category-badge";
 import { Button } from "@/components/ui/button";
 import { dateLabel, localDate, timeLabel } from "@/lib/activity-time";
-import type { Activity, useItineraryApi } from "@/lib/itinerary";
+import type { Activity, ScheduleMove, useItineraryApi } from "@/lib/itinerary";
 import { dropTime, tripDays } from "@/lib/trip-moves";
 import type { Trip } from "@/lib/trips";
 import { cn } from "@/lib/utils";
@@ -305,16 +305,27 @@ export function PlanBoard({
       : "Doesn’t fit here";
   const target = active && over ? landing(active.id, over) : null;
 
-  async function undo(saved: Activity, before: Times) {
+  async function undo(saved: Activity, before: Times, moved: ScheduleMove[]) {
     try {
       const { starts_at, ends_at } = before;
       const done = await api.save(
-        { ...saved, time_zone: zone, starts_at, ends_at },
+        {
+          ...saved,
+          time_zone: zone,
+          starts_at,
+          ends_at,
+          // Each move raised the activity's version by one.
+          move_activities: moved.map((move) => ({
+            id: move.id,
+            version: move.version + 1,
+            starts_at: move.starts_at,
+          })),
+        },
         saved.id,
         crypto.randomUUID(),
         "Move undone.",
       );
-      if (done) return;
+      if (done || done === null) return;
     } catch {
       /* Reported below; the page may have changed since. */
     }
@@ -347,7 +358,7 @@ export function PlanBoard({
           {
             action: {
               label: "Undo",
-              onClick: () => void undo(saved, activity),
+              onClick: () => void undo(saved, activity, saved.moved),
             },
           },
         );

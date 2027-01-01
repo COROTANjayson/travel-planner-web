@@ -215,6 +215,12 @@ export function ActivityForm({
   } catch (cause) {
     intervalError = cause;
   }
+  // Saving without a new time never asks to move anything.
+  const newTimes =
+    !!interval &&
+    (!initialValue ||
+      Temporal.Instant.compare(interval.start, initialValue.starts_at) !== 0 ||
+      Temporal.Instant.compare(interval.end, initialValue.ends_at) !== 0);
   const overlaps = useQuery({
     queryKey: [
       "trip",
@@ -224,7 +230,7 @@ export function ActivityForm({
       interval?.end,
       initialValue?.id ?? 0,
     ],
-    enabled: interval !== null,
+    enabled: newTimes,
     queryFn: () =>
       api<
         Array<{ id: number; title: string; starts_at: string; ends_at: string }>
@@ -240,9 +246,7 @@ export function ActivityForm({
         (categoryChoice === "custom" ? customCategory : categoryChoice) !==
           initialValue.category ||
         !interval ||
-        Temporal.Instant.compare(interval.start, initialValue.starts_at) !==
-          0 ||
-        Temporal.Instant.compare(interval.end, initialValue.ends_at) !== 0
+        newTimes
       : section === "place"
         ? (place?.id ?? null) !== initialValue.place_id
         : section === "notes"
@@ -502,7 +506,7 @@ export function ActivityForm({
               hoursError={hoursChecked ? hoursError : undefined}
               hoursRef={hoursRef}
               planning={!section}
-              notice={interval && <OverlapNotice overlaps={overlaps} />}
+              notice={newTimes && <OverlapNotice overlaps={overlaps} />}
             />
           </>
         )}
