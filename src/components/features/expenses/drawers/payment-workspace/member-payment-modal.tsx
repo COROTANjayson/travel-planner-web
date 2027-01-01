@@ -120,14 +120,25 @@ export function MemberPaymentModal(
       ? writable && current?.user_id === row.debt.to_user_id
       : editor;
   const records = memberRecords(status, user);
+  const fundReceipt = (item: Recorded) =>
+    item.kind === "settlements" && !!item.record.fund_contribution_id;
   const canEdit = (item: Recorded) =>
     writable &&
+    !fundReceipt(item) &&
     (editor ||
       (item.kind === "settlements" &&
         current?.user_id === item.record.to_user_id));
   const linked = (item: Recorded) =>
     item.kind === "expense_payments" &&
-    status.receipts.some((s) => s.payment_id === item.record.id);
+    status.receipts.some(
+      (s) => s.payment_id === item.record.id && !s.fund_contribution_id,
+    );
+  // Undoing it puts the money back in the fund; an amount can't change in place.
+  const fromFund = (item: Recorded) =>
+    item.kind === "expense_payments" &&
+    status.receipts.some(
+      (s) => s.payment_id === item.record.id && !!s.fund_contribution_id,
+    );
 
   function start(next: Active, prefill?: string, paidOn = today) {
     key.current = "";
@@ -594,6 +605,8 @@ export function MemberPaymentModal(
                           <span className="text-muted-foreground">
                             {" "}
                             · {paidOnLabel(item.record.paid_on)}
+                            {(fromFund(item) || fundReceipt(item)) &&
+                              " · from the trip fund"}
                           </span>
                         </p>
                         {canEdit(item) && (
@@ -603,7 +616,7 @@ export function MemberPaymentModal(
                             items={[
                               {
                                 label: "Change",
-                                disabled: locked,
+                                disabled: locked || fromFund(item),
                                 onClick: () =>
                                   start(
                                     { type: "change", item },

@@ -6,6 +6,7 @@ import {
   type ExpenseEditor,
 } from "@/components/features/expenses/activity-expense-form/activity-expense-form";
 import { TripDialog } from "@/components/shared/trip-dialog";
+import { expenseModalProps } from "@/components/shared/trip-dialog-variants";
 import { TripError } from "@/components/shared/trip-states";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
@@ -71,6 +72,9 @@ export function ExpenseEditorDialog({
     editing?.type === "repayment" &&
     !!editing.debt?.loan_id &&
     !editing.receipt;
+  // Figma "Add money I lent": only the Expenses page passes activities to pick, and
+  // only to lend. `editing` clears before the closing animation, so don't read it here.
+  const lentModal = !!pickActivities;
   async function reload() {
     if (!editing) return;
     try {
@@ -96,37 +100,52 @@ export function ExpenseEditorDialog({
   }
   return (
     <TripDialog
+      mobilePresentation={
+        lentModal ? expenseModalProps.mobilePresentation : undefined
+      }
       className={
-        editing?.type === "loan" || loanRepayment
-          ? "expense-editor-dialog bg-background [&_.ledger-form]:mx-auto [&_.ledger-form]:max-w-lg [&_.expense-form-actions]:border-0"
-          : "expense-editor-dialog"
+        lentModal
+          ? expenseModalProps.className
+          : editing?.type === "loan" || loanRepayment
+            ? "expense-editor-dialog bg-background [&_.ledger-form]:mx-auto [&_.ledger-form]:max-w-lg [&_.expense-form-actions]:border-0"
+            : "expense-editor-dialog"
       }
       backdropClassName="bg-black/60"
-      headerClassName={loanRepayment ? "items-center py-3!" : undefined}
+      headerClassName={
+        lentModal
+          ? expenseModalProps.headerClassName
+          : loanRepayment
+            ? "items-center py-3!"
+            : undefined
+      }
       bodyClassName={
-        loanRepayment
-          ? "[&_.expense-form-actions]:pb-8 [&_.expense-form-actions]:bg-transparent"
-          : undefined
+        lentModal
+          ? `${expenseModalProps.bodyClassName} pb-0 md:pb-0`
+          : loanRepayment
+            ? "[&_.expense-form-actions]:pb-8 [&_.expense-form-actions]:bg-transparent"
+            : undefined
       }
       open={!!editing && (editing.type !== "cost" || !useCostEditor)}
       title={
-        editing?.type === "cost"
-          ? editing.cost
-            ? "Edit expense"
-            : "Add expense"
-          : editing?.type === "loan"
-            ? pickActivities
-              ? "Add money I lent"
-              : "Record money lent"
-            : editing?.type === "payment"
-              ? "Record booking payment"
-              : editing?.receipt
-                ? "Correct receipt"
-                : editing?.debt?.loan_id
-                  ? "Confirm money received"
-                  : "Mark as paid"
+        lentModal
+          ? "Add money I lent"
+          : editing?.type === "cost"
+            ? editing.cost
+              ? "Edit expense"
+              : "Add expense"
+            : editing?.type === "loan"
+              ? "Record money lent"
+              : editing?.type === "payment"
+                ? "Record booking payment"
+                : editing?.receipt
+                  ? "Correct receipt"
+                  : editing?.debt?.loan_id
+                    ? "Confirm money received"
+                    : "Mark as paid"
       }
-      description={loanRepayment ? undefined : activityTitle || undefined}
+      description={
+        loanRepayment || lentModal ? undefined : activityTitle || undefined
+      }
       busy={api.pending}
       disablePointerDismissal
       finalFocus={finalFocus}

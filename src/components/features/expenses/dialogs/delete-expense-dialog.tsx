@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { Expense } from "@/lib/expenses";
+import { useTripFund } from "@/lib/trip-fund";
 
 export function DeleteExpenseDialog({
   cost,
@@ -39,6 +40,9 @@ export function DeleteExpenseDialog({
   const busy = useRef(false);
   const [error, setError] = useState<Error | null>(null);
   const blocked = !isEditor || !available;
+  const setAside = useTripFund(cost.trip_id, !blocked).data?.contributions.some(
+    (c) => c.expense_ids.includes(cost.id),
+  );
   const explanation = !available
     ? "This expense is no longer available. Refresh the list to see the latest expenses."
     : !isEditor
@@ -73,6 +77,11 @@ export function DeleteExpenseDialog({
             {cost.shares.length === 1 ? "person" : "people"} ·{" "}
             {hasPayments ? "Payments recorded" : "No payments recorded"}
           </p>
+          {setAside && !blocked && (
+            <p className="text-sm leading-5">
+              Money set aside for this expense stays in the trip fund.
+            </p>
+          )}
           {error && <TripError error={error} />}
         </div>
         <AlertDialogFooter>

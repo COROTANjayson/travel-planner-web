@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
@@ -30,7 +29,6 @@ function Label({ cell: [name, , tone] }: { cell: Cell }) {
 export function SummaryPanel({
   label,
   groups,
-  children,
 }: {
   label: string;
   groups: {
@@ -41,18 +39,13 @@ export function SummaryPanel({
      */
     cells: Cell[];
   }[];
-  /** The Group/Personal switch: bottom right beside View breakdown on phones, top right from md up. */
-  children: ReactNode;
 }) {
   // Phones show the headline alone; the rest opens in a sheet. From md up it is all inline.
   return (
     <section
       aria-label={label}
-      className="relative grid gap-4 rounded-[20px] bg-(--ocean) p-4 text-white md:gap-6 md:p-6"
+      className="grid min-w-0 flex-1 content-center gap-4 rounded-[20px] bg-(--ocean) p-4 text-white md:gap-6 md:p-6"
     >
-      <div className="absolute right-4 bottom-2.5 md:top-5 md:right-5 md:bottom-auto">
-        {children}
-      </div>
       <div className="grid gap-5 md:gap-6">
         {groups.map(({ currency, cells: [head, ...rest] }) => (
           <div key={currency} className="grid gap-3.5 md:gap-5">

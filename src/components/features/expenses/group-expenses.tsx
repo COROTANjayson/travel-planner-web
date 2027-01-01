@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type ReactNode, type RefObject } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { useRef, useState, type ReactNode } from "react";
+import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import type { ExpenseEditor } from "@/components/features/expenses/activity-expense-form/activity-expense-form";
 import { DeleteExpenseDialog } from "@/components/features/expenses/dialogs/delete-expense-dialog";
 import { ExpenseEditorDialog } from "@/components/features/expenses/dialogs/expense-editor-dialog";
@@ -17,7 +17,7 @@ import {
 } from "@/components/features/expenses/expense-list-parts";
 import {
   ExpensesHeading,
-  type ExpenseMode,
+  type HeadingProps,
 } from "@/components/features/expenses/mode-switch";
 import { GroupExpenseList } from "@/components/features/expenses/group-expense-list";
 import { BalancesList } from "@/components/features/expenses/balances-list";
@@ -27,6 +27,7 @@ import type {
   useFinance,
 } from "@/components/features/expenses/use-finance";
 import { Button } from "@/components/ui/button";
+import { SearchField } from "@/components/ui/search-field";
 import { uncovered } from "@/lib/activity-expenses";
 import { ApiError } from "@/lib/api";
 import {
@@ -50,10 +51,15 @@ import {
 import type { Activity } from "@/lib/itinerary";
 import { moneyIn } from "@/lib/money";
 
+/** Past this many expenses, the list gets a search field. */
+const searchFrom = 9;
+
 /** The shared ledger's expenses, whoever they were split between. */
 export function GroupExpenses({
   headingRef,
   onModeChange,
+  title,
+  figures,
   errors,
   ledger,
   activities,
@@ -64,20 +70,19 @@ export function GroupExpenses({
   initialOpenID,
   onCloseExpense,
   ...context
-}: Context & {
-  headingRef: RefObject<HTMLHeadingElement | null>;
-  onModeChange: (mode: ExpenseMode) => void;
-  /** Parts of the page that couldn't load, with their retries. */
-  errors: ReactNode;
-  ledger: ActivityLedger;
-  activities: Activity[];
-  currencies: Currency[];
-  api: ReturnType<typeof useFinance>["api"];
-  filter: GroupFilter;
-  setFilter: (filter: GroupFilter) => void;
-  initialOpenID?: number;
-  onCloseExpense?: () => void;
-}) {
+}: Context &
+  HeadingProps & {
+    /** Parts of the page that couldn't load, with their retries. */
+    errors: ReactNode;
+    ledger: ActivityLedger;
+    activities: Activity[];
+    currencies: Currency[];
+    api: ReturnType<typeof useFinance>["api"];
+    filter: GroupFilter;
+    setFilter: (filter: GroupFilter) => void;
+    initialOpenID?: number;
+    onCloseExpense?: () => void;
+  }) {
   const { trip, participants, current, onFailure } = context;
   const isEditor = current?.role === "owner" || current?.role === "editor";
   const me = current?.user_id ?? 0;
@@ -89,6 +94,8 @@ export function GroupExpenses({
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [revision, setRevision] = useState(0);
   const [balances, setBalances] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [balance, setBalance] = useState<{
     user: number;
     currency: string;
@@ -106,7 +113,13 @@ export function GroupExpenses({
   const money = moneyIn(currencies);
   const all = groupRows(ledger, me);
   const pill = useAddPill();
-  const rows = all.filter((row) => matchesGroup(filter, row));
+  const searchable = all.length >= searchFrom;
+  const term = searchable && !balances ? search.trim().toLowerCase() : "";
+  const rows = all.filter(
+    (row) =>
+      matchesGroup(filter, row) &&
+      row.expense.description.toLowerCase().includes(term),
+  );
   const counts = Object.fromEntries(
     (Object.keys(groupFilters) as GroupFilter[]).map((f) => [
       f,
@@ -193,12 +206,11 @@ export function GroupExpenses({
     setOpen(null);
     setDeleting(null);
   }
-  const add = (label: string, className?: string, outline = false) =>
+  const add = (label: string, outline = false) =>
     isEditor && (
       <Button
         variant={outline ? "outline" : "default"}
         size={outline ? "default" : "lg"}
-        className={className}
         onClick={() => edit()}
       >
         <PlusIcon aria-hidden="true" />
@@ -211,6 +223,9 @@ export function GroupExpenses({
         headingRef={headingRef}
         mode="group"
         onModeChange={onModeChange}
+        title={title}
+        figures={figures}
+        actions={all.length > 0 && add("Add expense")}
         label="Group totals"
         groups={
           all.length
@@ -230,42 +245,73 @@ export function GroupExpenses({
                   ["Your share", money(t.share, t.currency)],
                 ],
               }))
-            : []
+            : [
+                {
+                  currency: trip.currency,
+                  cells: [
+                    ["Balance", money(0n, trip.currency)],
+                    ["Total expenses", money(0n, trip.currency)],
+                    ["Total paid", money(0n, trip.currency)],
+                    ["Your share", money(0n, trip.currency)],
+                  ],
+                },
+              ]
         }
       />
       {errors}
-      <div
-        className={`flex flex-wrap items-center gap-2 ${all.length ? "" : isEditor ? "max-md:hidden" : "hidden"}`}
-      >
-        {all.length > 0 && (
-          <>
-            <div className="min-w-0 max-md:flex-1">
-              <ExpenseFilters
-                options={groupFilters}
-                value={filter}
-                onChange={(next) => {
-                  setBalances(false);
-                  setFilter(next);
+      {all.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0">
+            <ExpenseFilters
+              options={groupFilters}
+              value={filter}
+              onChange={(next) => {
+                setBalances(false);
+                setFilter(next);
+              }}
+              selectedRef={selectedFilter}
+              inactive={balances}
+              counts={counts}
+            />
+          </div>
+          <Button
+            ref={seeBalances}
+            type="button"
+            variant="ghost"
+            aria-pressed={balances}
+            className={balancesChipClass}
+            onClick={() => setBalances((on) => !on)}
+          >
+            See balances
+          </Button>
+          {searchable && !balances && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="md:hidden"
+                aria-label="Search expenses"
+                aria-expanded={searchOpen}
+                onClick={() => {
+                  // Folding the field away also drops what it was filtering by.
+                  if (searchOpen) setSearch("");
+                  setSearchOpen(!searchOpen);
                 }}
-                selectedRef={selectedFilter}
-                inactive={balances}
-                counts={counts}
+              >
+                <MagnifyingGlassIcon aria-hidden="true" />
+              </Button>
+              <SearchField
+                aria-label="Search expenses"
+                placeholder="Search expenses"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className={`max-md:basis-full md:ml-auto md:w-[280px] ${searchOpen ? "" : "max-md:hidden"}`}
               />
-            </div>
-            <Button
-              ref={seeBalances}
-              type="button"
-              variant="ghost"
-              aria-pressed={balances}
-              className={balancesChipClass}
-              onClick={() => setBalances((on) => !on)}
-            >
-              See balances
-            </Button>
-          </>
-        )}
-        {add("Add payment", "ml-auto max-md:hidden")}
-      </div>
+            </>
+          )}
+        </div>
+      )}
       <p role="status" className="sr-only">
         {all.length > 0 &&
           `${rows.length} of ${all.length} group expenses shown`}
@@ -287,6 +333,7 @@ export function GroupExpenses({
           rows={rows}
           activities={activities}
           name={name}
+          me={me}
           money={money}
           isEditor={isEditor}
           disabled={api.pending}
@@ -297,12 +344,17 @@ export function GroupExpenses({
         />
       ) : all.length ? (
         <ExpenseEmpty
-          title="Nothing matches this filter"
-          detail={`No group expenses under ${groupFilters[filter]}.`}
+          title={term ? "No expenses found" : "Nothing matches this filter"}
+          detail={
+            term
+              ? `No expense name matches “${search.trim()}”.`
+              : `No group expenses under ${groupFilters[filter]}.`
+          }
           action={
             <Button
               variant="outline"
               onClick={() => {
+                setSearch("");
                 setFilter("all");
                 selectedFilter.current?.focus();
               }}
@@ -315,10 +367,10 @@ export function GroupExpenses({
         <ExpenseEmpty
           title="No group expenses yet"
           detail="Add costs the group shares, like tours, rooms and transfers."
-          action={add("Add group expense", undefined, true)}
+          action={add("Add group expense", true)}
         />
       )}
-      {isEditor && (
+      {isEditor && all.length > 0 && (
         <div className="mobile-add-activity fixed right-[max(1.25rem,env(safe-area-inset-right,0px))] bottom-[var(--app-bottom)] z-30 md:hidden">
           <Button className={pill.className} onClick={() => edit()}>
             {pill.content}

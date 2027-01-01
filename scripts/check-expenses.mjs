@@ -900,8 +900,8 @@ assert.equal(
 );
 assert.equal(
   views
-    .personalSummary(ownRows)
-    .map((t) => `${t.currency}:${t.spent}:${t.lent}`)
+    .personalSummary(ownRows, loanLedgerShape, 1)
+    .map((t) => `${t.currency}:${t.total}:${t.lent}`)
     .join(),
   "JPY:900:0,PHP:36000:55000",
   "Lending never counts as spending, owed-back group costs add in, currencies stay apart",
@@ -915,7 +915,7 @@ const overRepaid = views.personalRows(
   1,
 );
 assert.equal(
-  views.personalSummary(overRepaid)[0].lent,
+  views.personalSummary(overRepaid, { expenses: [], debts: [] }, 1)[0].lent,
   35000n,
   "A credit never reduces what another borrower still owes",
 );
@@ -926,23 +926,25 @@ assert.equal(
 );
 const sharedRows = views.personalRows([], groupLedger, 2);
 assert.equal(
-  sharedRows
-    .filter((row) => row.kind === "shared")
-    .map((row) => row.record.id)
-    .join(),
-  "11,15,10",
+  sharedRows.map((row) => `${row.kind}-${row.record.id}`).join(),
+  "shared-11,shared-15,shared-10",
   "Personal includes only group expenses with my positive share",
-);
-assert.equal(
-  views.personalSummary(sharedRows).find((total) => total.currency === "PHP")
-    .spent,
-  35000n,
-  "Shared costs count only my share as spending",
 );
 assert.equal(
   sharedRows.filter((row) => views.matchesPersonal("expenses", row)).length,
   3,
 );
+{
+  const php = views
+    .personalSummary(sharedRows, groupLedger, 2)
+    .find((total) => total.currency === "PHP");
+  assert.equal(php.total, 35000n, "Shared costs count only my share");
+  assert.equal(
+    php.toPay,
+    activity.personalTotals(groupLedger, 2, "PHP").remaining,
+    "To pay still covers what you owe on group expenses",
+  );
+}
 console.log(
   "Group and Personal rows, filters, progress, credits, currencies and totals passed.",
 );
@@ -1430,7 +1432,7 @@ const activityView = load(
 );
 const viewProps = {
   active: false,
-  trip: { id: 7, time_zone: "Asia/Manila" },
+  trip: { id: 7, time_zone: "Asia/Manila", currency: "PHP" },
   participants: people,
   current: { user_id: 3, role: "member" },
   onFailure() {},
@@ -1494,6 +1496,12 @@ const ConfirmRemoval = mocked(
 );
 const RowMenu = pageMocks["@/components/shared/options-menu"].OptionsMenu;
 let query = "",
+  fundData = {
+    currency: "PHP",
+    holder_user_id: 3,
+    people,
+    contributions: [],
+  },
   personalData = privateExpenses,
   failing = {};
 const replaced = [];
@@ -1510,6 +1518,7 @@ pageMocks["next/navigation"] = {
   useSearchParams: () => new URLSearchParams(query),
 };
 pageMocks["@tanstack/react-query"] = {
+  useQueryClient: () => ({}),
   useQuery(options) {
     enabled.push(options.enabled);
     const name =
@@ -1521,6 +1530,7 @@ pageMocks["@tanstack/react-query"] = {
       activities: [resort],
       ledger: viewData,
       "personal-expenses": personalData,
+      fund: fundData,
     }[name];
     const error = failing[name] ?? null;
     return {
@@ -1558,7 +1568,7 @@ const show = (props = {}) => {
 };
 const htmlOf = (props) => renderToStaticMarkup(show(props));
 render(page.Expenses, viewProps);
-assert.equal(enabled.length, 4);
+assert.equal(enabled.length, 5);
 assert.ok(
   enabled.every((e) => !e),
   "Inactive expense queries pause",
@@ -1599,8 +1609,7 @@ assert.equal(
   2,
   "Only copied costs are marked, on phones and wider",
 );
-assert.match(html, /Estimate · 2 people</, "No activity leaves no filler");
-assert.doesNotMatch(html, /No activity/);
+assert.match(html, /Estimate · No activity · 2 people</);
 assert.doesNotMatch(
   html,
   /Private 1|Your personal spend|still to get back/,
@@ -1609,7 +1618,7 @@ assert.doesNotMatch(
 assert.doesNotMatch(html, /can’t change them/);
 assert.doesNotMatch(html, /Add group expense|still need payment/);
 html = htmlOf({ current: { user_id: 3, role: "editor" } });
-assert.match(html, /Add payment/);
+assert.match(html, /Add expense/);
 assert.match(
   html,
   /Needs payment<span[^>]*>3<\/span>/,
@@ -1635,9 +1644,9 @@ assert.match(html, /Total expenses<\/dt><dd[^>]*>₱960</);
 assert.match(html, /Owed to you<\/dt><dd[^>]*>₱390</); // ₱250 in loans + ₱140 owed back on group costs.
 assert.match(html, /Private 1/);
 assert.match(html, /data-expense-row="shared-10"/);
-assert.match(html, />Your share</);
+assert.match(html, />(Your share|₱[\d,]+ owed to you)</);
 assert.match(html, /Old tour \(removed\)/);
-assert.match(html, />₱250<\/span><span[^>]*>Borrowed</);
+assert.match(html, />₱250 left</);
 assert.match(html, /Money I lent/);
 assert.doesNotMatch(html, /Total paid/);
 nodes(show({ current: { user_id: 1, role: "member" } }))
@@ -1676,7 +1685,7 @@ assert.doesNotMatch(html, /Owed to you<\/dt>|>Money I lent/);
 failing = { "personal-expenses": new ApiError(503, "Private offline") };
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Private offline/);
-assert.match(html, />₱250<\/span><span[^>]*>Borrowed</);
+assert.match(html, />₱250 left</);
 assert.match(html, /Total expenses/);
 query = "";
 html = htmlOf();
@@ -1698,29 +1707,57 @@ assert.match(html, /Loading expenses/);
 viewData = { ...data, expenses: [], payments: [], debts: [] };
 html = htmlOf();
 assert.match(html, /No group expenses yet/);
-assert.doesNotMatch(html, /Total paid<|Filter expenses/);
+assert.match(
+  html,
+  /Balance<\/dt><dd[^>]*>₱0/,
+  "An empty trip shows zero totals",
+);
+assert.doesNotMatch(html, /Filter expenses/);
 query = "mode=personal";
 personalData = [];
 assert.match(htmlOf(), /No personal expenses yet/);
 personalData = privateExpenses;
+
+// Search joins the filters only once the list is long, and matches names.
+{
+  const many = (n) => ({
+    ...groupLedger,
+    expenses: Array.from({ length: n }, (_, i) => ({
+      ...groupLedger.expenses[0],
+      id: 100 + i,
+      description: i ? `Boat ${i}` : "Kayak rental",
+    })),
+  });
+  const field = (tree) =>
+    tree.find((n) => n.props.placeholder === "Search expenses");
+  query = "";
+  viewData = many(8);
+  assert.ok(!field(nodes(show())), "Eight expenses need no search");
+  viewData = many(9);
+  field(nodes(show())).props.onChange({ target: { value: " KAYAK " } });
+  const again = () =>
+    nodes(render(page.Expenses, { ...viewProps, active: true }));
+  const rowsOf = (tree) => tree.filter((n) => n.props["data-expense-row"]);
+  assert.equal(rowsOf(again()).length, 1);
+  field(again()).props.onChange({ target: { value: "ferry" } });
+  assert.match(
+    renderToStaticMarkup(render(page.Expenses, { ...viewProps, active: true })),
+    /No expense name matches “ferry”/,
+  );
+}
 
 // Mode and filter live in the URL without dropping other parameters.
 query = "x=1&filter=owe";
 viewData = groupLedger;
 let shown = nodes(show());
 shown
-  .find(
-    (n) =>
-      n.props["aria-pressed"] === false && n.props.children[1] === "Personal",
-  )
+  .find((n) => n.props["aria-labelledby"] === "expenses-view-personal")
   .props.onClick();
 assert.equal(replaced.at(-1), "?x=1&mode=personal");
 query = "mode=personal";
 shown = nodes(show());
 shown
-  .find(
-    (n) => n.props["aria-pressed"] === false && n.props.children[1] === "Group",
-  )
+  .find((n) => n.props["aria-labelledby"] === "expenses-view-group")
   .props.onClick();
 assert.equal(replaced.at(-1), "/trips/7/expenses");
 query = "";
@@ -1859,7 +1896,7 @@ costEditor.props.onBack();
     .props.close();
 }
 groupTree()
-  .find((n) => React.Children.toArray(n.props.children).includes("Add payment"))
+  .find((n) => React.Children.toArray(n.props.children).includes("Add expense"))
   .props.onClick();
 costEditor = groupTree().find((n) => n.type === CostEditor);
 assert.equal(costEditor.props.activities.length, 1);
@@ -1950,7 +1987,6 @@ const privateProps = {
   loans: loanApi,
   filter: "all",
   setFilter() {},
-  onOpenShared() {},
 };
 const privateTree = (props = privateProps) =>
   nodes(render(privateModule.PersonalExpenses, props));
@@ -4040,6 +4076,20 @@ for (const [borrower, amount] of [
   assert.equal(saved, undefined);
 }
 
+// Figma "Add money I lent": the Expenses page's own order, wording and footer.
+states = [];
+refs = [];
+const lentProps = { ...loanFormProps, pickActivities: [] };
+tree = render(formModule.ActivityExpenseForm, lentProps);
+assert.doesNotMatch(renderToStaticMarkup(tree), /will owe you/);
+find(tree, "loan-borrower").props.onChange("2");
+find(tree, "cost-amount").props.onChange({ target: { value: "500" } });
+tree = render(formModule.ActivityExpenseForm, lentProps);
+assert.match(
+  renderToStaticMarkup(tree),
+  /Who borrowed\?.*Amount lent.*Person 2 will owe you ₱500<.*What for\?.*>Date<.*>Save</s,
+);
+
 const lenderProps = { ...ownerProps, current: { user_id: 1, role: "member" } };
 viewData = loanLedger;
 states = [];
@@ -4325,7 +4375,7 @@ personalData = [];
 query = "mode=personal";
 html = htmlOf({ current: { user_id: 1, role: "member" } });
 assert.match(html, /Lent to Person 2/);
-assert.match(html, />₱250<\/span><span[^>]*>Borrowed</);
+assert.match(html, />₱250 left</);
 assert.match(
   html,
   /Owed to you<\/dt><dd[^>]*>₱600</,
@@ -5398,10 +5448,12 @@ const alertMocks = Object.fromEntries(
     "AlertDialogTitle",
   ].map((name) => [name, wrap("div")]),
 );
+let setAside;
 const deleteModule = load(
   "src/components/features/expenses/dialogs/delete-expense-dialog.tsx",
   {
     react: formReact,
+    "@/lib/trip-fund": { useTripFund: () => ({ data: setAside }) },
     "@/components/ui/button": { Button: wrap("button") },
     "@/components/ui/alert-dialog": alertMocks,
     "@/components/shared/trip-states": { TripError },
@@ -5478,4 +5530,426 @@ assert.ok(nodes(tree).some((n) => n.props.children === "Try again"));
 assert.ok(nodes(tree).some((n) => n.props.error?.message === "Offline"));
 console.log(
   "Expense swipe, cancellation, confirmation, duplicate-submit protection, failures, paid expense deletion and permission changes passed.",
+);
+
+// Money set aside for the expense is named before it goes.
+for (const [ids, shown] of [
+  [[inn.id], true],
+  [[inn.id + 1], false],
+]) {
+  setAside = { contributions: [{ expense_ids: ids }] };
+  states = [];
+  refs = [];
+  assert.equal(
+    /stays in the trip fund/.test(
+      renderToStaticMarkup(
+        render(deleteModule.DeleteExpenseDialog, confirmProps),
+      ),
+    ),
+    shown,
+  );
+}
+
+// Trip fund.
+{
+  const fundLib = load("src/lib/trip-fund.ts", {
+    "@tanstack/react-query": {},
+    sonner: {},
+    "@/lib/api": apiMock,
+    "@/lib/activity-expenses": activity,
+  });
+  const gift = (id, member, amount, used, returned, expense_ids = []) => ({
+    id,
+    member_user_id: member,
+    holder_user_id: 3,
+    currency: "PHP",
+    amount_minor: String(amount),
+    used_minor: String(used),
+    returned_minor: String(returned),
+    given_on: "2026-11-10",
+    expense_ids,
+    version: 1,
+  });
+  const share = (user_id, amount) => ({
+    user_id,
+    amount_minor: String(amount),
+  });
+  const cost = (id, name, on) => ({
+    ...groupLedger.expenses[0],
+    id,
+    description: name,
+    amount_minor: "40000",
+    incurred_on: on,
+    shares: [1, 2, 3, 4].map((u) => share(u, 10000)),
+  });
+  // The van was paid from the fund; the room is set aside for but unpaid.
+  const fundLedger = {
+    ...groupLedger,
+    expenses: [cost(21, "Room", "2026-11-14"), cost(20, "Van", "2026-11-12")],
+    payments: [
+      {
+        id: 5,
+        expense_id: 20,
+        payer_user_id: 3,
+        currency: "PHP",
+        amount_minor: "40000",
+        paid_on: "2026-11-12",
+        allocations: [1, 2, 3, 4].map((u) => share(u, 10000)),
+      },
+    ],
+    loans: [],
+    debts: [],
+    settlements: [
+      {
+        id: 9,
+        payment_id: 5,
+        fund_contribution_id: 1,
+        from_user_id: 2,
+        to_user_id: 3,
+        currency: "PHP",
+        amount_minor: "10000",
+        paid_on: "2026-11-12",
+      },
+    ],
+  };
+  const fund = {
+    currency: "PHP",
+    holder_user_id: 3,
+    people,
+    contributions: [
+      gift(1, 2, 30000, 10000, 0, [20, 21]),
+      gift(2, 1, 20000, 0, 5000),
+      // Spent before the trip's currency changed: never added to pesos.
+      { ...gift(3, 4, 900, 900, 0), currency: "JPY" },
+    ],
+  };
+  const plain = (v) =>
+    JSON.parse(
+      JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? Number(x) : x)),
+    );
+  assert.deepEqual(
+    plain(fundLib.fundMembers(fund, [1, 2, 3, 4, 5])).map((m) => [
+      m.user_id,
+      m.given,
+      m.used,
+      m.left,
+    ]),
+    [
+      [1, 15000, 0, 15000],
+      [2, 30000, 10000, 20000],
+      [4, 0, 0, 0],
+      [5, 0, 0, 0],
+    ],
+    "The holder is not listed, returned money was not given, currencies stay apart",
+  );
+  assert.deepEqual(
+    plain(fundLib.fundLines(fundLib.fundMember(fund, 2), fundLedger)).map(
+      (l) => [l.expense.description, l.amount, l.status, l.paidOn],
+    ),
+    [
+      ["Van", 10000, "paid", "2026-11-12"],
+      ["Room", 10000, "unpaid", undefined],
+    ],
+  );
+  const owing = (user_id, left) => ({
+    user_id,
+    business_remaining_minor: String(left),
+  });
+  const room = fundLedger.expenses[0];
+  assert.ok(fundLib.fundCanPay(fund, room, [owing(2, 1)]));
+  assert.ok(!fundLib.fundCanPay(fund, room, [owing(2, 0), owing(4, 5)]));
+  assert.ok(
+    !fundLib.fundCanPay(fund, { ...room, id: 99 }, [owing(2, 1)]),
+    "Money set aside for other expenses can't pay this one",
+  );
+  assert.ok(
+    !fundLib.fundCanPay(fund, { ...room, currency: "JPY" }, [owing(2, 1)]),
+  );
+
+  // The page: figures for everyone, buttons for the holder only.
+  viewData = fundLedger;
+  fundData = fund;
+  failing = {};
+  query = "mode=fund";
+  let page = htmlOf({ current: { user_id: 3, role: "editor" } });
+  assert.match(page, /Left in the trip fund<\/dt><dd[^>]*>₱350/);
+  assert.match(page, /₱100 used of ₱450/);
+  assert.match(page, /Members who gave<\/dt><dd[^>]*>2 of 4</);
+  assert.match(page, /For 2 expenses/);
+  assert.match(page, /₱200 left<\/span><span[^>]*>of ₱300</);
+  assert.match(page, /Nothing given yet/);
+  assert.match(page, /Add money/);
+  assert.doesNotMatch(
+    page,
+    /See balances|Filter expenses|Balances and history/,
+  );
+  for (const current of [
+    { user_id: 1, role: "owner" },
+    { user_id: 2, role: "member" },
+    { user_id: 5, role: "viewer" },
+  ]) {
+    page = htmlOf({ current });
+    assert.match(page, /₱200 left/, "Everyone sees the fund");
+    assert.doesNotMatch(page, /Add money/, "Only the holder adds money");
+  }
+  fundData = { ...fund, holder_user_id: 0, contributions: [] };
+  page = htmlOf({ current: { user_id: 1, role: "owner" } });
+  assert.match(page, /No money in the trip fund yet/);
+  assert.match(page, /Add money/, "Any owner or editor can start it");
+  assert.doesNotMatch(
+    htmlOf({ current: { user_id: 2, role: "member" } }),
+    /Add money/,
+  );
+  failing = { fund: new ApiError(503, "Fund offline") };
+  assert.match(htmlOf(), /Fund offline/);
+  query = "";
+  assert.doesNotMatch(htmlOf(), /Fund offline/, "Group does not need the fund");
+  failing = {};
+
+  const dialogMocks = {
+    react: { ...formReact, useId: () => "fund" },
+    "@/lib/api": apiMock,
+    "@/lib/activity-expenses": activity,
+    "@/lib/expenses": ledger,
+    "@/lib/money": money,
+    "@/lib/trip-fund": fundLib,
+    "@/components/ui/button": { Button: wrap("button") },
+    "@/components/ui/label": { Label: wrap("label") },
+    "@/components/ui/input": { Input: wrap("input") },
+    "@/components/ui/search-field": { SearchField: wrap("input") },
+    "@/components/shared/trip-states": { TripError },
+    "@/components/shared/trip-dialog": {
+      TripDialog: ({ title, children, footer }) =>
+        React.createElement("div", null, title, children, footer),
+    },
+    "@/components/features/expenses/expense-forms": { ExpenseSelect },
+    "@/components/features/expenses/expense-fields": {
+      ExpensePriceField: wrap("input"),
+      ExpenseDateField: wrap("input"),
+    },
+  };
+
+  // Read-only for members; the holder can edit and return.
+  const { FundMemberDetails } = load(
+    "src/components/features/expenses/drawers/fund-member-details.tsx",
+    dialogMocks,
+  );
+  const drawerHtml = (canManage) =>
+    renderToStaticMarkup(
+      render(FundMemberDetails, {
+        member: fundLib.fundMember(fund, 2),
+        name: "Ana",
+        isMe: false,
+        ledger: fundLedger,
+        money: (v) => money.expenseMoney(String(v), currencies[0]),
+        canManage,
+        onEdit() {},
+        onReturn() {},
+        onBack() {},
+      }),
+    );
+  assert.match(drawerHtml(true), /Ana’s share of ₱400/);
+  assert.match(drawerHtml(true), /Paid Nov 12/);
+  assert.match(drawerHtml(true), /Not paid yet/);
+  assert.match(drawerHtml(true), /Return money/);
+  assert.doesNotMatch(drawerHtml(false), /Return money|Edit ₱/);
+
+  // Add money: needs a person and an amount, and keeps values after a failure.
+  const { FundMoneyDialog } = load(
+    "src/components/features/expenses/dialogs/fund-money-dialog.tsx",
+    dialogMocks,
+  );
+  let sent = [];
+  let offline = true;
+  const moneyProps = {
+    fund,
+    ledger: fundLedger,
+    members: people.filter((p) => p.user_id !== 3),
+    currency: currencies[0],
+    zone: "Asia/Manila",
+    pending: false,
+    async onSave(input) {
+      sent.push(plain(input));
+      if (offline) throw new ApiError(503, "Offline");
+    },
+    onDelete() {},
+    onClose() {},
+  };
+  states = [];
+  refs = [];
+  const form = (extra) => render(FundMoneyDialog, { ...moneyProps, ...extra });
+  const submitForm = (t) =>
+    nodes(t)
+      .find((n) => n.type === "form")
+      .props.onSubmit({ preventDefault() {}, stopPropagation() {} });
+  await submitForm(form());
+  assert.match(renderToStaticMarkup(form()), /Choose who gave the money/);
+  nodes(form())
+    .find((n) => n.type === ExpenseSelect)
+    .props.onChange("2");
+  find(form(), "fund-amount").props.onChange({ target: { value: "100" } });
+  assert.match(
+    renderToStaticMarkup(form()),
+    /will have ₱300 in the trip fund/,
+    "What is left plus the new money",
+  );
+  find(form(), "fund-use").props.onClick();
+  let stepHtml = renderToStaticMarkup(form());
+  assert.match(stepHtml, /1 not paid yet/, "The paid van is not offered");
+  assert.match(stepHtml, /Room/);
+  const button = (t, label) =>
+    [...nodes(t), ...nodes(t.props.footer)].find(
+      (n) => n.props.children === label,
+    );
+  button(form(), "Select all").props.onClick();
+  assert.match(renderToStaticMarkup(form()), /1 selected/);
+  assert.match(renderToStaticMarkup(form()), /₱100 of ₱100/);
+  button(form(), "Use these expenses").props.onClick();
+  await submitForm(form());
+  assert.match(renderToStaticMarkup(form()), /Offline/);
+  offline = false;
+  await submitForm(form());
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[0], sent[1], "A retry sends the same money");
+  assert.deepEqual(
+    [sent[1].member_user_id, sent[1].amount_minor, sent[1].expense_ids],
+    [2, "10000", [21]],
+  );
+  // Money already used can't shrink below that, move to someone else, or be deleted.
+  states = [];
+  refs = [];
+  sent = [];
+  const used = { record: fund.contributions[0] };
+  assert.equal(button(form(used), "Delete"), undefined);
+  assert.equal(
+    nodes(form(used)).find((n) => n.type === ExpenseSelect).props.disabled,
+    true,
+  );
+  find(form(used), "fund-amount").props.onChange({ target: { value: "99" } });
+  await submitForm(form(used));
+  assert.equal(sent.length, 0);
+  assert.match(renderToStaticMarkup(form(used)), /₱100 was already used/);
+  states = [];
+  refs = [];
+  assert.ok(
+    button(form({ record: gift(8, 2, 100, 0, 0) }), "Delete"),
+    "Untouched money can be deleted",
+  );
+
+  // Return: starts at everything left and never goes over.
+  const { ReturnMoneyDialog } = load(
+    "src/components/features/expenses/dialogs/return-money-dialog.tsx",
+    dialogMocks,
+  );
+  states = [];
+  refs = [];
+  sent = [];
+  const giveBack = () =>
+    render(ReturnMoneyDialog, {
+      ...moneyProps,
+      member: fundLib.fundMember(fund, 2),
+      name: "Ana",
+    });
+  assert.equal(find(giveBack(), "fund-amount").props.value, "200.00");
+  find(giveBack(), "fund-amount").props.onChange({ target: { value: "201" } });
+  await submitForm(giveBack());
+  assert.equal(sent.length, 0);
+  assert.match(renderToStaticMarkup(giveBack()), /Enter at most ₱200/);
+  find(giveBack(), "fund-amount").props.onChange({ target: { value: "50" } });
+  await submitForm(giveBack());
+  assert.equal(sent[0].amount_minor, "5000");
+
+  // Paying from the fund: on by default for the holder, and shows who is short.
+  let payFund = fund,
+    previewOptions;
+  const payments = [];
+  const { ExpensePaymentForm } = load(
+    "src/components/features/expenses/drawers/payment-workspace/expense-payment-form.tsx",
+    {
+      ...dialogMocks,
+      "@/lib/expenses": {
+        ...ledger,
+        useExpensesApi: () => ({
+          pending: false,
+          error: null,
+          reset() {},
+          async saveTransaction(kind, input) {
+            payments.push([kind, plain(input)]);
+            return { id: 1 };
+          },
+        }),
+      },
+      "@/lib/trip-fund": {
+        ...fundLib,
+        useTripFund: () => ({ data: payFund, isPending: false }),
+      },
+      "@tanstack/react-query": {
+        useQuery(options) {
+          previewOptions = options;
+          return {
+            data: {
+              allocations: [],
+              own_covered_minor: "10000",
+              reimbursements: [],
+              business_remaining_minor: "0",
+              fund: [
+                { user_id: 2, used_minor: "10000", owes_minor: "0" },
+                { user_id: 4, used_minor: "0", owes_minor: "10000" },
+              ],
+            },
+          };
+        },
+      },
+    },
+    { crypto, Intl },
+  );
+  const payView = (user = 3) =>
+    render(ExpensePaymentForm, {
+      ...workspaceProps,
+      cost: { ...room, planned_coverer_user_id: 0 },
+      current: { user_id: user, role: "editor" },
+      status: {
+        business_remaining_minor: "40000",
+        payments: [],
+        people,
+        members: [1, 2, 3, 4].map((u) => owing(u, 10000)),
+      },
+      onClose() {},
+    });
+  states = [];
+  refs = [];
+  let payHtml = renderToStaticMarkup(payView());
+  assert.match(payHtml, /Pay from trip fund/);
+  assert.match(
+    payHtml,
+    /₱100 from the trip fund\. Person 4 will owe you ₱100\./,
+  );
+  assert.match(payHtml, /Record ₱400/);
+  assert.doesNotMatch(payHtml, /Who paid\?/);
+  await submitForm(payView());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(payments[0][1].from_fund, true);
+  assert.equal(payments[0][1].payer_user_id, 3);
+  nodes(payView())
+    .find((n) => n.props.type === "checkbox")
+    .props.onChange({ target: { checked: false } });
+  payHtml = renderToStaticMarkup(payView());
+  assert.match(payHtml, /Who paid\?/);
+  assert.match(payHtml, /Save payment/);
+  assert.doesNotMatch(payHtml, /Owes you/);
+  assert.equal(previewOptions.queryKey.at(-1), false);
+  states = [];
+  refs = [];
+  assert.doesNotMatch(
+    renderToStaticMarkup(payView(1)),
+    /Pay from trip fund/,
+    "Only the holder pays from it",
+  );
+  payFund = { ...fund, contributions: [] };
+  states = [];
+  refs = [];
+  assert.doesNotMatch(renderToStaticMarkup(payView()), /Pay from trip fund/);
+}
+console.log(
+  "Trip fund totals, permissions, set-aside money, returns, retries and paying from it passed.",
 );

@@ -1,6 +1,10 @@
 "use client";
 
-import { rowDetail, rowTitle } from "@/components/features/expenses/card-row";
+import {
+  drawerHeading,
+  rowDetail,
+  rowTitle,
+} from "@/components/features/expenses/card-row";
 import { paidOnLabel } from "@/components/features/expenses/drawers/payment-workspace/payment-history";
 import { DetailTotals } from "@/components/features/expenses/expense-list-parts";
 import { CategoryBadge } from "@/components/features/itinerary/category-badge";
@@ -100,7 +104,7 @@ export function LoanDetails({
         ]}
       />
       <section aria-label="Repayments" className="space-y-3">
-        <h3 className={rowTitle}>Repayments</h3>
+        <h3 className={drawerHeading}>Repayments</h3>
         {repayments.length ? (
           <ul className="divide-y sm:overflow-hidden sm:rounded-[16px] sm:border sm:bg-card">
             {repayments.map((r) => (

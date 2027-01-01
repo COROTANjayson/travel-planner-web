@@ -22,7 +22,7 @@ import {
 } from "@/lib/expenses";
 
 // Figma "Detail row": a setting with a sensible default that opens another step.
-function DetailRow({
+export function DetailRow({
   label,
   labelID,
   value,

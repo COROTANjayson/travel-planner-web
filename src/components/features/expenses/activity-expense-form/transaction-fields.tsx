@@ -28,6 +28,7 @@ export function TransactionFields({
   activity,
   setActivity,
   pickActivities,
+  owes,
   zone,
   description,
   setDescription,
@@ -56,6 +57,8 @@ export function TransactionFields({
   activityOptions: { value: string; label: string }[];
   /** Money lent outside an activity: choose one here. */
   pickActivities?: PickerActivity[];
+  /** What the borrower will owe, once both are filled in. */
+  owes?: string;
   zone: string;
   description: string;
   setDescription: (description: string) => void;
@@ -110,7 +113,9 @@ export function TransactionFields({
       currency={currencyField}
       footer={
         editor.type === "loan"
-          ? "Loans never add to activity spending"
+          ? pickActivities
+            ? owes
+            : "Loans never add to activity spending"
           : undefined
       }
     >
@@ -137,7 +142,9 @@ export function TransactionFields({
         {isCost
           ? "Cost date"
           : editor.type === "loan"
-            ? "Date lent"
+            ? pickActivities
+              ? "Date"
+              : "Date lent"
             : "Date paid"}
       </Label>
       <Input
@@ -174,14 +181,15 @@ export function TransactionFields({
 
   if (editor.type === "loan") {
     return (
-      // Figma: borrower, purpose, the amount, then the date.
+      // Figma: borrower, purpose, the amount, then the date. The Expenses page
+      // puts the amount before the purpose.
       <div className="space-y-5 [&_[data-slot=input]]:min-h-12 [&_[data-slot=select-trigger]]:min-h-12 [&_[data-slot=select-value]]:whitespace-normal [&_[data-slot=select-value]]:break-all [&_[data-slot=select-value]]:line-clamp-none">
         <div className="space-y-5">
           {canChooseLender && !editor.memberID && !editor.payment && payerField}
           <ExpenseSelect
             id="loan-borrower"
             required
-            label="Who borrowed the money?"
+            label={pickActivities ? "Who borrowed?" : "Who borrowed the money?"}
             value={String(borrower)}
             options={[
               { value: "0", label: "Choose a borrower" },
@@ -198,9 +206,10 @@ export function TransactionFields({
             }}
           />
         </div>
+        {pickActivities && amountField}
         <div className="space-y-2">
           <Label htmlFor="cost-description" className={fieldRequired}>
-            What is the loan for?
+            {pickActivities ? "What for?" : "What is the loan for?"}
           </Label>
           <Input
             id="cost-description"
@@ -211,7 +220,7 @@ export function TransactionFields({
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
-        {amountField}
+        {!pickActivities && amountField}
         {pickActivities && (
           <ActivityPicker
             id="loan-activity"

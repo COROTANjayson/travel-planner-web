@@ -226,32 +226,54 @@ export function personalRows(
   ].sort((a, b) => b.date.localeCompare(a.date) || b.record.id - a.record.id);
 }
 
-/** Owed to you: loans still out plus group reimbursements others owe you. */
+/** Owed to you: loans, plus group expenses others still owe you on. */
 export const matchesPersonal = (filter: PersonalFilter, row: PersonalRow) =>
   filter === "all" ||
   (filter === "lent"
     ? row.kind === "loan" || (row.kind === "shared" && row.owed > 0n)
     : row.kind === "expense" || (row.kind === "shared" && row.share > 0n));
 
-export function personalSummary(rows: PersonalRow[]) {
-  return [...new Set(rows.map((r) => r.record.currency))].map((currency) => {
+/**
+ * Total counts private expenses and your shares of group ones, never loans. What
+ * you owe can be in a currency without a row of its own.
+ */
+export function personalSummary(
+  rows: PersonalRow[],
+  ledger: ActivityLedger,
+  me: number,
+) {
+  const inCurrency = (currency: string) => {
     const own = rows.filter((r) => r.record.currency === currency);
     return {
       currency,
-      spent: sum(
+      total: sum(
         own
           .filter((r) => r.kind !== "loan")
           .map((r) =>
             r.kind === "shared" ? r.share : BigInt(r.record.amount_minor),
           ),
       ),
-      lent: sum(
-        own.map((r) =>
-          r.kind === "loan" ? pos(r.left) : r.kind === "shared" ? r.owed : 0n,
-        ),
-      ),
+      lent: sum([
+        ...own.map((r) => (r.kind === "loan" ? pos(r.left) : 0n)),
+        ...ledger.debts
+          .filter(
+            (d) =>
+              d.payment_id && d.to_user_id === me && d.currency === currency,
+          )
+          .map((d) => pos(BigInt(d.amount_minor))),
+      ]),
+      toPay: personalTotals(ledger, me, currency).remaining,
     };
-  });
+  };
+  const used = new Set(rows.map((r) => r.record.currency));
+  return [
+    ...new Set([
+      ...used,
+      ...[...ledger.expenses, ...ledger.debts].map((r) => r.currency),
+    ]),
+  ]
+    .map(inCurrency)
+    .filter((t) => used.has(t.currency) || t.lent > 0n || t.toPay > 0n);
 }
 
 /** Money you still owe on loans, kept apart from Group's expense figures. */

@@ -21,7 +21,7 @@ import { monthDay } from "@/lib/activity-time";
 export const filterChipClass = `group ${prepChipClass} sm:min-h-11 aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground`;
 
 /** See balances swaps the list for another view, so it is outlined and set apart from the filters. */
-export const balancesChipClass = `shrink-0 ${filterChipClass} border-border! bg-card! text-foreground! hover:bg-muted! aria-pressed:border-primary! aria-pressed:bg-primary! aria-pressed:text-primary-foreground! md:ml-2`;
+export const balancesChipClass = `shrink-0 ${filterChipClass} border-border! bg-card! text-foreground! hover:bg-muted! aria-pressed:border-primary! aria-pressed:bg-primary! aria-pressed:text-primary-foreground! max-md:ml-auto md:ml-2`;
 
 export function ExpenseFilters<F extends string>({
   options,

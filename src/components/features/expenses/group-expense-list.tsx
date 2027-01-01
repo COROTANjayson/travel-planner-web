@@ -31,6 +31,7 @@ export function GroupExpenseList({
   rows,
   activities,
   name,
+  me,
   money,
   isEditor,
   disabled,
@@ -42,6 +43,7 @@ export function GroupExpenseList({
   rows: GroupRow[];
   activities: Activity[];
   name: (id: number) => string;
+  me: number;
   money: Money;
   isEditor: boolean;
   disabled: boolean;
@@ -61,8 +63,7 @@ export function GroupExpenseList({
         // What the group still has to pay on it, as the Balance above counts it.
         const left = row.needsPayment ? row.total - row.paid : 0n;
         const estimate = e.estimate && "Estimate";
-        const place =
-          (e.activity_id || e.activity_name) && activityPlace(e, activities);
+        const place = activityPlace(e, activities);
         // Phones keep to the place; the details view has the rest.
         const short = [estimate, place];
         const full = [
@@ -70,7 +71,7 @@ export function GroupExpenseList({
           place,
           (e.prep_task_id || e.prep_task_name) && "From Prep",
           row.payers.length === 1
-            ? `Paid by ${name(row.payers[0])}`
+            ? `Paid by ${row.payers[0] === me ? "you" : name(row.payers[0])}`
             : row.payers.length
               ? `Paid by ${peopleCount(row.payers.length)}`
               : e.planned_coverer_user_id &&
@@ -108,7 +109,7 @@ export function GroupExpenseList({
               <span className={rowAmountClass}>
                 {money(left > 0n ? left : row.total, e.currency)}
               </span>
-              <span className={`${rowStatusClass} text-muted-foreground`}>
+              <span className={rowStatusClass}>
                 {left > 0n
                   ? `Total ${money(row.total, e.currency)}`
                   : row.settled
